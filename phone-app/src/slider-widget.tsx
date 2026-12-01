@@ -44,13 +44,15 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
     let wantIcon = perApp;
     const read = () => {
       if (dragging.current) return;
-      void requestLevel(target, wantIcon).then((next) => {
+      const askedIcon = wantIcon;
+      void requestLevel(target, askedIcon).then((next) => {
         if (!live) return;
         setLevel(next.level ?? undefined);
         setReadMuted(next.muted);
         setFocusedApp(next.app);
         const shownApp = next.app ?? app;
-        if (next.icon) { setAppIcon(next.icon); iconFor.current = shownApp; wantIcon = false; }
+        // One icon request per app: apps without an icon (many games) would otherwise be asked every poll.
+        if (askedIcon) { setAppIcon(next.icon ?? undefined); iconFor.current = shownApp; wantIcon = false; }
         else if (perApp && shownApp !== iconFor.current) wantIcon = true;
       });
     };
