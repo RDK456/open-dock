@@ -11,9 +11,10 @@ export const INFO_ENTRIES: [string, string, string][] = [
   ['timer', 'Timer', 'Countdown timer and stopwatch'],
   ['reminders', 'Reminders', 'A tick-off list on your phone'],
   ['quote', 'Quote', 'A new quote each day'],
+  ['calendar', 'Next meeting', 'The next event in your phone’s calendar'],
 ];
 
-export type WidgetChoice = { kind: 'clock' } | { kind: 'now_playing' } | { kind: 'lyrics' } | { kind: 'clipboard' } | { kind: 'wallpaper' } | { kind: 'info'; face: string } | { kind: 'slider'; face: string } | { kind: 'pc_stats' } | { kind: 'pet' } | { kind: 'plugin'; pluginId: string; widgetId: string };
+export type WidgetChoice = { kind: 'clock' } | { kind: 'now_playing' } | { kind: 'lyrics' } | { kind: 'windows' } | { kind: 'clipboard' } | { kind: 'wallpaper' } | { kind: 'info'; face: string } | { kind: 'slider'; face: string } | { kind: 'pc_stats' } | { kind: 'pet' } | { kind: 'plugin'; pluginId: string; widgetId: string };
 export type ButtonPreset = 'hotkey' | 'media' | 'launch_app' | 'launch_file' | 'launch_folder' | 'type_text' | 'open_url' | 'run_script' | 'sequence' | 'select_page' | 'select_profile';
 export type LibraryChoice = WidgetChoice | { kind: 'button'; preset: ButtonPreset } | { kind: 'plugin_action'; pluginId: string; actionId: string } | { kind: 'folder' };
 
@@ -63,6 +64,7 @@ export function DeckLibrary({ shelf = false, pluginActions, pluginWidgets, targe
     { key: 'slider-brightness', icon: <SlidersHorizontal size={16} />, title: 'Brightness dial', detail: 'Drag to set this PC’s screen brightness (laptop screens)', choice: { kind: 'slider', face: 'brightness' } },
     { key: 'slider-mic', icon: <SlidersHorizontal size={16} />, title: 'Mic dial', detail: 'Your microphone’s level; tap its icon to mute', choice: { kind: 'slider', face: 'mic' } },
     { key: 'slider-app', icon: <SlidersHorizontal size={16} />, title: 'App volume dial', detail: 'The volume of the app you’re using, or one you pick', choice: { kind: 'slider', face: 'app' } },
+    { key: 'windows', icon: <AppWindow size={16} />, title: 'Window switcher', detail: 'This PC’s open windows; tap one to bring it to the front', choice: { kind: 'windows' } },
     { key: 'lyrics', icon: <MicVocal size={16} />, title: 'Lyrics', detail: 'Synced lyrics for what this PC is playing', choice: { kind: 'lyrics' } },
     ...pluginWidgets.map((item) => ({ key: `${item.pluginId}::${item.widgetId}`, icon: <Package size={16} />, title: item.label, detail: 'Plugin widget', choice: { kind: 'plugin', pluginId: item.pluginId, widgetId: item.widgetId } as LibraryChoice })),
   ];

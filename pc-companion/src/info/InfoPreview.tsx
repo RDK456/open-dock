@@ -70,6 +70,9 @@ function sample(face: string, style: string, info: InfoOptions, height: number):
         {shown.map(([text, done]) => <div key={text} style={{ ...row, textDecoration: done ? 'line-through' : undefined, opacity: done ? 0.5 : 1 }}>{text}</div>)}
       </> };
     }
+    case 'calendar':
+      if (style === 'list') return { title: 'Coming up', body: [['Team stand-up', 'In 25 min'], ['Lunch with Sam', '1:00 PM'], ['Design review', 'Tue 10:30 AM']].map(([what, at]) => <div key={what} style={{ ...row, display: 'block' }}><div>{what}</div><div style={muted}>{at}</div></div>) };
+      return { title: 'Next meeting', body: <div style={center}><div style={{ fontSize: 20, fontWeight: 600 }}>Team stand-up</div><div style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)' }}>In 25 min</div><div style={muted}>Room 2</div></div> };
     default:
       if (style === 'bold') return { title: '', body: <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6, borderLeft: '4px solid currentColor', paddingLeft: 12 }}><div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>Simplicity is the ultimate sophistication.</div><div style={muted}>Leonardo da Vinci</div></div> };
       if (style === 'minimal') return { title: '', body: <div style={center}><div style={{ fontSize: 12, fontStyle: 'italic', opacity: 0.8 }}>“Simplicity is the ultimate sophistication.”</div><div style={{ ...muted, fontSize: 10 }}>Leonardo da Vinci</div></div> };

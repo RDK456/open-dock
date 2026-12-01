@@ -42,6 +42,13 @@
       "expo-router",
       "expo-secure-store",
       [
+        "expo-calendar",
+        {
+          "calendarPermission": "Allow Open Dock to show your next event on the deck.",
+          "remindersPermission": false
+        }
+      ],
+      [
         "expo-local-authentication",
         {
           "faceIDPermission": "Allow Open Dock to unlock the app with Face ID."

@@ -37,6 +37,7 @@ mod delta;
 mod icon_png;
 mod island;
 mod mcp;
+mod open_windows;
 mod media_players;
 mod pc_stats;
 #[cfg(windows)]
@@ -440,7 +441,7 @@ const CLIPBOARD_SCROLL: &[&str] = &["swipe", "snap", "auto"];
 /// Wallpaper widget layouts: a grid, big cards in a column, or a sideways carousel.
 const WALLPAPER_FACES: &[&str] = &["grid", "cards", "carousel"];
 /// Info widgets (read on the phone itself): which one this tile is.
-const INFO_FACES: &[&str] = &["weather", "news", "stocks", "sports", "countdown", "timer", "reminders", "quote"];
+const INFO_FACES: &[&str] = &["weather", "news", "stocks", "sports", "countdown", "timer", "reminders", "quote", "calendar"];
 /// What a slider widget controls.
 const SLIDER_FACES: &[&str] = &["volume", "brightness", "app", "mic"];
 const SLIDER_LOOKS: &[&str] = &["bar", "pill", "vertical", "ring", "notch"];
@@ -456,6 +457,7 @@ fn info_styles(face: &str) -> &'static [&'static str] {
         "countdown" => &["number", "units", "minimal"],
         "timer" => &["classic", "ring", "minimal"],
         "reminders" => &["list", "cards", "compact"],
+        "calendar" => &["next", "list"],
         _ => &["classic", "bold", "minimal"],
     }
 }
@@ -479,6 +481,8 @@ enum DeckWidgetType {
     Info,
     /// A dial on the phone: the PC's volume or screen brightness.
     Slider,
+    /// The PC's open app windows; tapping one brings it to the front.
+    Windows,
     Plugin,
 }
 
@@ -1061,6 +1065,7 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
         | DeckWidgetType::Wallpaper
         | DeckWidgetType::Info
         | DeckWidgetType::Slider
+        | DeckWidgetType::Windows
             if widget.plugin_id.is_none()
                 && widget.widget_id.is_none()
                 && widget.render_type.is_none()
@@ -1103,7 +1108,8 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
         | DeckWidgetType::Clipboard
         | DeckWidgetType::Wallpaper
         | DeckWidgetType::Info
-        | DeckWidgetType::Slider => Err("Built-in widgets cannot contain plugin metadata".into()),
+        | DeckWidgetType::Slider
+        | DeckWidgetType::Windows => Err("Built-in widgets cannot contain plugin metadata".into()),
     }
 }
 
@@ -2524,6 +2530,18 @@ enum ClientMessage {
         request_id: String,
         #[serde(rename = "volumePercent")]
         volume_percent: u8,
+    },
+    /// The window switcher: open app windows. Icons come only for apps not in `known`, which the phone keeps.
+    ListWindows {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        #[serde(default)]
+        known: Vec<String>,
+    },
+    FocusWindow {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        id: u64,
     },
     SetBrightness {
         #[serde(rename = "requestId")]
@@ -4390,6 +4408,37 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 } else {
                     serde_json::json!({ "type": "action_result", "requestId": request_id, "ok": false, "reason": "control_failed" })
                 };
+                if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
+            ClientMessage::ListWindows { request_id, known } if authenticated && valid_id(&request_id) && known.len() <= 64 => {
+                let windows = tokio::task::spawn_blocking(move || {
+                    let mut iconed: Vec<String> = Vec::new();
+                    open_windows::list(24)
+                        .into_iter()
+                        .map(|window| {
+                            let mut icon = None;
+                            #[cfg(windows)]
+                            if !known.contains(&window.app) && !iconed.contains(&window.app) {
+                                use base64::Engine;
+                                iconed.push(window.app.clone());
+                                icon = win_icon::app_icon_png(&window.path, 48 * 1024).ok().map(|png| format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png)));
+                            }
+                            serde_json::json!({ "id": window.id.to_string(), "app": window.app, "title": window.title, "icon": icon })
+                        })
+                        .collect::<Vec<_>>()
+                })
+                .await
+                .unwrap_or_default();
+                let reply = serde_json::json!({ "type": "windows", "requestId": request_id, "windows": windows });
+                if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
+            ClientMessage::FocusWindow { request_id, id } if authenticated && valid_id(&request_id) => {
+                let ok = tokio::task::spawn_blocking(move || open_windows::focus(id)).await.unwrap_or(false);
+                let reply = serde_json::json!({ "type": "action_result", "requestId": request_id, "ok": ok, "reason": if ok { None } else { Some("control_failed") } });
                 if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
                     break;
                 }

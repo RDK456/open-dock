@@ -26,7 +26,7 @@
 ## Why Open Dock
 
 - **Free Stream Deck.** Unlimited keys, pages and profiles on a phone you already own.
-- **Live widgets.** Clock faces, PC stats, now playing with synced lyrics, weather, news, stocks, sports scores, countdowns, timers, reminders, a daily quote, clipboard history, a desktop pet, dials for volume, brightness and each app's volume (five designs), and your Wallpaper Engine library. Every widget can be see-through.
+- **Live widgets.** Clock faces, PC stats, now playing with synced lyrics, weather, news, stocks, sports scores, countdowns, timers, reminders, your next meeting, a daily quote, a window switcher, clipboard history, a desktop pet, dials for volume, brightness and each app's volume (five designs), and your Wallpaper Engine library. Every widget can be see-through.
 - **Matches your PC.** Turn on *Match PC wallpaper* and both apps take the colour of your desktop wallpaper, with the wallpaper itself as the phone's background.
 - **Seven looks.** Classic, Studio, Atelier, Signal, Glass, Funk and Dock, each in light and dark. Change the phone's look from the PC too.
 - **More than buttons.** Touchpad with gestures, voice commands with a wake phrase, and the phone as a webcam that can track your face and blur the room behind you.
@@ -106,7 +106,15 @@ Give a profile its apps (**Deck → profile → Switch automatically**) and the 
 
 #### Handy keys
 
-**System & power** keys include **Switch speakers** (move sound to the next headphones or speakers) and **Mute microphone**.
+**System & power** keys include **Switch speakers** (move sound to the next headphones or speakers) and **Mute microphone**. A Mute mic key lights up and shows a crossed-out mic while the mic is muted.
+
+#### Window switcher
+
+Drag **Window switcher** onto the grid to see the PC's open windows as app icons. Tap one to bring it to the front, restoring it if it was minimised.
+
+#### Next meeting and timer
+
+The **Next meeting** widget shows the next event in your phone's calendar (tap **Allow calendar** once), in the **Next** or **List** design. The **Timer** widget buzzes the phone when it runs out.
 
 #### Ambient screen
 

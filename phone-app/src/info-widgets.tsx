@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
 import { CheckCircle2, Circle as Unchecked, Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Pause, Play, RotateCcw, Settings2, Sun, Trash2 } from 'lucide-react-native';
 import Storage from 'expo-sqlite/kv-store';
+import * as Calendar from 'expo-calendar';
 import Svg, { Circle } from 'react-native-svg';
-import * as Haptics from 'expo-haptics';
 import { Pressable } from './motion';
 import { haptic } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
@@ -348,7 +348,7 @@ function Timer() {
     const id = setInterval(() => {
       const t = Date.now();
       setNow(t);
-      if (t >= end) { haptic.impact(Haptics.ImpactFeedbackStyle.Heavy); setRun({ endsAt: null, left: minutes * 60_000 }); }
+      if (t >= end) { Vibration.vibrate([0, 500, 250, 500, 250, 500]); setRun({ endsAt: null, left: minutes * 60_000 }); }
     }, 250);
     return () => clearInterval(id);
   }, [run.endsAt, minutes]);
@@ -468,9 +468,73 @@ function QuoteTile() {
   return <Shell title="Quote of the day"><View style={styles.center}><Text style={[styles.quote, { fontSize: Math.round(16 * scale), lineHeight: Math.round(22 * scale) }]} adjustsFontSizeToFit numberOfLines={6}>“{text}”</Text><Text style={styles.muted}>{who}</Text></View></Shell>;
 }
 
+// --- Next meeting --------------------------------------------------------------------------------------------
+
+type Upcoming = { id: string; title: string; start: number; end: number; allDay: boolean; where?: string };
+const when = (event: Upcoming, now: number) => {
+  if (event.allDay) return new Date(event.start).toDateString() === new Date(now).toDateString() ? 'Today, all day' : `${new Date(event.start).toLocaleDateString([], { weekday: 'short' })}, all day`;
+  if (event.start <= now) return `Now · until ${new Date(event.end).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  const minutes = Math.round((event.start - now) / 60_000);
+  if (minutes < 60) return `In ${minutes} min`;
+  const time = new Date(event.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return new Date(event.start).toDateString() === new Date(now).toDateString() ? time : `${new Date(event.start).toLocaleDateString([], { weekday: 'short' })} ${time}`;
+};
+
+function NextMeeting({ on }: { on: boolean }) {
+  const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
+  const scale = useScale();
+  const style = useContext(Options).style ?? 'next';
+  const [permission, ask] = Calendar.useCalendarPermissions();
+  const [events, setEvents] = useState<Upcoming[] | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const allowed = permission?.granted === true;
+  useEffect(() => {
+    if (!on || !allowed) return;
+    let live = true;
+    const load = async () => {
+      const t = Date.now();
+      setNow(t);
+      try {
+        const calendars = await Calendar.getCalendars(Calendar.EntityTypes.EVENT);
+        const found = await Calendar.listEvents(calendars, new Date(t), new Date(t + 7 * 86_400_000));
+        const list = found
+          .map((event): Upcoming => ({ id: event.id, title: event.title || 'Busy', start: new Date(event.startDate ?? t).getTime(), end: new Date(event.endDate ?? event.startDate ?? t).getTime(), allDay: !!event.allDay, where: event.location || undefined }))
+          .filter((event) => event.end > t)
+          .sort((a, b) => a.start - b.start)
+          .slice(0, 8);
+        if (live) setEvents(list);
+      } catch { if (live) setEvents([]); }
+    };
+    void load();
+    const id = setInterval(() => void load(), 60_000);
+    return () => { live = false; clearInterval(id); };
+  }, [on, allowed]);
+  if (!allowed) return <Shell title="Next meeting"><View style={styles.center}>
+    <Text style={styles.muted}>Shows the next event in this phone’s calendar.</Text>
+    {permission && !permission.canAskAgain
+      ? <Text style={styles.faint}>Calendar access is off in Android settings.</Text>
+      : <Pressable style={styles.chip} onPress={() => { haptic.select(); void ask(); }} accessibilityRole="button"><Text style={[styles.chipText, { color: colors.text }]}>Allow calendar</Text></Pressable>}
+  </View></Shell>;
+  if (!events) return <Shell title="Next meeting"><View style={styles.center}><ActivityIndicator color={colors.muted} /></View></Shell>;
+  if (!events.length) return <Shell title="Next meeting"><View style={styles.center}><Text style={styles.muted}>Nothing in the next 7 days</Text></View></Shell>;
+  if (style === 'list') return <Shell title="Coming up">
+    <ScrollView style={styles.fill} showsVerticalScrollIndicator={false} nestedScrollEnabled>{events.map((event) => <View key={`${event.id}-${event.start}`} style={styles.story}>
+      <Text style={styles.storyText} numberOfLines={1}>{event.title}</Text>
+      <Text style={styles.faint} numberOfLines={1}>{when(event, now)}{event.where ? ` · ${event.where}` : ''}</Text>
+    </View>)}</ScrollView>
+  </Shell>;
+  const next = events[0];
+  return <Shell title="Next meeting"><View style={styles.center}>
+    <Text style={[styles.headline, { fontSize: Math.round(20 * scale), textAlign: 'center' }]} numberOfLines={3} adjustsFontSizeToFit>{next.title}</Text>
+    <Text style={[styles.small, { color: colors.accent, fontWeight: '600' }]}>{when(next, now)}</Text>
+    {next.where ? <Text style={styles.faint} numberOfLines={1}>{next.where}</Text> : null}
+  </View></Shell>;
+}
+
 // --- The widget ----------------------------------------------------------------------------------------------
 
-/** One deck tile; `face` says which (weather, news, stocks, sports, countdown, timer, reminders or quote) and `info` its design and options. */
+/** One deck tile; `face` says which (weather, news, stocks, sports, countdown, timer, reminders, quote or calendar) and `info` its design and options. */
 export function InfoWidget({ face, info, focused }: { face?: string; info?: InfoOptions; focused: boolean }) {
   const [size, setSize] = useState({ width: 240, height: 170 });
   return <View style={{ flex: 1, width: '100%' }} onLayout={(event) => { const { width, height } = event.nativeEvent.layout; setSize({ width, height }); }}>
@@ -488,6 +552,7 @@ function InfoFace({ face, focused }: { face?: string; focused: boolean }) {
     case 'timer': return <Timer />;
     case 'reminders': return <Reminders />;
     case 'quote': return <QuoteTile />;
+    case 'calendar': return <NextMeeting on={focused} />;
     default: return <QuoteTile />;
   }
 }
