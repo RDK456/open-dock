@@ -38,6 +38,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiManager
+import android.os.PowerManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -119,6 +120,7 @@ class CamService : Service() {
     private lateinit var connectivity: ConnectivityManager
     private lateinit var prefs: SharedPreferences
     private var wifiLock: WifiManager.WifiLock? = null
+    private var wakeLock: PowerManager.WakeLock? = null
     @Volatile private var running = true
     private var server: ServerSocket? = null
 
@@ -163,6 +165,8 @@ class CamService : Service() {
         prefs = getSharedPreferences("opencam", MODE_PRIVATE)
         state = try { JSONObject(prefs.getString("state", "{}")!!) } catch (e: Exception) { JSONObject() }
         state.put("live", true)
+        // A restart by Android (START_STICKY) comes without the app, so the pairing key is kept here.
+        if (token.isEmpty()) token = prefs.getString("token", "") ?: "" else prefs.edit().putString("token", token).apply()
 
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel(CHANNEL, "Open Dock Camera", NotificationManager.IMPORTANCE_LOW))
@@ -170,6 +174,9 @@ class CamService : Service() {
 
         wifiLock = getSystemService(WifiManager::class.java)
             .createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "opencam").apply { acquire() }
+        // Keeps the CPU awake with the screen off, so the stream runs until Stop.
+        wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "opendock:camera").apply { setReferenceCounted(false); acquire() }
 
         cameraManager.registerAvailabilityCallback(availability, cam)
         connectivity.registerNetworkCallback(
@@ -184,9 +191,11 @@ class CamService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Every startForegroundService() must be answered with startForeground().
-        startForeground(1, notification(notifText), ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
-        if (intent?.action == ACTION_QUIT) quit()
-        return START_NOT_STICKY
+        // A restart from the background may be refused camera access on newer Android; then it ends quietly.
+        try { startForeground(1, notification(notifText), ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA) } catch (e: Exception) { Log.w(TAG, "foreground", e); stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_QUIT) { quit(); return START_NOT_STICKY }
+        // Android brings the camera back if it has to kill it; only Stop ends it.
+        return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -209,6 +218,7 @@ class CamService : Service() {
         camThread.quitSafely()
         encThread.quitSafely()
         wifiLock?.release()
+        if (wakeLock?.isHeld == true) wakeLock?.release()
         lastJson = null
         main.post { listener?.invoke("""{"quit":true}""") }
         super.onDestroy()
