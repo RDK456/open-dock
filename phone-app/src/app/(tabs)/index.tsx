@@ -2,7 +2,8 @@ import { useCallback, useContext, useEffect, useRef, useState, type ComponentPro
 import { useIsFocused, useRouter } from 'expo-router';
 import { Animated, BackHandler, Easing, Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppWindow, ChevronLeft, ChevronRight, FolderClosed, Command, File, FolderOpen, Globe, Headphones, Keyboard, Layers2, ListOrdered, Maximize2, Mic, Minimize2, Monitor, Music, Package, Pencil, Check, Plus, TextCursorInput, PanelsTopLeft, Pause, Play, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, Wifi } from 'lucide-react-native';
+import { haptic } from '../../prefs';
+import { AppWindow, ChevronLeft, ChevronRight, FolderClosed, Command, File, FolderOpen, Globe, Headphones, Keyboard, Layers2, ListOrdered, Maximize2, Mic, MicOff, Minimize2, Monitor, Music, Package, Pencil, Check, Plus, TextCursorInput, PanelsTopLeft, Pause, Play, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, Wifi } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { NavigationBar } from 'expo-navigation-bar';
@@ -91,7 +92,7 @@ function SpringKey({ style, launch, order = 0, onPress, children, ...props }: Om
       bloom.setValue(0);
       Animated.timing(bloom, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     }
-    void Haptics.selectionAsync();
+    haptic.select();
     onPress?.(event);
   };
   return <AnimatedPressable {...props} onPress={fire} style={[style, { opacity: appear, transform: [{ translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [motion.rise, 0] }) }, { scale: Animated.multiply(scale, appear.interpolate({ inputRange: [0, 1], outputRange: [motion.grow, 1] })) }] }]}
@@ -104,7 +105,7 @@ function SpringKey({ style, launch, order = 0, onPress, children, ...props }: Om
   </AnimatedPressable>;
 }
 
-function controlIcon(button: DeckButton, playback: PlaybackState, muted?: boolean) {
+function controlIcon(button: DeckButton, playback: PlaybackState, muted?: boolean, micMuted?: boolean) {
   const { action } = button;
   if (button.icon !== 'auto' && !button.appIconData) return shortcutIcons[button.icon] ?? Command;
   if (action.type === 'media') {
@@ -119,6 +120,7 @@ function controlIcon(button: DeckButton, playback: PlaybackState, muted?: boolea
     };
     return media[action.command];
   }
+  if (action.type === 'system' && action.command === 'mic_mute') return micMuted === false ? Mic : MicOff;
   if (action.type === 'launch_app') return AppWindow;
   if (action.type === 'launch_file') return File;
   if (action.type === 'launch_folder') return FolderOpen;
@@ -543,6 +545,18 @@ export default function DeckScreen() {
   const connected = status === 'connected';
   const isPlaying = playbackState === 'playing';
   const muted = useSystemMuted();
+  // A Mute mic key shows whether the mic is muted; the PC is asked while one is on the page.
+  const hasMicKey = !!surface?.buttons.some((button) => button.action.type === 'system' && button.action.command === 'mic_mute');
+  const [micMuted, setMicMuted] = useState<boolean | undefined>(undefined);
+  const [micCheck, setMicCheck] = useState(0);
+  useEffect(() => {
+    if (!connected || !hasMicKey) return;
+    let live = true;
+    const read = () => { void requestLevel('mic').then((reply) => { if (live) setMicMuted(reply.muted); }).catch(() => {}); };
+    const first = setTimeout(read, micCheck ? 250 : 0);
+    const timer = setInterval(read, 4000);
+    return () => { live = false; clearTimeout(first); clearInterval(timer); };
+  }, [connected, hasMicKey, requestLevel, micCheck]);
   const columns = surface?.columns ?? 3;
   const rows = surface?.rows ?? 2;
   const occupied = surface ? surfaceOccupancy(surface) : new Map<number, SurfaceItem>();
@@ -595,6 +609,7 @@ export default function DeckScreen() {
       return;
     }
     if (sendButton(button.id, longPress)) {
+      if (button.action.type === 'system' && button.action.command === 'mic_mute') setMicCheck((count) => count + 1);
       setFeedback(`${label} sent`);
       if (feedbackTimer.current) {
         clearTimeout(feedbackTimer.current);
@@ -670,12 +685,12 @@ export default function DeckScreen() {
       const isMediaKey = button.action.type === 'media' && ['play_pause', 'next_track', 'previous_track'].includes(button.action.command);
       const dynamicPlay = button.icon === 'auto' && button.action.type === 'media' && button.action.command === 'play_pause';
       const label = dynamicPlay ? (isPlaying ? 'Pause' : 'Play') : button.label;
-      const Icon = controlIcon(button, playbackState, muted);
-      const mutedKey = muted === true && button.action.type === 'media' && button.action.command === 'mute';
+      const Icon = controlIcon(button, playbackState, muted, micMuted);
+      const mutedKey = (muted === true && button.action.type === 'media' && button.action.command === 'mute') || (micMuted === true && button.action.type === 'system' && button.action.command === 'mic_mute');
       const order = placement.row * columns + placement.column;
       const surfaceLook = keySurface(order, !!design.iconOnly, big);
       const plateLabel = big && immersiveCellHeight >= 84;
-      return <SpringKey key={button.id} order={order} launch={!editing && ['launch_app', 'launch_file', 'launch_folder', 'open_url', 'open_folder'].includes(button.action.type)} style={[big ? styles.immersiveKey : styles.key, surfaceLook.style, mutedKey && { borderColor: colors.accent, borderWidth: 2 }, design.iconOnly && styles.iconOnlyKey, frame(placement), editing && !big && styles.editingKey, !connected && !isFolder && styles.keyDisabled]} onPress={() => editing && !big && activePage ? setEditTarget({ pageId: activePage.id, folderId: folder?.id, button, placement }) : press(button, label)} onLongPress={editing && !big && !isFolder ? () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); togglePin(button.id); } : button.longPress && connected ? () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); press(button, label, true); } : isMediaKey && connected && mediaSource.canSwitch ? mediaSource.openSheet : undefined} delayLongPress={450} disabled={!connected && !isFolder} accessibilityRole="button" accessibilityState={mutedKey ? { selected: true } : undefined} accessibilityLabel={isFolder ? `${label}, folder` : mutedKey ? `${label}, on` : label} accessibilityHint={isMediaKey && mediaSource.multiple ? 'Long press to choose a media player' : undefined}>
+      return <SpringKey key={button.id} order={order} launch={!editing && ['launch_app', 'launch_file', 'launch_folder', 'open_url', 'open_folder'].includes(button.action.type)} style={[big ? styles.immersiveKey : styles.key, surfaceLook.style, mutedKey && { borderColor: colors.accent, borderWidth: 2 }, design.iconOnly && styles.iconOnlyKey, frame(placement), editing && !big && styles.editingKey, !connected && !isFolder && styles.keyDisabled]} onPress={() => editing && !big && activePage ? setEditTarget({ pageId: activePage.id, folderId: folder?.id, button, placement }) : press(button, label)} onLongPress={editing && !big && !isFolder ? () => { haptic.impact(Haptics.ImpactFeedbackStyle.Medium); togglePin(button.id); } : button.longPress && connected ? () => { haptic.impact(Haptics.ImpactFeedbackStyle.Medium); press(button, label, true); } : isMediaKey && connected && mediaSource.canSwitch ? mediaSource.openSheet : undefined} delayLongPress={450} disabled={!connected && !isFolder} accessibilityRole="button" accessibilityState={mutedKey ? { selected: true } : undefined} accessibilityLabel={isFolder ? `${label}, folder` : mutedKey ? `${label}, on` : label} accessibilityHint={isMediaKey && mediaSource.multiple ? 'Long press to choose a media player' : undefined}>
         {isMediaKey && mediaSource.multiple ? <View pointerEvents="none" style={styles.mediaKeyDot} /> : null}
         {editing && !big && pins.includes(button.id) ? <View pointerEvents="none" style={styles.pinDot} /> : null}
         {button.appIconData && button.icon === 'image' ? <Image source={{ uri: button.appIconData }} style={[StyleSheet.absoluteFill, { borderRadius: design.radius }]} resizeMode="cover" /> : button.appIconData ? <Image source={{ uri: button.appIconData }} style={big || design.iconOnly ? { width: iconSize, height: iconSize, borderRadius: iconSize * 0.22 } : styles.appIcon} resizeMode="contain" /> : button.iconSvg && button.icon !== 'auto' ? <SvgXml xml={svgInk(button.iconSvg, surfaceLook.ink)} width={iconSize} height={iconSize} /> : <Icon size={iconSize} color={surfaceLook.ink} strokeWidth={design.iconStroke} />}
@@ -767,7 +782,7 @@ export default function DeckScreen() {
         </View>
         <View style={[styles.railRow, wide && styles.railSide]}>
           <PuckRail vertical={wide} pinned={pinnedButtons} playing={isPlaying} connected={connected} sendMedia={(command) => { sendMediaCommand(command); }} onPress={(button) => press(button, button.label)}
-            renderIcon={(button, size) => { const Icon = controlIcon(button, playbackState, muted); return button.appIconData ? <Image source={{ uri: button.appIconData }} style={{ width: size, height: size }} resizeMode="contain" /> : <Icon size={size} color={colors.text} strokeWidth={1.8} />; }} />
+            renderIcon={(button, size) => { const Icon = controlIcon(button, playbackState, muted, micMuted); return button.appIconData ? <Image source={{ uri: button.appIconData }} style={{ width: size, height: size }} resizeMode="contain" /> : <Icon size={size} color={colors.text} strokeWidth={1.8} />; }} />
         </View>
         </View>
         {wide ? null : <View style={[styles.feedbackRow, styles.feedbackCompact]}>
