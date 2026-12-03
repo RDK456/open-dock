@@ -115,7 +115,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:.8rem
 .install{margin:56px 0}
 .install h2{font-size:1.4rem;margin:0 0 14px}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
-.steps div{border-left:2px solid var(--accent);padding:4px 0 4px 16px}
+.steps div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
 .steps p{color:var(--mute);margin:4px 0 0;font-size:.95rem}
 code{background:var(--panel);padding:1px 6px;border-radius:6px;font-size:.85em;overflow-wrap:anywhere}
 footer{border-top:1px solid var(--line);padding:28px 0;color:var(--mute);font-size:.85rem}
