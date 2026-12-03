@@ -34,6 +34,7 @@ mod app_volume;
 mod audio_deck;
 mod audio_win;
 mod camera;
+mod agents;
 mod claude;
 mod clipboard;
 mod delta;
@@ -464,7 +465,7 @@ const SLIDER_LOOKS: &[&str] = &["bar", "pill", "vertical", "ring", "notch"];
 /// Window switcher designs: icon grid, a list with titles, or a dock bar.
 const WINDOWS_FACES: &[&str] = &["grid", "list", "dock"];
 /// Claude Code widget designs: a card per session, or one line each.
-const CLAUDE_FACES: &[&str] = &["cards", "compact", "grid", "usage", "ring", "overview"];
+const CLAUDE_FACES: &[&str] = &["cards", "compact", "grid", "usage", "ring", "overview", "agents", "quotas", "quota-ring", "llama"];
 /// Audio widget designs, one per PhoneBox control.
 const AUDIO_FACES: &[&str] = &["mixer", "devices", "balance", "meters", "spectrum", "panic", "mics_off", "microphone", "outputs", "inputs", "profiles", "ducking", "routing", "listen"];
 /// Music widget designs.
@@ -4002,6 +4003,8 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
     claude_usage.mark_changed();
     let mut service_updates = services::subscribe();
     let mut services_sent = false;
+    let mut agent_updates = agents::subscribe(&state);
+    agent_updates.mark_changed();
     pet_updates.mark_changed();
     let mut navigation_updates = state.navigation_updates.subscribe();
     let mut auto_profile_updates = state.auto_profile_updates.subscribe();
@@ -4224,6 +4227,15 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 if changed.is_err() { break; }
                 let usage = claude_usage.borrow_and_update().clone();
                 let message = serde_json::json!({ "type": "claude_usage", "usage": usage });
+                if socket.send(Message::Text(message.to_string().into())).await.is_err() {
+                    break;
+                }
+                continue;
+            }
+            changed = agent_updates.changed(), if authenticated => {
+                if changed.is_err() { break; }
+                let view = agent_updates.borrow_and_update().clone();
+                let message = serde_json::json!({ "type": "ai_agents", "view": view });
                 if socket.send(Message::Text(message.to_string().into())).await.is_err() {
                     break;
                 }
@@ -6335,6 +6347,9 @@ async fn serve(state: Arc<AppState>) {
         .route("/mcp", axum::routing::post(mcp::handle))
         .route("/claude-hook", axum::routing::post(claude::handle))
         .route("/notify", axum::routing::post(services::handle_notify))
+        .route("/codex-hook", axum::routing::post(agents::codex_hook))
+        .route("/cursor-hook", axum::routing::post(agents::cursor_hook))
+        .route("/pi-hook", axum::routing::post(agents::pi_hook))
         .route("/listen", get(audio_deck::listen))
         .route("/spotify/callback", get(music::spotify_callback))
         .with_state(state.clone());
@@ -6658,6 +6673,10 @@ pub fn run() {
             services::get_services_config,
             services::set_services_config,
             services::notify_key,
+            agents::get_agent_prefs,
+            agents::set_agent_prefs,
+            agents::hooks::get_agent_hooks,
+            agents::hooks::set_agent_hook,
             audio_apps,
             report_bug
         ])
@@ -6707,6 +6726,7 @@ pub fn run() {
 
             load_devices(&state, &config_dir);
             claude::refresh_hooks(&state);
+            agents::refresh_hooks(&state);
             #[cfg(target_os = "windows")]
             {
                 let icon_state = state.clone();

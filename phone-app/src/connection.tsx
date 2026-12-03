@@ -54,7 +54,7 @@ function readClaudeSessions(value: unknown): ClaudeSession[] {
     }) : [];
     const count = (key: string) => typeof item[key] === 'number' && Number.isFinite(item[key]) && (item[key] as number) >= 0 ? item[key] as number : undefined;
     return [{
-      id, status, project: text(item.project, 80) ?? '', updated: count('updated') ?? 0,
+      id, tool: text(item.tool, 20) ?? 'claude', status, project: text(item.project, 80) ?? '', updated: count('updated') ?? 0,
       ask: askId ? {
         id: askId, tool: text(ask?.tool, 80) ?? '', title: text(ask?.title, 120) ?? text(ask?.tool, 80) ?? '', detail: text(ask?.detail, 3100) ?? '', note: text(ask?.note, 400),
         kind, choices, typed: ask?.typed === true, highRisk: ask?.highRisk !== false, expiresAt: typeof ask?.expiresAt === 'number' ? ask.expiresAt : undefined,
@@ -80,7 +80,7 @@ export type ClaudeConversation = {
   steps: { tool: string; detail?: string; at: number; running: boolean }[];
 };
 export type ClaudeSession = {
-  id: string; project: string; status: 'working' | 'waiting' | 'done'; ask?: ClaudeAsk; updated: number; title?: string;
+  id: string; tool: string; project: string; status: 'working' | 'waiting' | 'done'; ask?: ClaudeAsk; updated: number; title?: string;
   startedAt?: number; turnStartedAt?: number; since?: number; model?: string; lastTool?: string;
   totalTokens?: number; inputTokens?: number; outputTokens?: number; cachedInputTokens?: number; lastInputTokens?: number; contextWindow?: number;
 };
@@ -101,6 +101,70 @@ function readClaudeUsage(value: unknown): ClaudeUsage | null {
     return label && percent !== undefined ? [{ label, percent: Math.min(100, percent), resetsAt: num(limit.resetsAt), windowSec: num(limit.windowSec), severity: text(limit.severity, 20) ?? 'normal' }] : [];
   }) : [];
   return { plan: text(item.plan, 30), limits, extra: text(item.extra, 80), error: text(item.error, 160), updatedAt: num(item.updatedAt) };
+}
+/** Another agent's session (Codex, Cursor, OpenCode, Pi, Gentle Shell, Grok, Antigravity); times are ms since 1970. */
+export type AgentSession = {
+  id: string; tool: string; name: string; project: string; status: 'busy' | 'waiting' | 'idle'; since: number; startedAt: number;
+  model?: string; effort?: string; totalTokens?: number; inputTokens?: number; outputTokens?: number; lastInputTokens?: number; contextWindow?: number;
+  turnStartedAt?: number; outcome?: string; lastTool?: string; title?: string;
+};
+/** One provider's quota (Codex, CodexBar's providers, Grok, Antigravity), with CodexBar's pace when it has one. */
+export type QuotaLimit = ClaudeLimit & { resetDescription?: string; deltaPercent?: number; expectedPercent?: number; paceOnTrack?: boolean };
+export type QuotaProvider = { id: string; name: string; plan: string; limits: QuotaLimit[]; extra?: string; updatedAt?: number; error?: string; source: string };
+export type CostOverview = { totalTokens: number; totalCost: number; currencyCode: string; windowDays: number; subscriptions: { id: string; name: string; tokens: number; cost: number; currencyCode: string }[]; topModels: { modelName: string; providerName: string; cost: number; tokens: number }[] };
+export type LlamaSnapshot = { connected: boolean; error?: string; version?: string; loadedModels: string[]; genTps?: number; todayRequests?: number; todayInputTokens?: number; todayOutputTokens?: number; lastRequestAt?: number; inflight: number; inflightRequests: { id: string; model: string; elapsedMs: number }[] };
+export type AiAgents = { sessions: AgentSession[]; quotas: QuotaProvider[]; cost?: CostOverview; llama?: LlamaSnapshot };
+/** The other agents' view from the PC, checked field by field. */
+const EMPTY_AI: AiAgents = { sessions: [], quotas: [] };
+function readAiAgents(value: unknown): AiAgents {
+  const object = (raw: unknown) => raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : undefined;
+  const list = (raw: unknown, max: number) => Array.isArray(raw) ? raw.slice(0, max) : [];
+  const text = (raw: unknown, max: number) => typeof raw === 'string' && raw.length <= max ? raw : undefined;
+  const num = (raw: unknown) => typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : undefined;
+  const signed = (raw: unknown) => typeof raw === 'number' && Number.isFinite(raw) ? raw : undefined;
+  const root = object(value) ?? {};
+  const sessions = list(root.sessions, 60).flatMap((raw): AgentSession[] => {
+    const item = object(raw);
+    const id = text(item?.id, 200), tool = text(item?.tool, 20);
+    const status = item?.status === 'busy' || item?.status === 'waiting' || item?.status === 'idle' ? item.status : undefined;
+    if (!item || !id || !tool || !status) return [];
+    return [{
+      id, tool, status, name: text(item.name, 120) ?? '', project: text(item.project, 80) ?? '', since: num(item.since) ?? 0, startedAt: num(item.startedAt) ?? 0,
+      model: text(item.model, 80), effort: text(item.effort, 30), totalTokens: num(item.totalTokens), inputTokens: num(item.inputTokens), outputTokens: num(item.outputTokens),
+      lastInputTokens: num(item.lastInputTokens), contextWindow: num(item.contextWindow), turnStartedAt: num(item.turnStartedAt), outcome: text(item.outcome, 20),
+      lastTool: text(item.lastTool, 80), title: text(item.title, 120),
+    }];
+  });
+  const quotas = list(root.quotas, 40).flatMap((raw): QuotaProvider[] => {
+    const item = object(raw);
+    const id = text(item?.id, 40), name = text(item?.name, 60);
+    if (!item || !id || !name) return [];
+    const limits = list(item.limits, 8).flatMap((rawLimit): QuotaLimit[] => {
+      const limit = object(rawLimit);
+      const label = text(limit?.label, 60), percent = num(limit?.percent);
+      return limit && label && percent !== undefined ? [{
+        label, percent: Math.min(100, percent), resetsAt: num(limit.resetsAt), windowSec: num(limit.windowSec), severity: text(limit.severity, 20) ?? 'normal',
+        resetDescription: text(limit.resetDescription, 80), deltaPercent: signed(limit.deltaPercent), expectedPercent: num(limit.expectedPercent),
+        paceOnTrack: typeof limit.paceOnTrack === 'boolean' ? limit.paceOnTrack : undefined,
+      }] : [];
+    });
+    return [{ id, name, plan: text(item.plan, 60) ?? name, limits, extra: text(item.extra, 200), updatedAt: num(item.updatedAt), error: text(item.error, 200), source: text(item.source, 30) ?? '' }];
+  });
+  const costRaw = object(root.cost);
+  const cost: CostOverview | undefined = costRaw ? {
+    totalTokens: num(costRaw.totalTokens) ?? 0, totalCost: num(costRaw.totalCost) ?? 0, currencyCode: text(costRaw.currencyCode, 8) ?? 'USD', windowDays: num(costRaw.windowDays) ?? 30,
+    subscriptions: list(costRaw.subscriptions, 40).flatMap((raw) => { const item = object(raw); const name = text(item?.name, 60); return item && name ? [{ id: text(item.id, 40) ?? name, name, tokens: num(item.tokens) ?? 0, cost: num(item.cost) ?? 0, currencyCode: text(item.currencyCode, 8) ?? 'USD' }] : []; }),
+    topModels: list(costRaw.topModels, 6).flatMap((raw) => { const item = object(raw); const modelName = text(item?.modelName, 80); return item && modelName ? [{ modelName, providerName: text(item.providerName, 60) ?? '', cost: num(item.cost) ?? 0, tokens: num(item.tokens) ?? 0 }] : []; }),
+  } : undefined;
+  const llamaRaw = object(root.llama);
+  const llama: LlamaSnapshot | undefined = llamaRaw ? {
+    connected: llamaRaw.connected === true, error: text(llamaRaw.error, 120), version: text(llamaRaw.version, 40),
+    loadedModels: list(llamaRaw.loadedModels, 20).flatMap((raw) => text(raw, 120) ?? []), genTps: num(llamaRaw.genTps),
+    todayRequests: num(llamaRaw.todayRequests), todayInputTokens: num(llamaRaw.todayInputTokens), todayOutputTokens: num(llamaRaw.todayOutputTokens), lastRequestAt: num(llamaRaw.lastRequestAt),
+    inflight: num(llamaRaw.inflight) ?? 0,
+    inflightRequests: list(llamaRaw.inflightRequests, 20).flatMap((raw) => { const item = object(raw); const id = text(item?.id, 60); return item && id ? [{ id, model: text(item.model, 120) ?? '', elapsedMs: num(item.elapsedMs) ?? 0 }] : []; }),
+  } : undefined;
+  return { sessions, quotas, cost, llama };
 }
 export type LevelReply = { level: number | null; app?: string; muted?: boolean; icon?: string };
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
@@ -143,6 +207,8 @@ type ConnectionContextValue = {
   claudeSessions: ClaudeSession[];
   /** The Claude plan's usage, or null until the PC has read it. */
   claudeUsage: ClaudeUsage | null;
+  /** The other AI agents' sessions, quotas, cost and llama-swap, as far as they are turned on in the PC app. */
+  aiAgents: AiAgents;
   /** Answers a Claude Code permission request. */
   decideClaude: (askId: string, allow: boolean) => boolean;
   /** Answers a question or reply card with text (a choice's label or what was typed), or lets it go without one. */
@@ -412,6 +478,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   const socketRef = useRef<WebSocket | null>(null);
   const [claudeSessions, setClaudeSessions] = useState<ClaudeSession[]>([]);
   const [claudeUsage, setClaudeUsage] = useState<ClaudeUsage | null>(null);
+  const [aiAgents, setAiAgents] = useState<AiAgents>(EMPTY_AI);
   const widgetSurfaceRef = useRef<WidgetSurface | null>(null);
   const pendingRequestsRef = useRef(new Set<string>());
   const signatureReplyRef = useRef<((error: string | null) => void) | null>(null);
@@ -673,6 +740,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
           }
           if (message.type === 'claude_sessions') setClaudeSessions(readClaudeSessions((message as { sessions?: unknown }).sessions));
           if (message.type === 'claude_usage') setClaudeUsage(readClaudeUsage((message as { usage?: unknown }).usage));
+          if (message.type === 'ai_agents') setAiAgents(readAiAgents((message as { view?: unknown }).view));
           if (message.type === 'pet_context') setPetWorld({ game: typeof message.game === 'string' && message.game.length <= 64 ? message.game : null });
           if (message.type === 'pc_stats') receivePcStats(message as { history?: unknown; stats?: unknown });
           if (message.type === 'services' || message.type === 'service') receiveServices(message as { type?: string; services?: unknown; id?: unknown; data?: unknown });
@@ -1125,7 +1193,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   }), [status]);
 
   return (
-    <ConnectionContext.Provider value={{ connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, decideClaude, answerClaude, claudeConversation, sendLevel, toggleMute, ask, pcAddress, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
+    <ConnectionContext.Provider value={{ connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude, claudeConversation, sendLevel, toggleMute, ask, pcAddress, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
       {children}
     </ConnectionContext.Provider>
   );

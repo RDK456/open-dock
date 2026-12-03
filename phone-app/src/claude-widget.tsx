@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { Check, CircleCheck, Loader, MessageSquareText, Reply, Send, ShieldAlert, ShieldQuestion, Wrench, X } from 'lucide-react-native';
-import { usePcConnection, type ClaudeConversation, type ClaudeLimit, type ClaudeSession, type ClaudeUsage } from './connection';
+import { usePcConnection, type AgentSession, type AiAgents, type ClaudeConversation, type ClaudeLimit, type ClaudeSession, type ClaudeUsage, type QuotaProvider } from './connection';
 import { Pressable } from './motion';
 import { Entrance, haptic, usePrefs } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
@@ -10,6 +10,9 @@ import { useInnerFill } from './widget-fill';
 
 const STATUS: Record<ClaudeSession['status'], string> = { working: 'Working', waiting: 'Needs you', done: 'Done' };
 const ORDER: Record<ClaudeSession['status'], number> = { waiting: 0, working: 1, done: 2 };
+/** Each agent's name; Claude Code's own rows keep the ✳ mark. */
+const TOOL: Record<string, string> = { claude: 'Claude', codex: 'Codex', cursor: 'Cursor', opencode: 'OpenCode', pi: 'Pi', 'gentle-shell': 'Gentle Shell', grok: 'Grok', antigravity: 'Antigravity' };
+const toolName = (tool: string) => TOOL[tool] ?? tool;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const tokens = (n?: number) => n == null ? '—' : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n);
@@ -368,15 +371,131 @@ function UsageStrip({ usage, now, styles, colors }: { usage: ClaudeUsage | null;
   </View>;
 }
 
+const AGENT_STATUS: Record<AgentSession['status'], string> = { busy: 'Working', waiting: 'Needs you', idle: 'Idle' };
+const OUTCOME: Record<string, string> = { completed: 'Finished', aborted: 'Stopped', failed: 'Failed' };
+
+/** Claude's own plan usage as one more provider, first in the quota designs. */
+function quotasOf(usage: ClaudeUsage | null, ai: AiAgents): QuotaProvider[] {
+  const claude: QuotaProvider[] = usage && (usage.limits.length || usage.error) ? [{ id: 'claude', name: 'Claude', plan: usage.plan ?? 'Claude', limits: usage.limits, extra: usage.extra, error: usage.error, updatedAt: usage.updatedAt, source: 'local' }] : [];
+  return [...claude, ...ai.quotas.filter((provider) => provider.id !== 'claude' || !claude.length)];
+}
+
+function money(amount: number, currency: string) {
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: amount >= 100 ? 0 : 2 }).format(amount); } catch { return `${currency} ${amount.toFixed(2)}`; }
+}
+
+/** Another agent's session as a row: its agent, name, project and what it is doing. */
+function AgentRow({ session, now, styles, colors }: { session: AgentSession; now: number; styles: Styles; colors: Colors }) {
+  const color = session.status === 'waiting' ? colors.red : session.status === 'busy' ? colors.accent : colors.faint;
+  const pulse = useLoop(session.status !== 'idle', 1600);
+  const fill = useInnerFill();
+  const state = session.status === 'idle' && session.outcome ? OUTCOME[session.outcome] ?? AGENT_STATUS.idle : AGENT_STATUS[session.status];
+  const meta = [session.model, session.totalTokens ? `${tokens(session.totalTokens)} tokens` : null, session.lastTool].filter(Boolean).join(' · ') || state;
+  return <View style={[styles.line, fill, session.status === 'waiting' && styles.lineAsk]} accessible accessibilityLabel={`${toolName(session.tool)}, ${session.title || session.name || session.project}, ${state}`}>
+    <View style={styles.row}>
+      <Animated.View style={[styles.agentDot, { backgroundColor: color, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.4] }) }]} />
+      <Text style={styles.mark}>{toolName(session.tool)}</Text>
+      <View style={styles.lineMain}>
+        <Text style={styles.lineProject} numberOfLines={1}>{session.title || session.project || session.name}</Text>
+        <Text style={styles.lineMeta} numberOfLines={1}>{session.title ? `${session.project} · ${meta}` : meta}</Text>
+      </View>
+      <Text style={styles.age}>{duration(now - (session.status === 'busy' && session.turnStartedAt ? session.turnStartedAt : session.since))}</Text>
+    </View>
+  </View>;
+}
+
+/** One provider's limits as bars, with its plan, reset times and CodexBar's pace (the "AI quotas" design). */
+function QuotaCard({ provider, now, styles, colors }: { provider: QuotaProvider; now: number; styles: Styles; colors: Colors }) {
+  const fill = useInnerFill();
+  return <View style={[styles.quota, fill]}>
+    <View style={styles.row}>
+      <Text style={styles.quotaName} numberOfLines={1}>{provider.name}</Text>
+      {provider.plan && provider.plan !== provider.name ? <Text style={styles.plan} numberOfLines={1}>{provider.plan}</Text> : null}
+      {provider.updatedAt ? <Text style={styles.updated}>{ago(now - provider.updatedAt)}</Text> : null}
+    </View>
+    {provider.limits.map((limit) => {
+      const pace = limit.paceOnTrack != null || limit.deltaPercent != null
+        ? { tone: limit.paceOnTrack === false ? 'over' : (limit.deltaPercent ?? 0) > 10 ? 'fast' : (limit.deltaPercent ?? 0) < -10 ? 'calm' : '', text: limit.paceOnTrack === false ? 'Runs out before reset' : (limit.deltaPercent ?? 0) > 10 ? 'Ahead of pace' : 'On pace', elapsed: 0 } as Pace
+        : paceOf(limit, now);
+      return <View key={limit.label} style={styles.quotaLimit}>
+        <View style={styles.row}>
+          <Text style={styles.stripLabel} numberOfLines={1}>{limit.label}</Text>
+          <Text style={[styles.stripPct, { color: limitColor(limit, colors) }]}>{Math.round(limit.percent)}%</Text>
+        </View>
+        <Meter share={limit.percent / 100} color={limitColor(limit, colors)} track={colors.border} />
+        <View style={styles.row}>
+          <Text style={[styles.stripPace, styles.fill, { color: colors.muted }]} numberOfLines={1}>{limit.resetsAt ? resetText(limit.resetsAt, now) : limit.resetDescription ?? ''}</Text>
+          {pace ? <Text style={[styles.stripPace, { color: paceColor(pace, colors) }]} numberOfLines={1}>{pace.text}</Text> : null}
+        </View>
+      </View>;
+    })}
+    {provider.extra ? <Text style={[styles.stripPace, { color: provider.extra.startsWith('Limit') ? colors.red : colors.muted }]} numberOfLines={2}>{provider.extra}</Text> : null}
+    {provider.error ? <Text style={[styles.stripPace, { color: colors.red }]} numberOfLines={2}>{provider.error}</Text> : null}
+  </View>;
+}
+
+/** CodexBar's cost over its window: the total, then each provider's share. */
+function CostCard({ ai, styles, colors }: { ai: AiAgents; styles: Styles; colors: Colors }) {
+  const cost = ai.cost;
+  const fill = useInnerFill();
+  if (!cost) return null;
+  const top = Math.max(...cost.subscriptions.map((sub) => sub.cost), 0.01);
+  return <View style={[styles.quota, fill]}>
+    <View style={styles.row}>
+      <Text style={styles.quotaName}>Last {cost.windowDays} days</Text>
+      <Text style={[styles.quotaName, { marginLeft: 'auto', color: colors.accent }]}>{money(cost.totalCost, cost.currencyCode)}</Text>
+    </View>
+    <Text style={styles.lineMeta}>{tokens(cost.totalTokens)} tokens</Text>
+    {cost.subscriptions.slice(0, 5).map((sub) => <View key={sub.id} style={styles.quotaLimit}>
+      <View style={styles.row}>
+        <Text style={styles.stripLabel} numberOfLines={1}>{sub.name}</Text>
+        <Text style={styles.stripPct}>{money(sub.cost, sub.currencyCode)}</Text>
+      </View>
+      {sub.currencyCode === cost.currencyCode ? <Meter share={sub.cost / top} color={colors.accent} track={colors.border} height={3} /> : null}
+    </View>)}
+    {cost.topModels.length ? <Text style={styles.lineMeta} numberOfLines={2}>{cost.topModels.slice(0, 3).map((model) => `${model.modelName} ${money(model.cost, cost.currencyCode)}`).join(' · ')}</Text> : null}
+  </View>;
+}
+
+/** llama-swap: whether it answers, its models, speed, today's totals and the requests running now. */
+function LlamaCard({ ai, connected, now, styles, colors }: { ai: AiAgents; connected: boolean; now: number; styles: Styles; colors: Colors }) {
+  const llama = ai.llama;
+  if (!connected || !llama) return <View style={styles.center}><Text style={styles.muted}>{connected ? 'Set your llama-swap address in the PC app’s settings.' : 'Connect to see llama-swap'}</Text></View>;
+  const cells: [string, string][] = [
+    ['Speed', llama.genTps != null ? `${llama.genTps.toFixed(1)} tok/s` : '—'],
+    ['Requests today', llama.todayRequests != null ? String(llama.todayRequests) : '—'],
+    ['Tokens in / out', llama.todayInputTokens != null ? `${tokens(llama.todayInputTokens)} / ${tokens(llama.todayOutputTokens)}` : '—'],
+    ['Last request', llama.lastRequestAt ? ago(now - llama.lastRequestAt) : '—'],
+  ];
+  return <ScrollView style={styles.fill} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+    <View style={styles.row}>
+      <View style={[styles.agentDot, { backgroundColor: llama.connected ? colors.mint : colors.red }]} />
+      <Text style={styles.quotaName}>{llama.connected ? 'Connected' : 'Offline'}</Text>
+      {llama.version ? <Text style={styles.plan}>v{llama.version}</Text> : null}
+      {llama.inflight ? <Text style={[styles.status, { marginLeft: 'auto', color: colors.accent }]}>{llama.inflight} running</Text> : null}
+    </View>
+    {llama.connected ? <>
+      <View style={styles.cells}>{cells.map(([label, value]) => <View key={label} style={styles.cell}><Text style={styles.cellLabel}>{label}</Text><Text style={styles.cellValue} numberOfLines={1}>{value}</Text></View>)}</View>
+      {llama.loadedModels.length ? <View style={[styles.row, styles.wrap]}>{llama.loadedModels.map((model) => <Text key={model} style={styles.chip} numberOfLines={1}>{model}</Text>)}</View> : <Text style={styles.lineMeta}>No model loaded</Text>}
+      {llama.inflightRequests.map((request) => <View key={request.id} style={[styles.line, styles.row]}>
+        <Loader size={13} color={colors.accent} />
+        <Text style={[styles.lineProject, styles.fill]} numberOfLines={1}>{request.model || 'Request'}</Text>
+        <Text style={styles.age}>{Math.round(request.elapsedMs / 1000)}s</Text>
+      </View>)}
+    </> : <Text style={styles.muted}>{llama.error === 'offline' ? 'llama-swap doesn’t answer at its address.' : llama.error ?? ''}</Text>}
+  </ScrollView>;
+}
+
 /**
  * Claude Code on the PC: its sessions (tap one for the model, tokens and context), the plan's usage, and Allow /
  * Deny for permission prompts. Allow needs a hold and sits apart from Deny, so a brushed screen never says yes.
- * Designs: Cards, Compact (rows), Grid, Usage (rings), Ring (one big ring) and Overview (usage over the rows).
+ * Designs: Cards, Compact (rows), Grid, Usage (rings), Ring (one big ring) and Overview (usage over the rows); and for
+ * every agent: AI sessions, AI quotas, Quota ring (one ring per provider) and llama-swap.
  */
 export function ClaudeWidget({ connected, face = 'cards' }: { connected: boolean; face?: string }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
-  const { claudeSessions, claudeUsage, decideClaude, answerClaude } = usePcConnection();
+  const { claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude } = usePcConnection();
   const now = useNow();
   const fill = useInnerFill();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -401,7 +520,7 @@ export function ClaudeWidget({ connected, face = 'cards' }: { connected: boolean
       <Pressable style={[styles.line, fill, tile && styles.tile, open && styles.lineAsk]} onPress={() => show(session)} accessibilityRole="button" accessibilityLabel={`${session.project || 'Session'}, ${STATUS[session.status]}. Show details`}>
         <View style={styles.row}>
           <Dot session={session} colors={colors} />
-          <Text style={styles.mark}>✳</Text>
+          <Text style={styles.mark}>{session.tool === 'claude' ? '✳' : toolName(session.tool)}</Text>
           <View style={styles.lineMain}>
             <Text style={styles.lineProject} numberOfLines={1}>{session.title || session.project || 'Session'}</Text>
             <Text style={styles.lineMeta} numberOfLines={1}>{metaOf(session)}</Text>
@@ -437,7 +556,39 @@ export function ClaudeWidget({ connected, face = 'cards' }: { connected: boolean
   };
 
   let body: ReactNode;
-  if (face === 'usage') body = <UsageCard usage={claudeUsage} now={now} styles={styles} colors={colors} size={Math.max(56, Math.min(150, size.height * 0.48, (size.width / Math.max(1, claudeUsage?.limits.length ?? 2)) - 16))} />;
+  const providers = quotasOf(claudeUsage, aiAgents);
+  if (face === 'agents') body = !connected || (sessions.length === 0 && aiAgents.sessions.length === 0)
+    ? <View style={styles.center}><Text style={styles.muted}>{connected ? 'No AI sessions yet. Turn on the agents you use in the PC app’s settings.' : 'Connect to see the AI agents on this PC'}</Text></View>
+    : <ScrollView style={styles.fill} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+      {sessions.map((session, index) => rowOf(session, index))}
+      {[...aiAgents.sessions].sort((a, b) => (a.status === 'waiting' ? -1 : 0) - (b.status === 'waiting' ? -1 : 0) || (a.status === 'idle' ? 1 : 0) - (b.status === 'idle' ? 1 : 0) || b.since - a.since).map((session, index) => <Entrance key={session.id} index={sessions.length + index}><AgentRow session={session} now={now} styles={styles} colors={colors} /></Entrance>)}
+    </ScrollView>;
+  else if (face === 'quotas') body = !connected || (!providers.length && !aiAgents.cost)
+    ? <View style={styles.center}><Text style={styles.muted}>{connected ? 'Quotas show here once you turn them on in the PC app’s settings.' : 'Connect to see your AI quotas'}</Text></View>
+    : <ScrollView style={styles.fill} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+      {providers.map((provider, index) => <Entrance key={provider.id} index={index}><QuotaCard provider={provider} now={now} styles={styles} colors={colors} /></Entrance>)}
+      <CostCard ai={aiAgents} styles={styles} colors={colors} />
+    </ScrollView>;
+  else if (face === 'quota-ring') {
+    const shown = providers.filter((provider) => provider.limits.length);
+    const ring = Math.max(56, Math.min(130, size.height * 0.62, size.width / Math.max(1, Math.min(4, shown.length)) - 14));
+    body = !connected || !shown.length
+      ? <View style={styles.center}><Text style={styles.muted}>{connected ? 'Quotas show here once you turn them on in the PC app’s settings.' : 'Connect to see your AI quotas'}</Text></View>
+      : <ScrollView style={styles.fill} contentContainerStyle={[styles.rings, styles.wrap]} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+        {shown.map((provider, index) => {
+          const limit = provider.limits.reduce((top, item) => item.percent > top.percent ? item : top);
+          const pace = paceOf(limit, now);
+          return <Entrance key={provider.id} index={index} style={styles.quotaRing}>
+            <Ring percent={limit.percent} color={limitColor(limit, colors)} track={colors.border} size={ring} elapsed={pace?.elapsed} tick={colors.text}>
+              <Text style={[styles.pct, { fontSize: Math.max(14, ring * 0.24) }]}>{Math.round(limit.percent)}<Text style={styles.pctUnit}>%</Text></Text>
+            </Ring>
+            <Text style={styles.ringLabel} numberOfLines={1}>{provider.name}</Text>
+            <Text style={styles.reset} numberOfLines={1}>{limit.label}{limit.resetsAt ? ` · in ${duration(limit.resetsAt - now)}` : ''}</Text>
+          </Entrance>;
+        })}
+      </ScrollView>;
+  } else if (face === 'llama') body = <LlamaCard ai={aiAgents} connected={connected} now={now} styles={styles} colors={colors} />;
+  else if (face === 'usage') body = <UsageCard usage={claudeUsage} now={now} styles={styles} colors={colors} size={Math.max(56, Math.min(150, size.height * 0.48, (size.width / Math.max(1, claudeUsage?.limits.length ?? 2)) - 16))} />;
   else if (face === 'ring') {
     const limit = claudeUsage?.limits[0];
     const pace = limit ? paceOf(limit, now) : null;
@@ -464,10 +615,13 @@ export function ClaudeWidget({ connected, face = 'cards' }: { connected: boolean
   </>;
 
   const sessionsFace = face !== 'usage' && face !== 'ring';
+  const heading = face === 'agents' ? 'AI sessions' : face === 'quotas' || face === 'quota-ring' ? 'AI quotas' : face === 'llama' ? 'llama-swap' : 'Claude Code';
+  const busy = aiAgents.sessions.filter((session) => session.status !== 'idle').length;
+  const note = face === 'agents' ? [summary, busy ? `${busy} other${busy === 1 ? '' : 's'} active` : ''].filter(Boolean).join(' · ') : face === 'quotas' || face === 'quota-ring' ? `${providers.length} provider${providers.length === 1 ? '' : 's'}` : face === 'llama' ? '' : summary;
   return <View style={styles.root} onLayout={(event) => { const { width, height } = event.nativeEvent.layout; setSize((old) => old.width === width && old.height === height ? old : { width, height }); }}>
     {sessionsFace ? <View style={styles.row}>
-      <Text style={styles.title} numberOfLines={1}>Claude Code</Text>
-      <Text style={styles.summary} numberOfLines={1}>{summary}</Text>
+      <Text style={styles.title} numberOfLines={1}>{heading}</Text>
+      <Text style={styles.summary} numberOfLines={1}>{note}</Text>
     </View> : null}
     {body}
     {opened ? <Details session={opened} onClose={() => setOpenId(null)} actions={actionsFor(opened)} now={now} styles={styles} colors={colors} /> : null}
@@ -564,4 +718,10 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   bubbleUser: { alignSelf: 'flex-end', backgroundColor: colors.pressed, borderBottomRightRadius: 4 },
   bubbleClaude: { alignSelf: 'flex-start', backgroundColor: colors.panel, borderBottomLeftRadius: 4 },
   bubbleText: { color: colors.text, fontSize: 13, lineHeight: 19 },
+  agentDot: { width: 8, height: 8, borderRadius: 4 },
+  quota: { borderRadius: 10, padding: 10, gap: 6, backgroundColor: colors.bg },
+  quotaName: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  quotaLimit: { gap: 3 },
+  quotaRing: { alignItems: 'center', minWidth: 0, flexBasis: 90, flexGrow: 1 },
+  wrap: { flexWrap: 'wrap' },
 });
