@@ -2825,12 +2825,54 @@ function ClaudePhoneSetting() {
     }
   };
   return (
+    <>
     <section className="device-navigation-setting">
       <div className="device-navigation-copy"><h2>Claude Code on your phone</h2><p>Adds hooks to Claude Code so the Claude Code widget shows each session and lets you allow or deny its requests from the phone. Claude Code still asks on the PC too; the first answer wins. It also shows each session’s model and tokens, and your plan’s usage, read with Claude Code’s own sign-in from api.anthropic.com every few minutes while a phone is connected. Applies to sessions started after you turn it on.</p></div>
       <button className={`setting-switch ${enabled ? 'enabled' : ''}`} type="button" role="switch" aria-checked={Boolean(enabled)} aria-label="Claude Code on your phone" disabled={enabled === null} onClick={() => void toggle()}><span /></button>
       {error ? <p className="setting-error" role="alert">{error}</p> : null}
     </section>
+    {enabled ? <ClaudeExtras /> : null}
+    </>
   );
+}
+
+type ClaudePrefs = { shareConversation: boolean; shareTitles: boolean; replyOnStop: boolean; answerQuestions: boolean; typedAnswers: boolean; onlyWhenAway: boolean; timeoutSec: number };
+const CLAUDE_EXTRAS: { key: Exclude<keyof ClaudePrefs, 'timeoutSec'>; title: string; text: string; needs?: keyof ClaudePrefs }[] = [
+  { key: 'shareConversation', title: 'Share the conversation', text: 'The phone can open a session’s recent messages and steps, read from its chat file on this PC. They are your prompts and Claude’s replies.' },
+  { key: 'shareTitles', title: 'Show chat titles', text: 'Each session shows its chat title, which Claude Code often draws from your first prompt.' },
+  { key: 'answerQuestions', title: 'Answer Claude’s questions', text: 'A question with one set of choices shows them as buttons on the phone, and your pick goes back to Claude Code. Others are answered on the PC.' },
+  { key: 'typedAnswers', title: 'Typed answers', text: 'Also offer a field to type your own answer to a question. Claude acts on what you type.', needs: 'answerQuestions' },
+  { key: 'replyOnStop', title: 'Reply from the phone', text: 'When Claude finishes a turn, the phone gets a reply card; what you type becomes Claude’s next instruction. The session waits for the card until you answer, tap Done, or time runs out.' },
+  { key: 'onlyWhenAway', title: 'Only when I’m away', text: 'Send cards to the phone only after this PC has had no keyboard or mouse input for a minute.' },
+];
+
+/** The opt-in extras: each shares chat text or lets the phone steer Claude, so each starts off. */
+function ClaudeExtras() {
+  const [prefs, setPrefs] = useState<ClaudePrefs | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => { void invoke<ClaudePrefs>('get_claude_prefs').then(setPrefs).catch((failure) => setError(String(failure))); }, []);
+  const save = async (next: ClaudePrefs) => {
+    const before = prefs;
+    setPrefs(next);
+    setError('');
+    try { await invoke('set_claude_prefs', { prefs: next }); } catch (failure) { setPrefs(before); setError(String(failure)); }
+  };
+  if (!prefs) return error ? <p className="setting-error" role="alert">{error}</p> : null;
+  return <>
+    {CLAUDE_EXTRAS.filter((extra) => !extra.needs || prefs[extra.needs]).map((extra) => <section key={extra.key} className="device-navigation-setting setting-nested">
+      <div className="device-navigation-copy"><h2>{extra.title}</h2><p>{extra.text}</p></div>
+      <button className={`setting-switch ${prefs[extra.key] ? 'enabled' : ''}`} type="button" role="switch" aria-checked={prefs[extra.key]} aria-label={extra.title} onClick={() => void save({ ...prefs, [extra.key]: !prefs[extra.key], ...(extra.key === 'answerQuestions' && prefs.answerQuestions ? { typedAnswers: false } : {}) })}><span /></button>
+    </section>)}
+    <section className="device-navigation-setting setting-nested">
+      <div className="device-navigation-copy"><h2>Time to answer</h2><p>How long a card waits on the phone. Claude Code still asks on the PC meanwhile.</p></div>
+      <label className="setting-inline">
+        <select value={prefs.timeoutSec || 590} onChange={(event) => void save({ ...prefs, timeoutSec: Number(event.target.value) })} aria-label="Time to answer">
+          {[30, 60, 90, 180, 300, 590].map((seconds) => <option key={seconds} value={seconds}>{seconds < 60 ? `${seconds} s` : seconds === 590 ? '10 min' : `${seconds / 60} min`}</option>)}
+        </select>
+      </label>
+    </section>
+    {error ? <p className="setting-error" role="alert">{error}</p> : null}
+  </>;
 }
 
 /** Starts Open Dock when you sign in to Windows, waiting hidden in the tray so the phone connects without opening anything. */

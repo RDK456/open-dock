@@ -45,10 +45,20 @@ function readClaudeSessions(value: unknown): ClaudeSession[] {
     if (!id || !status) return [];
     const ask = item.ask && typeof item.ask === 'object' ? item.ask as Record<string, unknown> : undefined;
     const askId = text(ask?.id, 32);
+    const kind = ask?.kind === 'question' || ask?.kind === 'reply' ? ask.kind : 'permission';
+    const choices = Array.isArray(ask?.choices) ? ask.choices.slice(0, 10).flatMap((choice): ClaudeChoice[] => {
+      const { label, description } = (choice ?? {}) as Record<string, unknown>;
+      const name = text(label, 200);
+      return name ? [{ label: name, description: text(description, 1000) }] : [];
+    }) : [];
     const count = (key: string) => typeof item[key] === 'number' && Number.isFinite(item[key]) && (item[key] as number) >= 0 ? item[key] as number : undefined;
     return [{
       id, status, project: text(item.project, 80) ?? '', updated: count('updated') ?? 0,
-      ask: askId ? { id: askId, tool: text(ask?.tool, 80) ?? '', detail: text(ask?.detail, 200) ?? '' } : undefined,
+      ask: askId ? {
+        id: askId, tool: text(ask?.tool, 80) ?? '', title: text(ask?.title, 120) ?? text(ask?.tool, 80) ?? '', detail: text(ask?.detail, 3100) ?? '', note: text(ask?.note, 400),
+        kind, choices, typed: ask?.typed === true, highRisk: ask?.highRisk !== false, expiresAt: typeof ask?.expiresAt === 'number' ? ask.expiresAt : undefined,
+      } : undefined,
+      title: text(item.title, 100),
       startedAt: count('startedAt'), turnStartedAt: count('turnStartedAt'), since: count('since'), model: text(item.model, 60), lastTool: text(item.lastTool, 80),
       totalTokens: count('totalTokens'), inputTokens: count('inputTokens'), outputTokens: count('outputTokens'), cachedInputTokens: count('cachedInputTokens'),
       lastInputTokens: count('lastInputTokens'), contextWindow: count('contextWindow'),
@@ -56,8 +66,20 @@ function readClaudeSessions(value: unknown): ClaudeSession[] {
   });
 }
 /** Times are seconds since 1970; token counts come from the session's transcript on the PC. */
+export type ClaudeChoice = { label: string; description?: string };
+/** An open card: a permission (Allow / Deny), a question (its choices, maybe a typed answer) or a reply when a turn ends. */
+export type ClaudeAsk = {
+  id: string; tool: string; title: string; detail: string; note?: string; kind: 'permission' | 'question' | 'reply';
+  choices: ClaudeChoice[]; typed: boolean; highRisk: boolean; expiresAt?: number;
+};
+/** The end of a session's chat, read on the PC; `enabled` is false while Share conversation is off there. */
+export type ClaudeConversation = {
+  enabled: boolean;
+  messages: { role: 'user' | 'assistant'; text: string; at: number }[];
+  steps: { tool: string; detail?: string; at: number; running: boolean }[];
+};
 export type ClaudeSession = {
-  id: string; project: string; status: 'working' | 'waiting' | 'done'; ask?: { id: string; tool: string; detail: string }; updated: number;
+  id: string; project: string; status: 'working' | 'waiting' | 'done'; ask?: ClaudeAsk; updated: number; title?: string;
   startedAt?: number; turnStartedAt?: number; since?: number; model?: string; lastTool?: string;
   totalTokens?: number; inputTokens?: number; outputTokens?: number; cachedInputTokens?: number; lastInputTokens?: number; contextWindow?: number;
 };
@@ -122,6 +144,10 @@ type ConnectionContextValue = {
   claudeUsage: ClaudeUsage | null;
   /** Answers a Claude Code permission request. */
   decideClaude: (askId: string, allow: boolean) => boolean;
+  /** Answers a question or reply card with text (a choice's label or what was typed), or lets it go without one. */
+  answerClaude: (askId: string, answer?: string) => boolean;
+  /** A session's recent messages and steps, or null without an answer. */
+  claudeConversation: (sessionId: string) => Promise<ClaudeConversation | null>;
   /** The microphone dial ("mic"). */
   sendLevel: (target: string, level: number) => boolean;
   /** A dial's icon tap: "mic", "app:<name>" or "app-focused". */
@@ -566,7 +592,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
       socket.onmessage = async (event) => {
         if (socketRef.current !== socket || typeof event.data !== 'string') return;
         try {
-          const message = JSON.parse(event.data) as { type?: string; name?: string; message?: string; state?: unknown; ok?: boolean; reason?: string; error?: unknown; requestId?: string; sourceId?: string; volumePercent?: unknown; done?: unknown; game?: unknown; level?: unknown; app?: unknown; muted?: unknown; icon?: unknown; windows?: unknown };
+          const message = JSON.parse(event.data) as { type?: string; name?: string; message?: string; state?: unknown; ok?: boolean; reason?: string; error?: unknown; requestId?: string; sourceId?: string; volumePercent?: unknown; done?: unknown; game?: unknown; level?: unknown; app?: unknown; muted?: unknown; icon?: unknown; windows?: unknown; enabled?: unknown; messages?: unknown; steps?: unknown };
           countMessage(message.type ?? 'unknown');
           if (message.type === 'ready') {
             // The PC's own name for itself replaces whatever the pairing saved (often its IP address).
@@ -666,6 +692,17 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
               icon: typeof message.icon === 'string' && message.icon.startsWith('data:image/png;base64,') && message.icon.length < 80_000 ? message.icon : undefined,
             });
             levelRepliesRef.current.delete(message.requestId);
+          }
+          if (message.type === 'claude_conversation' && message.requestId) {
+            const list = (value: unknown, max: number): Record<string, unknown>[] => Array.isArray(value) ? value.slice(-max).filter((item) => item && typeof item === 'object') : [];
+            const str = (value: unknown, max: number) => typeof value === 'string' ? value.slice(0, max) : undefined;
+            const num = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : 0;
+            conversationRepliesRef.current.get(message.requestId)?.({
+              enabled: message.enabled === true,
+              messages: list(message.messages, 30).flatMap((item) => (item.role === 'user' || item.role === 'assistant') && typeof item.text === 'string' ? [{ role: item.role, text: item.text.slice(0, 4100), at: num(item.at) }] : []),
+              steps: list(message.steps, 12).flatMap((item) => typeof item.tool === 'string' ? [{ tool: item.tool.slice(0, 80), detail: str(item.detail, 120), at: num(item.at), running: item.running === true }] : []),
+            });
+            conversationRepliesRef.current.delete(message.requestId);
           }
           if (message.type === 'windows' && message.requestId) {
             const list: unknown[] = Array.isArray(message.windows) ? message.windows.slice(0, 24) : [];
@@ -941,6 +978,20 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     try { socket.send(JSON.stringify({ type: 'list_windows', requestId, known: known.slice(0, 64) })); } catch { windowRepliesRef.current.delete(requestId); resolve(null); }
   }), [status]);
   const focusWindow = useCallback((id: string) => sendRequest('focus_window', 'id', Number(id)), [sendRequest]);
+  const conversationRepliesRef = useRef(new Map<string, (reply: ClaudeConversation | null) => void>());
+  const claudeConversation = useCallback((sessionId: string) => new Promise<ClaudeConversation | null>((resolve) => {
+    const socket = socketRef.current;
+    if (status !== 'connected' || socket?.readyState !== WebSocket.OPEN) { resolve(null); return; }
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    conversationRepliesRef.current.set(requestId, resolve);
+    setTimeout(() => { if (conversationRepliesRef.current.delete(requestId)) resolve(null); }, 5000);
+    try { socket.send(JSON.stringify({ type: 'claude_conversation', requestId, id: sessionId })); } catch { conversationRepliesRef.current.delete(requestId); resolve(null); }
+  }), [status]);
+  const answerClaude = useCallback((askId: string, answer?: string) => {
+    const socket = socketRef.current;
+    if (status !== 'connected' || socket?.readyState !== WebSocket.OPEN) return false;
+    try { socket.send(JSON.stringify({ type: 'claude_answer', askId, answer: answer?.slice(0, 4000) })); return true; } catch { return false; }
+  }, [status]);
   const decideClaude = useCallback((askId: string, allow: boolean) => {
     const socket = socketRef.current;
     if (status !== 'connected' || socket?.readyState !== WebSocket.OPEN) return false;
@@ -1045,7 +1096,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   }), [status]);
 
   return (
-    <ConnectionContext.Provider value={{ connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, decideClaude, sendLevel, toggleMute, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
+    <ConnectionContext.Provider value={{ connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, decideClaude, answerClaude, claudeConversation, sendLevel, toggleMute, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
       {children}
     </ConnectionContext.Provider>
   );

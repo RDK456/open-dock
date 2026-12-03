@@ -2556,6 +2556,18 @@ enum ClientMessage {
         ask_id: String,
         allow: bool,
     },
+    /// A question's choice, a typed answer or a reply; no answer lets the card go (Done).
+    ClaudeAnswer {
+        #[serde(rename = "askId")]
+        ask_id: String,
+        #[serde(default)]
+        answer: Option<String>,
+    },
+    ClaudeConversation {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        id: String,
+    },
     FocusWindow {
         #[serde(rename = "requestId")]
         request_id: String,
@@ -4477,7 +4489,19 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 }
             }
             ClientMessage::ClaudeDecide { ask_id, allow } if authenticated && ask_id.len() <= 32 => {
-                claude::decide(&ask_id, allow);
+                claude::decide(&ask_id, if allow { claude::Answer::Allow } else { claude::Answer::Deny });
+            }
+            ClientMessage::ClaudeAnswer { ask_id, answer } if authenticated && ask_id.len() <= 32 && answer.as_ref().is_none_or(|text| text.chars().count() <= 4000) => {
+                claude::decide(&ask_id, answer.map_or(claude::Answer::Done, claude::Answer::Text));
+            }
+            ClientMessage::ClaudeConversation { request_id, id } if authenticated && valid_id(&request_id) && id.len() <= 100 => {
+                let state = state.clone();
+                let mut reply = tokio::task::spawn_blocking(move || claude::conversation(&state, &id)).await.unwrap_or_default();
+                reply["type"] = "claude_conversation".into();
+                reply["requestId"] = request_id.into();
+                if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
+                    break;
+                }
             }
             ClientMessage::FocusWindow { request_id, id } if authenticated && valid_id(&request_id) => {
                 let ok = tokio::task::spawn_blocking(move || open_windows::focus(id)).await.unwrap_or(false);
@@ -6388,6 +6412,8 @@ pub fn run() {
             mcp::mcp_command,
             claude::claude_hooks_enabled,
             claude::set_claude_hooks,
+            claude::get_claude_prefs,
+            claude::set_claude_prefs,
             audio_apps,
             report_bug
         ])
@@ -6434,6 +6460,7 @@ pub fn run() {
                 deck_config;
 
             load_devices(&state, &config_dir);
+            claude::refresh_hooks(&state);
             #[cfg(target_os = "windows")]
             {
                 let icon_state = state.clone();
