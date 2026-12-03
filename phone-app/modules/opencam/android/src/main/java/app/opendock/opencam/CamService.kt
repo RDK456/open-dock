@@ -701,12 +701,8 @@ class CamService : Service() {
                 s.tcpNoDelay = true
                 s.soTimeout = 8000 // PC pings every 2 s
                 s.sendBufferSize = 1 shl 20
-                val c = Conn(s)
-                cam.post {
-                    conn?.close()
-                    conn = c
-                    c.start()
-                }
+                // Starts on its own; it replaces the PC's stream only once it proves the pairing key.
+                Conn(s).start()
             }
         } catch (e: IOException) {
             if (running) Log.e(TAG, "server", e)
@@ -818,7 +814,11 @@ class CamService : Service() {
                             // Only the paired PC may watch: its first message carries the pairing key.
                             if (j.optString("t") != "auth" || token.isEmpty() || j.optString("token") != token) break
                             authed = true
-                            cam.post { if (conn === this@Conn) { csd?.let { send(T_CONFIG, it) }; publish() } }
+                            cam.post {
+                                if (closed) return@post
+                                if (conn !== this@Conn) { conn?.close(); conn = this@Conn }
+                                csd?.let { send(T_CONFIG, it) }; publish()
+                            }
                             continue
                         }
                         cam.post { if (conn === this@Conn) handle(j) }

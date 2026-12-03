@@ -589,15 +589,19 @@ pub(super) fn release_buttons() {
 }
 
 /// The six-digit code shown on the PC. A phone that found this PC on the network trades it for the pairing key.
-/// A new code is drawn after each pairing and after 5 wrong guesses, so guessing does not pay.
+/// A new code is drawn after each pairing and after 5 wrong guesses, and those 5 misses shut pairing for
+/// LOCKOUT, for every caller at once: parallel guessers can't outrun it (5 tries per 30 s, months for 10^6 codes).
 pub(super) struct PinPairing {
     pin: String,
     failures: u8,
+    locked_until: Option<std::time::Instant>,
 }
+
+const LOCKOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 impl PinPairing {
     pub(super) fn new() -> Self {
-        Self { pin: Self::draw(), failures: 0 }
+        Self { pin: Self::draw(), failures: 0, locked_until: None }
     }
 
     fn draw() -> String {
@@ -610,6 +614,9 @@ impl PinPairing {
 
     /// True when `guess` is the current code. Either way the code may change.
     pub(super) fn check(&mut self, guess: &str) -> bool {
+        if self.locked_until.is_some_and(|until| std::time::Instant::now() < until) {
+            return false;
+        }
         if guess.trim() == self.pin {
             self.pin = Self::draw();
             self.failures = 0;
@@ -619,6 +626,7 @@ impl PinPairing {
         if self.failures >= 5 {
             self.pin = Self::draw();
             self.failures = 0;
+            self.locked_until = Some(std::time::Instant::now() + LOCKOUT);
         }
         false
     }
@@ -644,6 +652,10 @@ mod tests {
         assert_eq!(pairing.pin(), pin, "four misses keep the code");
         assert!(!pairing.check(wrong));
         assert_ne!(pairing.pin(), pin, "the fifth miss draws a new code");
+        let pin = pairing.pin().to_owned();
+        assert!(!pairing.check(&pin), "even the right code waits out the lockout");
+        pairing.locked_until = None;
+        assert!(pairing.check(&pin), "and works once it ends");
     }
 
     #[test]
