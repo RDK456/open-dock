@@ -9,6 +9,7 @@ import { haptic } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
 import { useInnerFill } from './widget-fill';
 import { fade } from './wallpaper';
+import { ServiceFace } from './services-widgets';
 
 // Glanceable deck tiles. Each reads its own data: weather, news, stocks and scores come straight from free,
 // key-less public sources, so the PC does not need to be connected. What you type (city, symbols, ...) stays on this phone.
@@ -19,12 +20,12 @@ const store = {
   },
   write(key: string, value: unknown) { try { Storage.setItemSync(`opendock.info.${key}`, JSON.stringify(value)); } catch { /* lasts until the app closes */ } },
 };
-function useSaved<T extends object>(key: string, fallback: T): [T, (patch: Partial<T>) => void] {
+export function useSaved<T extends object>(key: string, fallback: T): [T, (patch: Partial<T>) => void] {
   const [value, setValue] = useState(() => store.read(key, fallback));
   return [value, (patch) => setValue((old) => { const next = { ...old, ...patch }; store.write(key, next); return next; })];
 }
 
-async function getText(url: string): Promise<string> {
+export async function getText(url: string): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
   try {
@@ -33,10 +34,10 @@ async function getText(url: string): Promise<string> {
     return await response.text();
   } finally { clearTimeout(timer); }
 }
-const getJson = async (url: string) => JSON.parse(await getText(url)) as Record<string, any>;  
+export const getJson = async (url: string) => JSON.parse(await getText(url)) as Record<string, any>;  
 
 /** Runs `load` now and every `every` ms while `on`; `key` restarts it when the question changes. */
-function useRemote<T>(load: () => Promise<T>, key: string, every: number, on: boolean) {
+export function useRemote<T>(load: () => Promise<T>, key: string, every: number, on: boolean) {
   const [state, setState] = useState<{ data?: T; error?: string }>({});
   const [tick, setTick] = useState(0);
   const loadRef = useRef(load);
@@ -53,16 +54,16 @@ function useRemote<T>(load: () => Promise<T>, key: string, every: number, on: bo
 }
 
 /** Set on the PC: the design, and what weather, stocks, sports and reminders tiles show (over what was typed on the phone). */
-export type InfoOptions = { style?: string; city?: string; symbols?: string; league?: string; items?: string[]; done?: string };
+export type InfoOptions = { style?: string; city?: string; symbols?: string; league?: string; items?: string[]; done?: string; target?: string; control?: boolean };
 const NO_OPTIONS: InfoOptions = {};
-const Options = createContext<InfoOptions>(NO_OPTIONS);
+export const Options = createContext<InfoOptions>(NO_OPTIONS);
 
 // The tile's size, so each face fits whatever size the tile is resized to.
-const Size = createContext({ width: 240, height: 170 });
+export const Size = createContext({ width: 240, height: 170 });
 /** Font scale for the tile: 1 at a 2×2-ish tile, smaller or larger as it is resized. */
-const useScale = () => { const { width, height } = useContext(Size); return Math.max(0.6, Math.min(2.4, width / 240, height / 170)); };
+export const useScale = () => { const { width, height } = useContext(Size); return Math.max(0.6, Math.min(2.4, width / 240, height / 170)); };
 
-function Shell({ title, onEdit, editing, children }: { title: string; onEdit?: () => void; editing?: boolean; children: React.ReactNode }) {
+export function Shell({ title, onEdit, editing, children }: { title: string; onEdit?: () => void; editing?: boolean; children: React.ReactNode }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const { height } = useContext(Size);
@@ -82,7 +83,7 @@ function Field({ label, value, placeholder, onSave, keyboard }: { label: string;
   return <TextInput value={text} onChangeText={setText} onSubmitEditing={() => onSave(text.trim())} onEndEditing={() => onSave(text.trim())} placeholder={placeholder} placeholderTextColor={colors.faint} style={styles.input} autoCapitalize="none" autoCorrect={false} returnKeyType="done" keyboardType={keyboard ?? 'default'} accessibilityLabel={label} />;
 }
 
-function Status({ error, retry, hint }: { error?: string; retry: () => void; hint?: string }) {
+export function Status({ error, retry, hint }: { error?: string; retry: () => void; hint?: string }) {
   const styles = useStyles(makeStyles);
   const fill = useInnerFill();
   const { colors } = useTheme();
@@ -93,7 +94,7 @@ function Status({ error, retry, hint }: { error?: string; retry: () => void; hin
   </View>;
 }
 
-function Chips({ options, value, onPick }: { options: string[]; value: number; onPick: (index: number) => void }) {
+export function Chips({ options, value, onPick }: { options: string[]; value: number; onPick: (index: number) => void }) {
   const styles = useStyles(makeStyles);
   const fill = useInnerFill();
   const { colors } = useTheme();
@@ -120,7 +121,7 @@ async function loadWeather(city: string): Promise<Forecast> {
 }
 
 /** Shows one of `count` items at a time: a tap moves on, and it moves on by itself every `every` ms. */
-function usePage(count: number, every = 7000): [number, () => void] {
+export function usePage(count: number, every = 7000): [number, () => void] {
   const [index, setIndex] = useState(0);
   useEffect(() => { if (count < 2) return; const id = setInterval(() => setIndex((value) => (value + 1) % count), every); return () => clearInterval(id); }, [count, every]);
   return [count ? index % count : 0, () => setIndex((value) => (value + 1) % Math.max(1, count))];
@@ -177,7 +178,7 @@ async function loadNews(url: string): Promise<Story[]> {
     return title && link ? [{ title: decode(title), link: decode(link) }] : [];
   });
 }
-const openLink = (link: string) => { haptic.select(); if (/^https?:\/\//.test(link)) Linking.openURL(link).catch(() => undefined); };
+export const openLink = (link: string) => { haptic.select(); if (/^https?:\/\//.test(link)) Linking.openURL(link).catch(() => undefined); };
 
 function News({ on }: { on: boolean }) {
   const styles = useStyles(makeStyles);
@@ -609,13 +610,13 @@ function InfoFace({ face, focused }: { face?: string; focused: boolean }) {
     case 'timer': return <Timer />;
     case 'stopwatch': return <Stopwatch />;
     case 'reminders': return <Reminders />;
-    case 'quote': return <QuoteTile />;
     case 'calendar': return <NextMeeting on={focused} />;
-    default: return <QuoteTile />;
+    case 'quote': case undefined: return <QuoteTile />;
+    default: return <ServiceFace face={face} on={focused} />;
   }
 }
 
-const makeStyles = (colors: Colors) => StyleSheet.create({
+export const makeStyles = (colors: Colors) => StyleSheet.create({
   shell: { flex: 1, width: '100%' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 },
   title: { flex: 1, color: colors.muted, fontSize: 11, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase' },

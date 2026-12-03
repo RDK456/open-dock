@@ -7,6 +7,7 @@ import { createContext, PropsWithChildren, useCallback, useContext, useEffect, u
 import { AppState, Platform } from 'react-native';
 import type { WidgetSurface } from './now-playing-layout';
 import { clearClipboard, receiveClipboard, receiveClipboardResult, setClipboardSender } from './clipboard-feed';
+import { clearServices, receiveServices, setServiceSender } from './services-feed';
 import type { InfoOptions } from './info-widgets';
 import { applyLook, currentLook, setLookSender, shareLook } from './phone-look-sync';
 import { clearWallpapers, receiveWallpaperBackdrop, receiveWallpaperResult, receiveWallpapers, receiveWallpaperThumb, setWallpaperMatch, setWallpaperSender } from './desktop-wallpaper-feed';
@@ -584,6 +585,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
       setActionError(null);
       clearPcStats();
       clearClipboard();
+      clearServices();
       clearWallpapers();
     }
 
@@ -632,6 +634,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
         try { socket.close(); } catch { /* it never opened */ }
         setPcStatsSender(null);
         setClipboardSender(null);
+        setServiceSender(null);
         setWallpaperSender(null); setLookSender(null);
         pendingRequestsRef.current.clear();
         if (shouldReconnectRef.current) retry();
@@ -689,6 +692,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
             setWallpaperSender((message) => { if (socketRef.current === socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); });
             setLookSender((message) => { if (socketRef.current === socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); });
             setClipboardSender((message) => { if (socketRef.current === socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); });
+            setServiceSender((message) => { if (socketRef.current === socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); });
             setPcStatsSender((needs) => { if (socketRef.current === socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'pc_stats_subscribe', needs })); });
           }
           if (message.type === 'playback_state' && typeof message.state === 'string' && ['playing', 'paused', 'stopped', 'unavailable'].includes(message.state)) {
@@ -739,6 +743,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
           if (message.type === 'ai_agents') setAiAgents(readAiAgents((message as { view?: unknown }).view));
           if (message.type === 'pet_context') setPetWorld({ game: typeof message.game === 'string' && message.game.length <= 64 ? message.game : null });
           if (message.type === 'pc_stats') receivePcStats(message as { history?: unknown; stats?: unknown });
+          if (message.type === 'services' || message.type === 'service') receiveServices(message as { type?: string; services?: unknown; id?: unknown; data?: unknown });
           if (message.type === 'clipboard') receiveClipboard(message as { supported?: unknown; items?: unknown });
           if (message.type === 'wallpaper') receiveWallpapers(message as { supported?: unknown; installed?: unknown; items?: unknown; displays?: unknown; current?: unknown; color?: unknown });
           if (message.type === 'wallpaper_thumb') receiveWallpaperThumb(message as { id?: unknown; data?: unknown });
@@ -866,6 +871,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
         socketRef.current = null;
         setPcStatsSender(null);
         setClipboardSender(null);
+        setServiceSender(null);
         setWallpaperSender(null); setLookSender(null);
         pendingRequestsRef.current.clear();
         if (shouldReconnectRef.current) retry();
