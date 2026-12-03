@@ -112,6 +112,10 @@ Give a profile its apps (**Deck → profile → Switch automatically**) and the 
 
 Drag **Window switcher** onto the grid to see the PC's open windows as app icons. Tap one to bring it to the front, restoring it if it was minimised.
 
+#### Claude Code
+
+In the PC app's settings, turn on **Claude Code on your phone**. It adds hooks to Claude Code's user settings (`~/.claude/settings.json`; turning it off removes them and leaves the rest alone). Then drag **Claude Code** onto the grid: it lists your Claude Code sessions as **Working**, **Needs you** or **Done**. When Claude asks permission, the widget shows the command or file with **Deny** and **Hold to allow**. Claude Code still asks on the PC as well; whichever answer comes first wins. Only this PC can send session updates, using a key of their own, not the pairing key.
+
 #### Next meeting and timer
 
 The **Next meeting** widget shows the next event in your phone's calendar (tap **Allow calendar** once), in the **Next** or **List** design. The **Timer** widget buzzes the phone when it runs out.

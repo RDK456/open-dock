@@ -32,6 +32,7 @@ use tokio::sync::broadcast;
 mod adb;
 mod app_volume;
 mod camera;
+mod claude;
 mod clipboard;
 mod delta;
 mod icon_png;
@@ -483,6 +484,8 @@ enum DeckWidgetType {
     Slider,
     /// The PC's open app windows; tapping one brings it to the front.
     Windows,
+    /// Claude Code's sessions on this PC, with Allow and Deny for its permission prompts.
+    Claude,
     Plugin,
 }
 
@@ -1066,6 +1069,7 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
         | DeckWidgetType::Info
         | DeckWidgetType::Slider
         | DeckWidgetType::Windows
+        | DeckWidgetType::Claude
             if widget.plugin_id.is_none()
                 && widget.widget_id.is_none()
                 && widget.render_type.is_none()
@@ -1109,7 +1113,8 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
         | DeckWidgetType::Wallpaper
         | DeckWidgetType::Info
         | DeckWidgetType::Slider
-        | DeckWidgetType::Windows => Err("Built-in widgets cannot contain plugin metadata".into()),
+        | DeckWidgetType::Windows
+        | DeckWidgetType::Claude => Err("Built-in widgets cannot contain plugin metadata".into()),
     }
 }
 
@@ -2538,6 +2543,12 @@ enum ClientMessage {
         #[serde(default)]
         known: Vec<String>,
     },
+    /// The phone's answer to a Claude Code permission prompt.
+    ClaudeDecide {
+        #[serde(rename = "askId")]
+        ask_id: String,
+        allow: bool,
+    },
     FocusWindow {
         #[serde(rename = "requestId")]
         request_id: String,
@@ -3872,6 +3883,8 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
     let mut deck_updates = state.deck_updates.subscribe();
     let mut media_updates = state.media_state.subscribe();
     let mut pet_updates = state.pet_context.subscribe();
+    let mut claude_updates = claude::subscribe();
+    claude_updates.mark_changed();
     pet_updates.mark_changed();
     let mut navigation_updates = state.navigation_updates.subscribe();
     let mut auto_profile_updates = state.auto_profile_updates.subscribe();
@@ -4056,6 +4069,15 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                     serde_json::json!({ "type": "pc_stats", "history": history.iter().map(pc_stats::PcStats::for_phone).collect::<Vec<_>>() })
                 };
                 pc_stats_history_sent = true;
+                if socket.send(Message::Text(message.to_string().into())).await.is_err() {
+                    break;
+                }
+                continue;
+            }
+            changed = claude_updates.changed(), if authenticated => {
+                if changed.is_err() { break; }
+                let sessions = claude_updates.borrow_and_update().clone();
+                let message = serde_json::json!({ "type": "claude_sessions", "sessions": sessions });
                 if socket.send(Message::Text(message.to_string().into())).await.is_err() {
                     break;
                 }
@@ -4435,6 +4457,9 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
                     break;
                 }
+            }
+            ClientMessage::ClaudeDecide { ask_id, allow } if authenticated && ask_id.len() <= 32 => {
+                claude::decide(&ask_id, allow);
             }
             ClientMessage::FocusWindow { request_id, id } if authenticated && valid_id(&request_id) => {
                 let ok = tokio::task::spawn_blocking(move || open_windows::focus(id)).await.unwrap_or(false);
@@ -6036,6 +6061,7 @@ async fn serve(state: Arc<AppState>) {
         .route("/discover", get(discover))
         .route("/pair", axum::routing::post(pair))
         .route("/mcp", axum::routing::post(mcp::handle))
+        .route("/claude-hook", axum::routing::post(claude::handle))
         .with_state(state.clone());
     let listener = match TcpListener::bind(("0.0.0.0", PORT)).await {
         Ok(listener) => listener,
@@ -6342,6 +6368,8 @@ pub fn run() {
             arm_voice,
             island::island_state,
             mcp::mcp_command,
+            claude::claude_hooks_enabled,
+            claude::set_claude_hooks,
             audio_apps,
             report_bug
         ])

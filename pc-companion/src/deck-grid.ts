@@ -56,7 +56,7 @@ export function defaultSpan(kind: string): { rows: number; columns: number } {
   if (kind === 'pet') return { rows: 2, columns: 2 };
   if (kind === 'clipboard') return { rows: 2, columns: 2 };
   if (kind === 'slider') return { rows: 1, columns: 3 };
-  if (kind === 'wallpaper' || kind === 'info' || kind === 'windows') return { rows: 2, columns: 2 };
+  if (kind === 'wallpaper' || kind === 'info' || kind === 'windows' || kind === 'claude') return { rows: 2, columns: 2 };
   return { rows: 1, columns: 1 };
 }
 
