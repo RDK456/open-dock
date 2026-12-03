@@ -50,7 +50,7 @@ export function DeckStack({ pages, index, onChange, peek = 12, children }: { pag
   // The responder is made once; it reads the current page through the ref inside touch handlers only.
   // eslint-disable-next-line react-hooks/refs
   const [responder] = useState(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4,
+    onMoveShouldSetPanResponder: (_, g) => g.numberActiveTouches < 2 && Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4,
     onPanResponderMove: (_, g) => {
       const { count } = state.current;
       // Pages loop: past the last comes the first again, so only a single page resists the swipe.
