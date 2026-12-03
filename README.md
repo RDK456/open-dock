@@ -156,6 +156,20 @@ Use the phone as a webcam: start it on the **Camera** tab, then open the Camera 
 
 In OBS, turn on **Tools → WebSocket Server Settings**. In the PC app, install the plugin folder [`plugins/obs`](plugins/obs), then pick **OBS action** for a key: record, stream, virtual camera, save replay, switch scene or mute a source.
 
+### Services
+
+Info tiles for GitHub, Docker, Home Assistant, MQTT, Klipper and Bambu Lab printers, OBS, Steam, Discord, Slack, RSS feeds, an Immich photo frame and cameras. Each one is off until you turn it on in **Settings → Services** on the PC; tokens and passwords stay in `services.json` on the PC and only go to the service they belong to. The PC reads a service only while a phone is connected and a tile for it is on the deck. Tile buttons work only with **Allow control from the phone** on in the tile's settings.
+
+Hacker News, exchange rates (ECB, through Frankfurter) and crypto (CoinGecko) need no setup; the phone reads them itself.
+
+**Notifications**: turn it on in Settings → Services, then send notes from scripts on this PC with the key shown there:
+
+```powershell
+curl.exe -X POST http://127.0.0.1:39421/notify -H "Authorization: Bearer <key>" -H "Content-Type: application/json" -d '{"title":"Build","text":"Done","level":"success"}'
+```
+
+`level` is `info`, `success`, `warning` or `error`. Only this PC can send, and each phone keeps its last 50 notes.
+
 ### AI control
 
 **Settings → AI control → Copy setup command** gives a `claude mcp add …` line. Run it once and Claude (or any MCP client on this PC) can list and press your keys. Only this PC can connect, and the command holds your pairing key, so keep it private.

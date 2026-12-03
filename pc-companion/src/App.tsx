@@ -85,6 +85,7 @@ import { AppPicker } from "./AppPicker";
 import { DeckSelect } from "./DeckSelect";
 import { PanelHeader, PanelSection } from "./SettingsPanel";
 import { CameraPanel } from "./CameraPanel";
+import { ServicesSettings } from "./ServicesSettings";
 import { applyPageMove, clonePage, copyName, fitBytes, freshId, planPageMove, reorderProfile, type MoveDecisions, type MoveRequest, type Resolution } from "./deck-move";
 import { canReceiveIcon, type IconTarget } from "./deck-icons";
 import { COMMON_SHORTCUTS, mainKey, shortcutFromPress } from "./shortcut-keys";
@@ -548,7 +549,7 @@ function App() {
             {importError ? <p className="usb-error" role="alert">{importError}</p> : null}
           </section> : null}
           {screen === 'deck' ? <DesktopDeckEditor config={deckConfig} deviceId={deviceId} onSaved={(config) => { setDeckConfig(config); void invoke<DeviceInfo[]>('list_devices').then(setDevices).catch(() => {}); }} playbackState={playbackState} mediaState={mediaState} isMacos={connection?.isMacos ?? false} plugins={openDockPlugins} widgetSurface={connection?.widgetSurface ?? null} /> : screen === 'camera' ? <CameraPanel /> : screen === 'settings' ? <>
-          <div className="page-heading"><div><h1>Settings</h1><p>Appearance, this PC, connected phones, voice and plugins.</p></div></div>
+          <div className="page-heading"><div><h1>Settings</h1><p>Appearance, this PC, connected phones, voice, services and plugins.</p></div></div>
           <h2 className="settings-group">Appearance</h2>
           <AppearanceSetting />
           <WallpaperMatchSetting {...wallpaperMatch} />
@@ -576,6 +577,8 @@ function App() {
           </section>
           <h2 className="settings-group">Voice</h2>
           <VoiceSettings voice={voice} />
+          <h2 className="settings-group">Services</h2>
+          <ServicesSettings />
           <h2 className="settings-group">Plugins</h2>
           <OpenDockPluginSettings plugins={openDockPlugins} warnings={openDockPluginWarnings} onChange={(plugins, warnings) => { setOpenDockPlugins(plugins); setOpenDockPluginWarnings(warnings); }} />
           </> : <>

@@ -28,6 +28,12 @@ export function InfoSettings({ face, info = {}, busy, onChange }: { face?: strin
       <div className="panel-field"><DeckSelect value={info.league ?? 'nba'} disabled={busy} options={INFO_LEAGUES.map(([value, label]) => ({ value, label }))} onChange={(value) => set({ league: value === 'nba' ? undefined : value })} /></div>
     </PanelSection> : null}
     {face === 'reminders' ? <ReminderOptions info={info} busy={busy} set={set} /> : null}
+    {face === 'exchange' || face === 'crypto' ? <TextOption key={`${face}-symbols`} title={face === 'exchange' ? 'Currencies' : 'Coins'} value={info.symbols} busy={busy} placeholder={face === 'exchange' ? 'USD, GBP, JPY' : 'bitcoin, ethereum, solana'} note={face === 'exchange' ? 'Up to 8 currency codes.' : 'Up to 8 CoinGecko coin ids.'} clean={(text) => text.replace(/[^A-Za-z0-9\-, ]/g, '').slice(0, 120).trim()} onSave={(symbols) => set({ symbols })} /> : null}
+    {TARGETS[face ?? ''] ? <TextOption key={`${face}-target`} title={TARGETS[face!][0]} value={info.target} busy={busy} placeholder={TARGETS[face!][1]} note={TARGETS[face!][2]} lines={TARGETS[face!][3]} clean={(text) => text.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, 1000).trim()} onSave={(target) => set({ target })} /> : null}
+    {face && CONTROL.includes(face) ? <PanelSection title="Control">
+      <label className="panel-field service-check"><input type="checkbox" checked={info.control === true} disabled={busy} onChange={(event) => set({ control: event.target.checked || undefined })} /> Allow control from the phone</label>
+      <small className="panel-note">Off: the tile only shows. On: its buttons act on this PC{face === 'home_assistant' || face === 'mqtt' ? ', for the items listed above (all when empty)' : ''}.</small>
+    </PanelSection> : null}
   </>;
 }
 
@@ -73,6 +79,33 @@ function ReminderOptions({ info, busy, set }: Part) {
     </div>
     <div className="panel-field"><span className="clock-settings-label">Ticked reminders</span>
       <DeckSelect value={info.done ?? 'show'} disabled={busy} options={INFO_DONE.map(([value, label]) => ({ value, label }))} onChange={(value) => set({ done: value === 'show' ? undefined : value })} />
+    </div>
+  </PanelSection>;
+}
+
+/** Faces whose tile picks what it shows: section title, placeholder, note, one per line. */
+const TARGETS: Record<string, [string, string, string, boolean]> = {
+  exchange: ['Base currency', 'EUR', 'Rates are for 1 of this currency.', false],
+  crypto: ['Prices in', 'usd', 'A currency code, like usd or eur.', false],
+  github: ['Repositories', 'owner/name', 'For the Workflows design, one per line, up to 4.', true],
+  github_stars: ['Repositories', 'owner/name', 'Public repositories, one per line, up to 8.', true],
+  home_assistant: ['Entities', 'light.desk', 'Entity ids, one per line.', true],
+  mqtt: ['Values and buttons', 'temperature', 'Keys of subscriptions and ids of buttons from Settings › Services › MQTT, one per line; empty shows all.', true],
+  klipper: ['Printers', 'Voron', 'Printer names, one per line; empty shows all.', true],
+  bambu: ['Printers', 'X1C', 'Printer names, one per line; empty shows all.', true],
+  feeds: ['Feeds or categories', 'Tech', 'Feed names or categories, one per line; empty shows all.', true],
+  camera: ['Cameras', 'Front door', 'Camera names, one per line; empty shows all.', true],
+};
+const CONTROL = ['github', 'docker', 'home_assistant', 'mqtt', 'obs', 'steam_library', 'discord', 'feeds', 'photos'];
+
+function TextOption({ title, value, busy, placeholder, note, lines, clean, onSave }: { title: string; value?: string; busy: boolean; placeholder: string; note: string; lines?: boolean; clean: (text: string) => string; onSave: (value: string | undefined) => void }) {
+  const [text, setText] = useState(value ?? '');
+  const save = () => onSave(clean(text) || undefined);
+  return <PanelSection title={title}>
+    <div className="panel-field">
+      {lines ? <textarea className="panel-input" rows={4} value={text} disabled={busy} placeholder={placeholder} onChange={(event) => setText(event.target.value)} onBlur={save} />
+        : <input className="panel-input" value={text} disabled={busy} placeholder={placeholder} onChange={(event) => setText(event.target.value)} onBlur={save} onKeyDown={(event) => { if (event.key === 'Enter') save(); }} />}
+      <small className="panel-note">{note}</small>
     </div>
   </PanelSection>;
 }
