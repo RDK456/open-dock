@@ -30,7 +30,10 @@
 - **Matches your PC.** Turn on *Match PC wallpaper* and both apps take the colour of your desktop wallpaper, with the wallpaper itself as the phone's background.
 - **Seven looks.** Classic, Studio, Atelier, Signal, Glass, Funk and Dock, each in light and dark. Change the phone's look from the PC too.
 - **More than buttons.** Touchpad with gestures, voice commands with a wake phrase, and the phone as a webcam that can track your face and blur the room behind you.
-- **OBS and AI control.** Record, stream and switch scenes in OBS, and let Claude press your keys.
+- **AI coding agents.** Claude Code, Codex, Cursor, OpenCode, Pi, Grok and Antigravity sessions on the phone: allow or deny, answer questions, reply when a turn ends, read the conversation, and watch plan usage and quotas.
+- **Audio and music.** App mixer, devices, meters, spectrum, push to talk, panic mute, audio profiles, listen to PC audio, Spotify and Plex queues, radio, soundboard, MIDI and OSC pads.
+- **Your services.** GitHub, Docker, Home Assistant, MQTT, 3D printers, Steam, Discord, Slack, RSS, Hacker News, crypto, exchange rates, Immich photos and cameras.
+- **OBS and AI control.** Record, stream, switch scenes and mix in OBS, and let Claude press your keys.
 - **Portrait or landscape.** Lock the deck either way, from the phone or the PC.
 - **Private by design.** Runs on your local network. No cloud, no sign-up, no tracking.
 - **Updates itself** on Windows and Android.
