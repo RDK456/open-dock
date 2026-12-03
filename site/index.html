@@ -122,14 +122,95 @@
   </div>
   <p class="hint">Tip: pinch two fingers on the deck (or press <kbd>A</kbd>) to see every page at once. Nothing leaves your browser.</p>
 
-  <div class="features">
-    <article><h3>Keys, pages and profiles</h3><p>Media keys, shortcuts and shortcut sequences, app launchers, OBS actions, folders. Unlimited pages; profiles switch on their own when a game or app is in front.</p></article>
-    <article><h3>Live widgets</h3><p>Clock faces, PC stats, now playing with synced lyrics, weather, news, stocks, sports, timers, stopwatch, next meeting, window switcher, clipboard history, a desktop pet and dials for volume, mic, brightness and each app.</p></article>
-    <article><h3>Claude Code on your phone</h3><p>See every Claude Code session as Working, Needs you or Done, and answer permission prompts with Deny or Hold to allow. Claude can also press your keys over MCP.</p></article>
-    <article><h3>Touchpad, voice and webcam</h3><p>Gestures and typing from the phone keyboard, voice commands with a wake phrase, and the phone as a webcam that tracks your face and blurs the room.</p></article>
-    <article><h3>Seven looks</h3><p>Classic, Studio, Atelier, Signal, Glass, Funk and Dock, in light and dark. <em>Match PC wallpaper</em> takes your desktop's colour.</p></article>
-    <article><h3>Wi-Fi or USB, no cloud</h3><p>Pair once by QR code. Everything stays on your network: no account, no telemetry. Android can switch to USB. Both apps update themselves.</p></article>
-  </div>
+  <section class="all" id="features">
+    <h2>Everything it does, and where to find it</h2>
+    <p class="sub">Every extra that shares your data or controls your PC is off until you turn it on.</p>
+    <nav class="jump" aria-label="Feature groups"><a href="#f-0">Keys, pages and profiles</a><a href="#f-1">Live widgets</a><a href="#f-2">Claude Code</a><a href="#f-3">Other AI agents</a><a href="#f-4">Audio</a><a href="#f-5">Music</a><a href="#f-6">Services</a><a href="#f-7">Productivity and system</a><a href="#f-8">Touch, voice and camera</a><a href="#f-9">Make it yours</a><a href="#f-10">OBS and AI control</a><a href="#f-11">Private and connected</a></nav>
+    <div class="features">
+      <article id="f-0">
+        <h3>Keys, pages and profiles</h3>
+        <p class="where">Phone: Deck tab · PC: Deck</p>
+        <ul><li>Media keys, shortcuts, sequences, app launchers, folders</li><li>Long-press for a second action</li><li>Unlimited pages and profiles</li><li>Game profiles that switch with the app in front</li><li>Pinch to see every page; full screen with swipes</li><li>Switch speakers, mute mic and other system keys</li></ul>
+        <p class="how"><span>How</span>On the PC open <b>Deck</b>, pick a profile and page, and drag keys onto the grid. On the phone tap <b>✏️ Edit</b> to change a key or <b>+</b> to add one. <b>⤢ Expand</b> goes full screen.</p>
+      </article>
+      <article id="f-1">
+        <h3>Live widgets</h3>
+        <p class="where">PC: Deck → widget shelf</p>
+        <ul><li>Clock faces, world, analog and word clocks</li><li>PC stats, gauges, charts, GPU, top processes, disks</li><li>Now playing with synced lyrics</li><li>Weather, forecast, sun and moon, air quality</li><li>News, stocks, sports, crypto, exchange rates, Hacker News</li><li>Window switcher, clipboard history, desktop pet, Wallpaper Engine</li></ul>
+        <p class="how"><span>How</span>Drag a widget from the shelf (or <b>✏️ Edit → +</b> on the phone), select it, and pick its design, size and options. <b>Background</b> at 0% makes it see-through.</p>
+      </article>
+      <article id="f-2">
+        <h3>Claude Code</h3>
+        <p class="where">PC: Settings → Claude Code on your phone</p>
+        <ul><li>Sessions as Working, Needs you or Done</li><li>Allow or deny requests (hold for risky ones)</li><li>Answer Claude’s questions with buttons or text</li><li>Reply when a turn ends</li><li>Read the conversation and steps</li><li>Model, tokens, context and plan usage rings</li></ul>
+        <p class="how"><span>How</span>Turn on <b>Claude Code on your phone</b>, then add the <b>Claude Code</b> widget. Each extra (conversation, questions, replies, away-only) has its own switch under that setting.</p>
+      </article>
+      <article id="f-3">
+        <h3>Other AI agents</h3>
+        <p class="where">PC: Settings → Other AI agents on your phone</p>
+        <ul><li>Codex, Cursor, OpenCode, Pi, Gentle Shell, Grok, Antigravity</li><li>Approvals on the phone for Codex, Cursor, Pi, OpenCode</li><li>Quotas with resets and pace, CodexBar costs</li><li>One ring per provider</li><li>llama-swap models and speed</li></ul>
+        <p class="how"><span>How</span>Turn on the parts you want, then pick the <b>AI sessions</b>, <b>AI quotas</b>, <b>Quota ring</b> or <b>llama-swap</b> design of the Claude Code widget.</p>
+      </article>
+      <article id="f-4">
+        <h3>Audio</h3>
+        <p class="where">PC: Deck → Audio widget</p>
+        <ul><li>App mixer, device volume, balance</li><li>Level meters and spectrum bars</li><li>Emergency mute, mics off and camera off</li><li>Microphone with hold to talk</li><li>Input and output pickers, profiles, ducking, routing</li><li>Listen to PC audio on the phone</li><li>Volume, mic, brightness and app-volume dials</li></ul>
+        <p class="how"><span>How</span>Drag an <b>Audio</b> widget or a dial onto the grid and pick its design. Profiles and routes are set up on the PC; <b>Listen to PC</b> stays off until you allow it.</p>
+      </article>
+      <article id="f-5">
+        <h3>Music</h3>
+        <p class="where">PC: Deck → Music widget</p>
+        <ul><li>Shuffle, repeat and a sleep timer</li><li>Spotify queue, favourites and playlists</li><li>Plex queue and playlists</li><li>Internet radio and a soundboard</li><li>MIDI and OSC pads</li></ul>
+        <p class="how"><span>How</span>Drag a <b>Music</b> widget onto the grid and pick its design. Add stations, sounds and pads by selecting the widget on the PC. Spotify and Plex take your own keys.</p>
+      </article>
+      <article id="f-6">
+        <h3>Services</h3>
+        <p class="where">PC: Settings → Services</p>
+        <ul><li>GitHub pull requests, workflows and stars</li><li>Docker, Home Assistant, MQTT</li><li>Klipper and Bambu Lab printers</li><li>OBS scenes, sources, mixer, replay, virtual camera</li><li>Steam friends and library, Discord, Slack</li><li>RSS, Immich photos, cameras, notifications inbox</li></ul>
+        <p class="how"><span>How</span>Turn a service on and add its sign-in (it stays on the PC). Then add the matching tile. Buttons work only with <b>Allow control from the phone</b> on.</p>
+      </article>
+      <article id="f-7">
+        <h3>Productivity and system</h3>
+        <p class="where">PC: Settings → Productivity</p>
+        <ul><li>Agenda from calendar links, next meeting</li><li>Pomodoro, focus history, timers, stopwatch, meeting timer</li><li>Notes, checklists, counter, breathe, water, prayer times</li><li>Power plans, virtual desktops, lock, sleep and restart</li><li>Wake-on-LAN, rules, smart stack, page buttons</li><li>Build tasks, dev servers, services, script pad, snippets, projects</li><li>Window layouts, display, focus and meeting profiles</li><li>Custom HTML and pushed values over a webhook</li></ul>
+        <p class="how"><span>How</span>Phone-only tiles work straight away. PC tiles read their setup from <b>Settings → Productivity</b>; <b>Fill in an example</b> shows every kind.</p>
+      </article>
+      <article id="f-8">
+        <h3>Touch, voice and camera</h3>
+        <p class="where">Phone: Touch, Voice and Camera tabs</p>
+        <ul><li>Touchpad with clicks, scroll, zoom and drag</li><li>Type on the PC from the phone keyboard</li><li>Voice commands, hands-free with a wake phrase</li><li>Phone as a webcam with face tracking and background blur</li></ul>
+        <p class="how"><span>How</span>Open the tab on the phone. For the webcam, start it on <b>Camera</b>, then open the Camera section in the PC app.</p>
+      </article>
+      <article id="f-9">
+        <h3>Make it yours</h3>
+        <p class="where">Phone: Connect → Appearance · PC: Settings → Phone appearance</p>
+        <ul><li>Seven looks, each in light and dark</li><li>Accent colour, corners and wallpaper</li><li>Match PC wallpaper</li><li>Ambient clock when idle</li><li>Portrait or landscape lock</li></ul>
+        <p class="how"><span>How</span>Change the look from either app. <b>Connect → Screen</b> turns on the idle clock.</p>
+      </article>
+      <article id="f-10">
+        <h3>OBS and AI control</h3>
+        <p class="where">PC: Settings → AI control · OBS plugin</p>
+        <ul><li>Record, stream, virtual camera, replay, scenes, mute keys</li><li>Let Claude or any MCP client press your keys</li></ul>
+        <p class="how"><span>How</span>For OBS, turn on its WebSocket server and install the <code>plugins/obs</code> folder. For AI control, run the command from <b>Copy setup command</b> once.</p>
+      </article>
+      <article id="f-11">
+        <h3>Private and connected</h3>
+        <p class="where">Phone: Connect tab</p>
+        <ul><li>Pair once by QR code or PIN</li><li>Wi-Fi or USB on Android</li><li>Several PCs, switch from the deck</li><li>No account, no cloud, no tracking</li><li>Both apps update themselves</li></ul>
+        <p class="how"><span>How</span>Open <b>Connect</b> on the phone and scan the code the PC app shows. For USB, pick <b>Android USB → Set up USB</b> in the PC app.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="start">
+    <h2>Add a widget in four steps</h2>
+    <ol>
+      <li><b>Open Deck</b> in the PC app and pick a profile and page.</li>
+      <li><b>Drag a widget</b> from the shelf onto the grid, or tap <b>✏️ Edit → +</b> on the phone.</li>
+      <li><b>Select it</b> to choose its design, size and options.</li>
+      <li><b>Turn on</b> its feature in Settings if the tile asks for it.</li>
+    </ol>
+  </section>
 
   <section class="install" id="install">
     <h2>Install</h2>

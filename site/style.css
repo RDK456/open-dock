@@ -108,10 +108,27 @@ nav b{flex:1;font-size:1.15rem}
 .controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 6px}
 .hint{text-align:center;color:var(--mute);font-size:.85rem;margin:0 0 56px}
 kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:.8rem}
-.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
-.features article{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
-.features h3{margin:0 0 6px;font-size:1.05rem}
-.features p{margin:0;color:var(--mute);font-size:.95rem}
+.all h2,.start h2{font-size:1.4rem;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 16px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.jump a{font-size:.8rem;color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:4px 11px;background:var(--panel)}
+.jump a:hover{border-color:var(--accent)}
+.features{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.features article{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;scroll-margin-top:16px}
+.features article:target{border-color:var(--accent)}
+.features h3{margin:0;font-size:1.05rem}
+.where{margin:-6px 0 0;font:.78rem/1.4 var(--mono);color:var(--accent)}
+.features ul{margin:0;padding-left:18px;color:var(--text);font-size:.92rem}
+.features li{margin:2px 0}
+.features li::marker{color:var(--accent)}
+.how{margin:auto 0 0;padding-top:10px;border-top:1px solid var(--line);color:var(--mute);font-size:.88rem}
+.how span{display:block;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text);font-weight:600;margin-bottom:2px}
+.how b{color:var(--text);font-weight:600}
+.start{margin:56px 0 0}
+.start ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:14px 0 0;padding:0;list-style:none;counter-reset:s}
+.start li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;color:var(--mute);font-size:.92rem;counter-increment:s}
+.start li::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;margin-bottom:8px}
+.start li b{color:var(--text)}
 .install{margin:56px 0}
 .install h2{font-size:1.4rem;margin:0 0 14px}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
