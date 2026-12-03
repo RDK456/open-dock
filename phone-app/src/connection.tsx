@@ -25,7 +25,7 @@ export type PointerEvent = { kind: 'move' | 'scroll'; dx: number; dy: number } |
 export type DeckPlacement = { row: number; column: number; rowSpan: number; columnSpan: number };
 export type DeckButton = { id: string; label: string; icon: string; placement?: DeckPlacement; iconSvg?: string; appIconData?: string; action: DeckAction; longPress?: DeckAction };
 export type PetOptions = { outfit?: string; mood?: boolean; sound?: boolean; camera?: boolean; sleepy?: number; hyper?: number; shy?: number; grumpy?: number; quietFrom?: number; quietTo?: number };
-export type DeckWidget = { id: string; type: 'clock'; placement: DeckPlacement; face?: string; color?: string; opacity?: number } | { id: string; type: 'now_playing'; placement: DeckPlacement; opacity?: number } | { id: string; type: 'windows'; placement: DeckPlacement; face?: string; opacity?: number } | { id: string; type: 'claude'; placement: DeckPlacement; face?: string; opacity?: number } | { id: string; type: 'lyrics'; placement: DeckPlacement; opacity?: number } | { id: string; type: 'wallpaper'; placement: DeckPlacement; face?: string; opacity?: number } | { id: string; type: 'info'; placement: DeckPlacement; face?: string; opacity?: number; info?: InfoOptions } | { id: string; type: 'clipboard'; placement: DeckPlacement; face?: string; color?: string; opacity?: number; scroll?: string } | { id: string; type: 'pet'; placement: DeckPlacement; face?: string; color?: string; opacity?: number; pet?: PetOptions } | { id: string; type: 'pc_stats'; placement: DeckPlacement; face?: string; metric?: string; color?: string; gpu?: string; opacity?: number } | { id: string; type: 'slider'; placement: DeckPlacement; face?: string; app?: string; look?: string; color?: string; opacity?: number } | { id: string; type: 'plugin'; pluginId: string; widgetId: string; renderType: string; values: Record<string, string>; placement: DeckPlacement };
+export type DeckWidget = { id: string; type: 'clock'; placement: DeckPlacement; face?: string; color?: string; opacity?: number } | { id: string; type: 'now_playing'; placement: DeckPlacement; opacity?: number } | { id: string; type: 'windows'; placement: DeckPlacement; face?: string; opacity?: number } | { id: string; type: 'claude'; placement: DeckPlacement; face?: string; opacity?: number } | { id: string; type: 'lyrics'; placement: DeckPlacement; opacity?: number } | { id: string; type: 'wallpaper'; placement: DeckPlacement; face?: string; opacity?: number } | { id: string; type: 'info'; placement: DeckPlacement; face?: string; opacity?: number; info?: InfoOptions } | { id: string; type: 'clipboard'; placement: DeckPlacement; face?: string; color?: string; opacity?: number; scroll?: string } | { id: string; type: 'pet'; placement: DeckPlacement; face?: string; color?: string; opacity?: number; pet?: PetOptions } | { id: string; type: 'pc_stats'; placement: DeckPlacement; face?: string; metric?: string; color?: string; gpu?: string; opacity?: number } | { id: string; type: 'slider'; placement: DeckPlacement; face?: string; app?: string; look?: string; color?: string; opacity?: number } | { id: string; type: 'audio'; placement: DeckPlacement; face?: string; opacity?: number } | { id: string; type: 'music'; placement: DeckPlacement; face?: string; opacity?: number } | { id: string; type: 'plugin'; pluginId: string; widgetId: string; renderType: string; values: Record<string, string>; placement: DeckPlacement };
 export type DeckFolder = { id: string; name: string; rows: number; columns: number; buttons: DeckButton[]; widgets: DeckWidget[] };
 export type DeckPage = { id: string; name: string; rows: number; columns: number; buttons: DeckButton[]; widgets: DeckWidget[]; folders: DeckFolder[] };
 export type DeckProfile = { id: string; name: string; pages: DeckPage[]; activePageId: string };
@@ -218,6 +218,10 @@ type ConnectionContextValue = {
   sendLevel: (target: string, level: number) => boolean;
   /** A dial's icon tap: "mic", "app:<name>" or "app-focused". */
   toggleMute: (target: string) => boolean;
+  /** Audio and Music widgets: sends `type` with `payload` and resolves with the PC's reply, or null without one. */
+  ask: (type: string, payload?: Record<string, unknown>, timeoutMs?: number) => Promise<Record<string, unknown> | null>;
+  /** The PC's address and port, for the listen stream. */
+  pcAddress: string | null;
   seekMedia: (positionMs: number) => boolean;
   selectProfile: (profileId: string) => boolean;
   selectPage: (pageId: string) => boolean;
@@ -389,6 +393,10 @@ function validDeckWidget(value: unknown): value is DeckWidget {
       (app === undefined || (typeof app === 'string' && /^[A-Za-z0-9._ -]{1,64}$/.test(app)));
   }
   if (widget.type === 'now_playing' || widget.type === 'lyrics' || widget.type === 'windows' || widget.type === 'claude') return true;
+  if (widget.type === 'audio' || widget.type === 'music') {
+    const face = (widget as { face?: unknown }).face;
+    return face === undefined || (typeof face === 'string' && /^[a-z_]{1,24}$/.test(face));
+  }
   if (widget.type !== 'plugin' || !('pluginId' in widget) || !('widgetId' in widget) || !('renderType' in widget) || !('values' in widget)) return false;
   const pluginWidget = widget as Extract<DeckWidget, { type: 'plugin' }>;
   if (![pluginWidget.pluginId, pluginWidget.widgetId, pluginWidget.renderType].every((id) => typeof id === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(id)) ||
@@ -781,6 +789,10 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
             }));
             windowRepliesRef.current.delete(message.requestId);
           }
+          if (message.requestId && askRepliesRef.current.has(message.requestId)) {
+            askRepliesRef.current.get(message.requestId)?.(message as Record<string, unknown>);
+            askRepliesRef.current.delete(message.requestId);
+          }
           if (message.type === 'signature_result') {
             signatureReplyRef.current?.(message.ok ? null : typeof message.error === 'string' ? message.error : 'Could not paste the signature');
             signatureReplyRef.current = null;
@@ -1035,6 +1047,17 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     setTimeout(() => { if (levelRepliesRef.current.delete(requestId)) resolve({ level: null }); }, 4000);
     try { socket.send(JSON.stringify({ type: 'get_level', requestId, target, icon })); } catch { levelRepliesRef.current.delete(requestId); resolve({ level: null }); }
   }), [status]);
+  const askRepliesRef = useRef(new Map<string, (reply: Record<string, unknown> | null) => void>());
+  const ask = useCallback((type: string, payload: Record<string, unknown> = {}, timeoutMs = 5000) => new Promise<Record<string, unknown> | null>((resolve) => {
+    const socket = socketRef.current;
+    if (status !== 'connected' || socket?.readyState !== WebSocket.OPEN) { resolve(null); return; }
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    askRepliesRef.current.set(requestId, resolve);
+    // Older PCs never answer.
+    setTimeout(() => { if (askRepliesRef.current.delete(requestId)) resolve(null); }, timeoutMs);
+    try { socket.send(JSON.stringify({ ...payload, type, requestId })); } catch { askRepliesRef.current.delete(requestId); resolve(null); }
+  }), [status]);
+  const pcAddress = connection ? `${connection.host}:${connection.port}` : null;
   const windowRepliesRef = useRef(new Map<string, (reply: OpenWindow[] | null) => void>());
   const listWindows = useCallback((known: string[]) => new Promise<OpenWindow[] | null>((resolve) => {
     const socket = socketRef.current;
@@ -1164,7 +1187,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   }), [status]);
 
   return (
-    <ConnectionContext.Provider value={{ connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude, claudeConversation, sendLevel, toggleMute, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
+    <ConnectionContext.Provider value={{ connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude, claudeConversation, sendLevel, toggleMute, ask, pcAddress, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
       {children}
     </ConnectionContext.Provider>
   );

@@ -12,7 +12,7 @@ export const SLIDER_LOOKS: [string, string, string][] = [
 ];
 
 /** Window switcher and Claude Code designs; the phone draws them and lib.rs WINDOWS_FACES / CLAUDE_FACES list the same ids. */
-export const WIDGET_DESIGNS: Record<'windows' | 'claude', [string, string, string][]> = {
+export const WIDGET_DESIGNS: Record<'windows' | 'claude' | 'audio' | 'music', [string, string, string][]> = {
   windows: [['grid', 'Grid', 'App icons in rows'], ['list', 'List', 'Icons with window titles'], ['dock', 'Dock', 'One row of icons that grow when pressed']],
   claude: [
     ['cards', 'Cards', 'A card per session with model, context left and tokens, under a strip of your plan usage'],
@@ -26,10 +26,39 @@ export const WIDGET_DESIGNS: Record<'windows' | 'claude', [string, string, strin
     ['quota-ring', 'Quota ring', 'One ring per provider for its tightest limit'],
     ['llama', 'llama-swap', 'Loaded models, speed, today’s tokens and requests in flight'],
   ],
+  // lib.rs AUDIO_FACES and MUSIC_FACES list the same ids; phone-app/src/audio-widgets.tsx draws them.
+  audio: [
+    ['mixer', 'Application mixer', 'Every app playing sound, with its volume, mute and level'],
+    ['devices', 'Device volume', 'Every speaker and microphone, with volume, mute and level'],
+    ['balance', 'Channel balance', 'Left and right of an output; tap its name for the next one'],
+    ['meters', 'Level meters', 'Live levels of every speaker and microphone'],
+    ['spectrum', 'Spectrum bars', 'What this PC plays, as bars with falling peaks'],
+    ['panic', 'Emergency mute', 'Mutes every speaker and microphone at once'],
+    ['mics_off', 'Mics off, camera off', 'Mutes every microphone and stops the OBS virtual camera'],
+    ['microphone', 'Microphone', 'Gain, mute, level and hold to talk'],
+    ['outputs', 'Output picker', 'Switch speakers, headphones or HDMI'],
+    ['inputs', 'Input picker', 'Choose the default microphone'],
+    ['profiles', 'Audio profiles', 'Put saved levels and default devices back with one tap'],
+    ['ducking', 'Ducking', 'Lowers app sound while your microphone hears you'],
+    ['routing', 'App routing', 'Send an app to another output'],
+    ['listen', 'Listen to PC', 'Hear this PC’s sound on the phone'],
+  ],
+  music: [
+    ['modes', 'Shuffle and repeat', 'For the player Now Playing follows, when it has them'],
+    ['sleep', 'Sleep timer', 'Fades the player out over the last 30 seconds, then pauses'],
+    ['queue', 'Spotify queue', 'What plays now and next, with covers; tap a track to play it'],
+    ['favorite', 'Spotify favourite', 'Saves what plays to your library'],
+    ['playlists', 'Spotify playlists', 'Starts playlists you pick here'],
+    ['plex_queue', 'Plex queue', 'What plays now and next on a Plex player; tap to play'],
+    ['plex_playlists', 'Plex playlists', 'Starts Plex playlists on a Plex player'],
+    ['radio', 'Internet radio', 'Plays stations you add here on this PC; tap again to stop'],
+    ['soundboard', 'Soundboard', 'Plays sounds you add here, on the output you choose'],
+    ['pads', 'MIDI and OSC pads', 'Sends MIDI or OSC messages you set up here'],
+  ],
 };
 
 /** The design picker for widgets whose only setting is their look. */
-export function DesignSettings({ kind, face, busy, onChange }: { kind: 'windows' | 'claude'; face?: string; busy: boolean; onChange: (patch: { face?: string }) => void }) {
+export function DesignSettings({ kind, face, busy, onChange }: { kind: 'windows' | 'claude' | 'audio' | 'music'; face?: string; busy: boolean; onChange: (patch: { face?: string }) => void }) {
   const designs = WIDGET_DESIGNS[kind];
   const info = designs.find(([id]) => id === face) ?? designs[0];
   return <PanelSection title="Appearance">
