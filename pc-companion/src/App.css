@@ -1568,3 +1568,10 @@ html[data-match] body { background-image: radial-gradient(120% 80% at 0% 0%, col
 .setting-group { max-width: 760px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); overflow: hidden; }
 .setting-group > .device-navigation-setting { min-height: 0; padding: 14px 18px; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .setting-group > .device-navigation-setting + .device-navigation-setting { border-top: 1px solid var(--border); }
+
+/* Audio deck setup (AudioDeckSettings.tsx): pads, profiles and services kept on this PC. */
+.audio-deck-row { display: flex; gap: 8px; align-items: center; }
+.audio-deck-pad { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--border); }
+.audio-deck-value { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.audio-deck-value .panel-input { width: 80px; }
+.audio-deck-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

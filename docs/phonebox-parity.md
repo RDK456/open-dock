@@ -6,6 +6,7 @@ What PhoneBox (148 widgets, ~60 agent services) has, against Open Dock. Ideas an
 
 - **Claude Code** — sessions, permissions (full detail, hold for risky tools), questions with choices and typed answers, reply when a turn ends, conversation and steps, chat titles, only-when-away, time to answer, auto-withdraw when answered at the PC, model/tokens/context, plan usage rings with pace.
 - **Services and integrations (group C)** — GitHub (pull requests, reviews, notifications, workflow runs and runner, stars with daily change), Docker, Home Assistant, MQTT, Klipper and Bambu printers, OBS (overview, scenes, sources, mixer, replay/transition/virtual camera), Steam (friends, activity, library with covers, launch), Discord (voice status and controls, members, voice-channel chat, pings, channels), Slack, RSS/Atom feeds, Hacker News, exchange rates, crypto, Immich photo frame, camera feeds, pushed notifications inbox (POST /notify). Simplified: Discord chat shows the voice channel's text only; Steam covers come from Steam's CDN; star days are UTC; Home Assistant has no dashboard view; no Discord favourites or Stock forum.
+- **Audio and media** — application mixer, device volume, channel balance, level meters, spectrum bars, emergency mute, mics off (camera step waits for OBS, group C), microphone with push to talk, input/output pickers, audio profiles, ducking, app routing (SoundVolumeView), listen to PC audio, shuffle/repeat, music sleep timer, Spotify queue/favourites/playlists, Plex queue/playlists, internet radio, soundboard, MIDI and OSC pads. Media sources, remote and seek were already in Now Playing. Not ported: external mixer (Voicemeeter), radio directory search, radio logos.
 - Clock faces, now playing, synced lyrics, volume/brightness/app-volume dials, window switcher (app dock), clipboard, PC stats, weather, news, stocks, countdowns, timers, reminders, next meeting, quote, wallpaper, touchpad, dictation/voice, camera, OBS keys, pinch page overview.
 
 ## Missing, by group
@@ -14,7 +15,7 @@ What PhoneBox (148 widgets, ~60 agent services) has, against Open Dock. Ideas an
 Codex (hook, quota, CodexBar), Cursor hook, OpenCode (sessions, approvals), Pi hook, Antigravity / Grok quotas and sessions, WorkBuddy, llama-swap, one **AI sessions** widget across agents, **AI quotas** and **Quota ring** for every provider, Claude for WSL and extra CLAUDE_CONFIG_DIR sign-ins.
 
 ### B. Audio and media
-Application mixer, device volume, channel balance, audio level meters, spectrum bars, emergency mute, mics-off/camera-off, microphone and input/output pickers, push to talk, audio profiles, ducking, application routing, external mixer, listen to PC audio, media sources, media remote, seek, shuffle/repeat, music sleep timer, Spotify queue and favorites, Plex queue and playlists, internet radio, playlists, soundboard, MIDI and OSC pads.
+External mixer (Voicemeeter), radio station directory and logos. The rest is done (above).
 
 ### C. Services and integrations
 Discord favourites, Home Assistant dashboard, Stock forum. The rest is done (see above).
