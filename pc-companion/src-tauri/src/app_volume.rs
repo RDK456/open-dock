@@ -2,7 +2,7 @@
 //! and which speakers play. Apps are named by their program file without ".exe", lower case
 //! ("spotify", "chrome"), and every audio session of that program moves together.
 #[cfg(windows)]
-mod imp {
+pub(crate) mod imp {
     use windows::core::{Interface, GUID, HRESULT, IUnknown, PCWSTR, PWSTR};
     use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
     use windows::Win32::Foundation::CloseHandle;
