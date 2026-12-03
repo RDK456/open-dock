@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
-import { Check, CircleCheck, Loader, ShieldQuestion, X } from 'lucide-react-native';
-import { usePcConnection, type ClaudeLimit, type ClaudeSession, type ClaudeUsage } from './connection';
+import { Check, CircleCheck, Loader, MessageSquareText, Reply, Send, ShieldAlert, ShieldQuestion, Wrench, X } from 'lucide-react-native';
+import { usePcConnection, type ClaudeConversation, type ClaudeLimit, type ClaudeSession, type ClaudeUsage } from './connection';
 import { Pressable } from './motion';
 import { Entrance, haptic, usePrefs } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
@@ -141,20 +141,123 @@ function Dot({ session, colors }: { session: ClaudeSession; colors: Colors }) {
 
 type Styles = ReturnType<typeof makeStyles>;
 
-/** A request's command or file, with Deny and Hold to allow. */
-function AskBox({ session, answer, styles, colors }: { session: ClaudeSession & { ask: NonNullable<ClaudeSession['ask']> }; answer: (askId: string, allow: boolean) => void; styles: Styles; colors: Colors }): ReactNode {
+type Actions = {
+  decide: (askId: string, allow: boolean) => void;
+  answer: (askId: string, text?: string) => void;
+  /** Opens the session sheet, where there's room to type. */
+  open: () => void;
+};
+type Asking = ClaudeSession & { ask: NonNullable<ClaudeSession['ask']> };
+
+/** Seconds until the PC stops waiting, as "1:24". */
+function timeLeft(expiresAt: number | undefined, now: number) {
+  if (!expiresAt) return null;
+  const left = Math.max(0, Math.round((expiresAt - now) / 1000));
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+}
+
+/**
+ * An open card. A permission shows what it touches with Deny and Allow (a hold when it can change things); a question
+ * shows its choices; a reply (Claude finished its turn) takes what Claude should do next. `full` is the sheet, with
+ * the whole text and a field to type in; the widget shows a short version and opens the sheet to type.
+ */
+function AskBox({ session, actions, full = false, now, styles, colors }: { session: Asking; actions: Actions; full?: boolean; now: number; styles: Styles; colors: Colors }): ReactNode {
   const { ask } = session;
-  return <>
-    <Text style={styles.detail} numberOfLines={3}><Text style={styles.tool}>{ask.tool}</Text>{ask.detail ? `  ${ask.detail}` : ''}</Text>
+  const [text, setText] = useState('');
+  const left = timeLeft(ask.expiresAt, now);
+  const send = () => { const value = text.trim(); if (value) { actions.answer(ask.id, value); setText(''); } };
+  const Icon = ask.kind === 'reply' ? Reply : ask.kind === 'question' ? ShieldQuestion : ask.highRisk ? ShieldAlert : Wrench;
+  const head = <View style={styles.row}>
+    <Icon size={14} color={ask.kind === 'permission' && ask.highRisk ? colors.red : colors.accent} strokeWidth={2.2} />
+    <Text style={styles.askTitle} numberOfLines={1}>{ask.title}</Text>
+    {left ? <Text style={styles.askLeft}>{left}</Text> : null}
+  </View>;
+  const detail = ask.detail ? <Text style={[ask.kind === 'permission' ? styles.detail : styles.prose]} numberOfLines={full ? undefined : 3} selectable={full}>{ask.detail}</Text> : null;
+  const note = ask.note ? <Text style={styles.note} numberOfLines={full ? undefined : 1}>{ask.note}</Text> : null;
+  const field = (placeholder: string) => full ? <View style={styles.inputRow}>
+    <TextInput style={styles.input} value={text} onChangeText={setText} placeholder={placeholder} placeholderTextColor={colors.faint} multiline maxLength={4000} accessibilityLabel={placeholder} />
+    <Pressable style={[styles.sendButton, !text.trim() && styles.disabled]} disabled={!text.trim()} onPress={send} accessibilityRole="button" accessibilityLabel="Send to Claude"><Send size={17} color={colors.onAccent} /></Pressable>
+  </View> : null;
+
+  if (ask.kind === 'reply') return <>
+    {head}{detail}{field('Tell Claude what to do next')}
     <View style={styles.buttons}>
-      <Pressable style={[styles.button, styles.deny]} onPress={() => answer(ask.id, false)} accessibilityRole="button" accessibilityLabel={`Deny ${ask.tool} in ${session.project}`}>
+      <Pressable style={[styles.button, styles.deny]} onPress={() => actions.answer(ask.id)} accessibilityRole="button" accessibilityLabel={`Done with ${session.project}`}>
+        <Check size={15} color={colors.text} strokeWidth={2.2} /><Text style={styles.buttonText}>Done</Text>
+      </Pressable>
+      {!full ? <Pressable style={[styles.button, styles.allow]} onPress={actions.open} accessibilityRole="button" accessibilityLabel={`Reply to Claude in ${session.project}`}>
+        <Reply size={15} color={colors.onAccent} strokeWidth={2.2} /><Text style={[styles.buttonText, { color: colors.onAccent }]}>Reply</Text>
+      </Pressable> : null}
+    </View>
+  </>;
+
+  if (ask.kind === 'question') return <>
+    {head}{detail}
+    {ask.choices.length ? <View style={styles.choices}>
+      {ask.choices.map((choice) => <Pressable key={choice.label} style={styles.choice} onPress={() => actions.answer(ask.id, choice.label)} accessibilityRole="button" accessibilityLabel={`Answer ${choice.label}`}>
+        <Text style={styles.choiceLabel} numberOfLines={full ? undefined : 1}>{choice.label}</Text>
+        {full && choice.description ? <Text style={styles.choiceDescription}>{choice.description}</Text> : null}
+      </Pressable>)}
+    </View> : <Text style={styles.note}>Answer this one on your PC.</Text>}
+    {ask.typed ? full ? field('Or type an answer') : <Pressable style={[styles.button, styles.deny]} onPress={actions.open} accessibilityRole="button" accessibilityLabel="Type an answer"><Text style={styles.buttonText}>Type an answer</Text></Pressable> : null}
+  </>;
+
+  const allow = () => actions.decide(ask.id, true);
+  return <>
+    {head}{detail}{note}
+    <View style={styles.buttons}>
+      <Pressable style={[styles.button, styles.deny]} onPress={() => actions.decide(ask.id, false)} accessibilityRole="button" accessibilityLabel={`Deny ${ask.title} in ${session.project}`}>
         <X size={15} color={colors.text} strokeWidth={2.2} /><Text style={styles.buttonText}>Deny</Text>
       </Pressable>
-      <Pressable style={[styles.button, styles.allow]} onLongPress={() => answer(ask.id, true)} delayLongPress={400} accessibilityRole="button" accessibilityLabel={`Allow ${ask.tool} in ${session.project}`} accessibilityHint="Hold to allow" accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={() => answer(ask.id, true)}>
-        <Check size={15} color={colors.onAccent} strokeWidth={2.2} /><Text style={[styles.buttonText, { color: colors.onAccent }]}>Hold to allow</Text>
+      {/* Anything that can change things needs a hold, so a brushed screen never says yes. */}
+      <Pressable style={[styles.button, styles.allow]} onPress={ask.highRisk ? undefined : allow} onLongPress={ask.highRisk ? allow : undefined} delayLongPress={400} accessibilityRole="button" accessibilityLabel={`Allow ${ask.title} in ${session.project}`} accessibilityHint={ask.highRisk ? 'Hold to allow' : undefined} accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={allow}>
+        <Check size={15} color={colors.onAccent} strokeWidth={2.2} /><Text style={[styles.buttonText, { color: colors.onAccent }]}>{ask.highRisk ? 'Hold to allow' : 'Allow'}</Text>
       </Pressable>
     </View>
   </>;
+}
+
+/** The session's recent messages and steps, asked of the PC every few seconds while the sheet is open. */
+function Conversation({ sessionId, styles, colors }: { sessionId: string; styles: Styles; colors: Colors }) {
+  const { claudeConversation } = usePcConnection();
+  const [view, setView] = useState<ClaudeConversation | null | undefined>(undefined);
+  const [showSteps, setShowSteps] = useState(false);
+  const scroll = useRef<ScrollView>(null);
+  useEffect(() => {
+    let live = true;
+    const load = () => void claudeConversation(sessionId).then((next) => { if (live) setView((old) => next ?? old ?? null); });
+    load();
+    const timer = setInterval(load, 4000);
+    return () => { live = false; clearInterval(timer); };
+  }, [claudeConversation, sessionId]);
+
+  if (view === undefined) return <Text style={styles.note}>Loading the conversation…</Text>;
+  if (view === null) return <Text style={styles.note}>The PC didn’t answer. The conversation shows while it’s connected.</Text>;
+  if (!view.enabled) return <View style={styles.convoOff}>
+    <MessageSquareText size={16} color={colors.muted} />
+    <Text style={[styles.note, styles.fill]}>Turn on “Share the conversation” in the PC app’s Claude Code settings to read this chat here.</Text>
+  </View>;
+  return <View style={styles.convo}>
+    <View style={styles.row}>
+      <Text style={[styles.cellLabel, styles.fill]}>Conversation</Text>
+      {view.steps.length ? <Pressable onPress={() => setShowSteps((on) => !on)} hitSlop={8} accessibilityRole="button" accessibilityState={{ expanded: showSteps }}>
+        <Text style={styles.link}>{showSteps ? 'Hide steps' : `Steps (${view.steps.length})`}</Text>
+      </Pressable> : null}
+    </View>
+    {showSteps ? <View style={styles.steps}>
+      {view.steps.map((step, index) => <View key={`${step.at}-${index}`} style={styles.step}>
+        {step.running ? <Loader size={12} color={colors.accent} /> : <Check size={12} color={colors.mint} />}
+        <Text style={styles.stepTool}>{step.tool}</Text>
+        {step.detail ? <Text style={styles.stepDetail} numberOfLines={1}>{step.detail}</Text> : null}
+      </View>)}
+    </View> : null}
+    {view.messages.length ? <ScrollView ref={scroll} style={styles.bubbles} contentContainerStyle={styles.bubbleList} nestedScrollEnabled onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
+      {view.messages.map((message, index) => <View key={`${message.at}-${index}`} style={[styles.bubble, message.role === 'user' ? styles.bubbleUser : styles.bubbleClaude]}>
+        {/* shortcut: Markdown shows as plain text; render it if long replies read badly. */}
+        <Text style={styles.bubbleText} selectable>{message.text}</Text>
+      </View>)}
+    </ScrollView> : <Text style={styles.note}>No messages yet.</Text>}
+  </View>;
 }
 
 const asking = (session: ClaudeSession) => session.ask ? { ...session, ask: session.ask } : null;
@@ -169,7 +272,7 @@ function summaryOf(sessions: ClaudeSession[]) {
 }
 
 /** Every fact about one session, with its prompt if it has one. */
-function Details({ session, onClose, answer, now, styles, colors }: { session: ClaudeSession; onClose: () => void; answer: (askId: string, allow: boolean) => void; now: number; styles: Styles; colors: Colors }) {
+function Details({ session, onClose, actions, now, styles, colors }: { session: ClaudeSession; onClose: () => void; actions: Actions; now: number; styles: Styles; colors: Colors }) {
   const at = (seconds?: number) => seconds ? ago(now - seconds * 1000) : null;
   const share = contextShare(session);
   const rows: [string, string | null][] = [
@@ -189,7 +292,7 @@ function Details({ session, onClose, answer, now, styles, colors }: { session: C
   const open = asking(session);
   return <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
     <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close session details" />
-    <View style={styles.sheet}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheet}>
       <View style={styles.grabber} />
       <View style={styles.row}>
         <Text style={[styles.mark, { fontSize: 15 }]}>✳</Text>
@@ -197,8 +300,9 @@ function Details({ session, onClose, answer, now, styles, colors }: { session: C
         <Pressable style={styles.close} onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close"><X size={16} color={colors.text} /></Pressable>
       </View>
       <Text style={styles.sheetTitle} numberOfLines={2}>{session.project || 'Session'}</Text>
+      {session.title ? <Text style={styles.sheetSub} numberOfLines={2}>{session.title}</Text> : null}
       <ScrollView contentContainerStyle={styles.sheetBody}>
-        {open ? <View style={[styles.card, styles.cardAsk]}><AskBox session={open} answer={answer} styles={styles} colors={colors} /></View> : null}
+        {open ? <View style={[styles.card, styles.cardAsk]}><AskBox session={open} actions={actions} full now={now} styles={styles} colors={colors} /></View> : null}
         {share != null ? <View style={styles.sheetContext}>
           <View style={styles.row}><Text style={styles.cellLabel}>Context window</Text><Text style={styles.cellValue}>{Math.round(share * 100)}% used</Text></View>
           <Meter share={share} color={share > 0.85 ? colors.red : share > 0.65 ? colors.warnFill : colors.accent} track={colors.border} height={6} />
@@ -209,8 +313,9 @@ function Details({ session, onClose, answer, now, styles, colors }: { session: C
           </View>)}
         </View>
         {session.totalTokens != null ? <Text style={styles.note}>Token totals are for this session, not your plan’s allowance.</Text> : null}
+        <Conversation sessionId={session.id} styles={styles} colors={colors} />
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   </Modal>;
 }
 
@@ -271,15 +376,19 @@ function UsageStrip({ usage, now, styles, colors }: { usage: ClaudeUsage | null;
 export function ClaudeWidget({ connected, face = 'cards' }: { connected: boolean; face?: string }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
-  const { claudeSessions, claudeUsage, decideClaude } = usePcConnection();
+  const { claudeSessions, claudeUsage, decideClaude, answerClaude } = usePcConnection();
   const now = useNow();
   const fill = useInnerFill();
   const [openId, setOpenId] = useState<string | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const sessions = [...claudeSessions].sort((a, b) => (a.ask ? -1 : 0) - (b.ask ? -1 : 0) || ORDER[a.status] - ORDER[b.status] || b.updated - a.updated);
   const opened = sessions.find((session) => session.id === openId);
-  const answer = (askId: string, allow: boolean) => { haptic.select(); decideClaude(askId, allow); };
   const show = (session: ClaudeSession) => { haptic.select(); setOpenId(session.id); };
+  const actionsFor = (session: ClaudeSession): Actions => ({
+    decide: (askId, allow) => { haptic.select(); decideClaude(askId, allow); },
+    answer: (askId, text) => { haptic.select(); answerClaude(askId, text); },
+    open: () => show(session),
+  });
   const summary = summaryOf(sessions);
 
   const empty = !connected ? <View style={styles.center}><Text style={styles.muted}>Connect to see Claude Code on this PC</Text></View>
@@ -294,13 +403,13 @@ export function ClaudeWidget({ connected, face = 'cards' }: { connected: boolean
           <Dot session={session} colors={colors} />
           <Text style={styles.mark}>✳</Text>
           <View style={styles.lineMain}>
-            <Text style={styles.lineProject} numberOfLines={1}>{session.project || 'Session'}</Text>
+            <Text style={styles.lineProject} numberOfLines={1}>{session.title || session.project || 'Session'}</Text>
             <Text style={styles.lineMeta} numberOfLines={1}>{metaOf(session)}</Text>
           </View>
           <Text style={styles.age}>{duration(now - (session.since ?? session.updated) * 1000)}</Text>
         </View>
         {tile && share != null ? <Meter share={share} color={colors.accent} track={colors.border} height={3} /> : null}
-        {open ? <AskBox session={open} answer={answer} styles={styles} colors={colors} /> : null}
+        {open ? <AskBox session={open} actions={actionsFor(session)} now={now} styles={styles} colors={colors} /> : null}
       </Pressable>
     </Entrance>;
   };
@@ -322,7 +431,7 @@ export function ClaudeWidget({ connected, face = 'cards' }: { connected: boolean
           <Text style={styles.contextText}>{tokens(Math.max(0, (session.contextWindow ?? 0) - (session.lastInputTokens ?? 0)))} left</Text>
         </View> : null}
         <Text style={styles.lineMeta} numberOfLines={1}>{[session.totalTokens != null ? `${tokens(session.totalTokens)} tokens` : null, session.lastTool, duration(now - (session.since ?? session.updated) * 1000)].filter(Boolean).join(' · ')}</Text>
-        {open ? <AskBox session={open} answer={answer} styles={styles} colors={colors} /> : null}
+        {open ? <AskBox session={open} actions={actionsFor(session)} now={now} styles={styles} colors={colors} /> : null}
       </Pressable>
     </Entrance>;
   };
@@ -361,7 +470,7 @@ export function ClaudeWidget({ connected, face = 'cards' }: { connected: boolean
       <Text style={styles.summary} numberOfLines={1}>{summary}</Text>
     </View> : null}
     {body}
-    {opened ? <Details session={opened} onClose={() => setOpenId(null)} answer={answer} now={now} styles={styles} colors={colors} /> : null}
+    {opened ? <Details session={opened} onClose={() => setOpenId(null)} actions={actionsFor(opened)} now={now} styles={styles} colors={colors} /> : null}
   </View>;
 }
 
@@ -430,4 +539,29 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   cellLabel: { flex: 1, color: colors.muted, fontSize: 11 },
   cellValue: { color: colors.text, fontSize: 14, fontWeight: '600' },
   note: { color: colors.faint, fontSize: 11 },
+  askTitle: { flex: 1, color: colors.text, fontSize: 12.5, fontWeight: '700' },
+  askLeft: { color: colors.faint, fontSize: 10.5, fontVariant: ['tabular-nums'] },
+  prose: { color: colors.text, fontSize: 12.5, lineHeight: 18 },
+  choices: { gap: 6 },
+  choice: { minHeight: 40, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, justifyContent: 'center', gap: 2, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border },
+  choiceLabel: { color: colors.text, fontSize: 13, fontWeight: '600' },
+  choiceDescription: { color: colors.muted, fontSize: 11.5 },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  input: { flex: 1, minHeight: 44, maxHeight: 140, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontSize: 14, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border },
+  sendButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  disabled: { opacity: 0.4 },
+  sheetSub: { color: colors.muted, fontSize: 13, marginTop: -4, marginBottom: 4 },
+  convo: { gap: 8 },
+  convoOff: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, padding: 10, backgroundColor: colors.panel },
+  link: { color: colors.accent, fontSize: 12, fontWeight: '600' },
+  steps: { gap: 4, borderRadius: 12, padding: 10, backgroundColor: colors.panel },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stepTool: { color: colors.text, fontSize: 12, fontWeight: '600' },
+  stepDetail: { flex: 1, color: colors.muted, fontSize: 12, fontFamily: 'monospace' },
+  bubbles: { maxHeight: 360 },
+  bubbleList: { gap: 6 },
+  bubble: { maxWidth: '88%', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  bubbleUser: { alignSelf: 'flex-end', backgroundColor: colors.pressed, borderBottomRightRadius: 4 },
+  bubbleClaude: { alignSelf: 'flex-start', backgroundColor: colors.panel, borderBottomLeftRadius: 4 },
+  bubbleText: { color: colors.text, fontSize: 13, lineHeight: 19 },
 });

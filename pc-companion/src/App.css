@@ -611,6 +611,8 @@ button:focus-visible { outline: 2px solid var(--z300); outline-offset: 2px; }
 .settings-group { max-width: 760px; margin: 30px 0 10px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .settings-group:first-of-type { margin-top: 0; }
 .device-navigation-setting { max-width: 760px; min-height: 94px; padding: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.device-navigation-setting.setting-nested { min-height: 0; margin-left: 24px; max-width: 736px; }
+.setting-inline select { min-width: 110px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: inherit; font: inherit; }
 .device-navigation-copy { min-width: 0; }
 .device-navigation-copy h2 { margin: 0; color: var(--foreground); font-size: 14px; font-weight: 600; }
 .device-navigation-copy p { max-width: 560px; margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
@@ -1561,3 +1563,10 @@ html[data-match] body { background-image: radial-gradient(120% 80% at 0% 0%, col
 .setting-group { max-width: 760px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); overflow: hidden; }
 .setting-group > .device-navigation-setting { min-height: 0; padding: 14px 18px; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .setting-group > .device-navigation-setting + .device-navigation-setting { border-top: 1px solid var(--border); }
+
+/* Audio deck setup (AudioDeckSettings.tsx): pads, profiles and services kept on this PC. */
+.audio-deck-row { display: flex; gap: 8px; align-items: center; }
+.audio-deck-pad { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--border); }
+.audio-deck-value { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.audio-deck-value .panel-input { width: 80px; }
+.audio-deck-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
