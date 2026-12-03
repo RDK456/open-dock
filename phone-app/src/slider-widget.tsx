@@ -36,6 +36,14 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [scrub, setScrub] = useState<number | null>(null);
   const dragging = useRef(false);
+  // The level just set, shown until the PC reports it back (or 1.5 s pass), so the dial doesn't snap back to a
+  // reading taken before the change. Replies to reads sent before the last change are ignored for the same reason.
+  const [pending, setPending] = useState<number | null>(null);
+  const lastSentAt = useRef(0);
+  // Where the dial sits on screen: touches are measured against it, not against the knob or label under the finger.
+  const box = useRef<View>(null);
+  const origin = useRef({ x: 0, y: 0 });
+  const measure = () => box.current?.measure((_x, _y, _width, _height, pageX, pageY) => { origin.current = { x: pageX, y: pageY }; });
   const target = brightness ? 'brightness' : mic ? 'mic' : perApp ? app ? `app:${app}` : 'app-focused' : null;
   useEffect(() => {
     if (!connected || !target) return;
@@ -45,9 +53,10 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
     const read = () => {
       if (dragging.current) return;
       const askedIcon = wantIcon;
+      const askedAt = Date.now();
       void requestLevel(target, askedIcon).then((next) => {
         if (!live) return;
-        setLevel(next.level ?? undefined);
+        if (!dragging.current && askedAt > lastSentAt.current) setLevel(next.level ?? undefined);
         setReadMuted(next.muted);
         setFocusedApp(next.app);
         const shownApp = next.app ?? app;
@@ -69,8 +78,17 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
   };
 
   const value = target ? level : volume;
+  useEffect(() => {
+    if (pending === null) return;
+    const timer = setTimeout(() => setPending(null), 1500);
+    return () => clearTimeout(timer);
+  }, [pending]);
+  // Once the PC reports the new level, its reading takes over again.
+  const held = pending !== null && pending !== value ? pending : null;
   const disabled = !connected || value === undefined;
-  const send = (next: number) => {
+  const send = (next: number, final = true) => {
+    lastSentAt.current = Date.now();
+    if (final) setPending(next);
     if (target) setLevel(next);
     // An empty app tells the PC to use the app in focus.
     return brightness ? sendBrightness(next) : mic ? sendLevel('mic', next) : perApp ? sendAppVolume(app ?? '', next) : sendVolume(next);
@@ -78,18 +96,20 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
   const vertical = look === 'vertical' || look === 'ring';
 
   // The responder is made once; it reads what changes through this ref, refreshed after each render.
-  const latest = useRef({ size, value, disabled, send, look, brightness, lastSent: 0, start: 0 });
+  const latest = useRef({ size, value: held ?? value, disabled, send, look, brightness, lastSent: 0, start: 0 });
   useEffect(() => {
-    latest.current = { ...latest.current, size, value, disabled, send, look, brightness };
+    latest.current = { ...latest.current, size, value: held ?? value, disabled, send, look, brightness };
   });
   // PanResponder calls these after render, when the ref holds the live props.
   // eslint-disable-next-line react-hooks/refs
   const [responder] = useState(() => {
     // Bars follow the finger to where it is; the ring turns by how far the finger moved (a full turn per 160 px).
     const at = (event: GestureResponderEvent, dx: number, dy: number) => {
-      const { size: box, look: kind, start } = latest.current;
+      const { size: area, look: kind, start } = latest.current;
       if (kind === 'ring') return start - dy / 160 + dx / 320;
-      return kind === 'vertical' ? 1 - event.nativeEvent.locationY / Math.max(1, box.height) : event.nativeEvent.locationX / Math.max(1, box.width);
+      return kind === 'vertical'
+        ? 1 - (event.nativeEvent.pageY - origin.current.y) / Math.max(1, area.height)
+        : (event.nativeEvent.pageX - origin.current.x) / Math.max(1, area.width);
     };
     const clamp = (next: number) => Math.round(Math.max(0, Math.min(1, next)) * 100) / 100;
     return PanResponder.create({
@@ -98,6 +118,7 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (event) => {
         dragging.current = true;
+        measure();
         latest.current.start = (latest.current.value ?? 0) / 100;
         if (latest.current.look !== 'ring') setScrub(clamp(at(event, 0, 0)));
         else setScrub(latest.current.start);
@@ -109,7 +130,7 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
         const now = Date.now();
         if (!latest.current.brightness && now - latest.current.lastSent >= 100) {
           latest.current.lastSent = now;
-          latest.current.send(Math.round(next * 100));
+          latest.current.send(Math.round(next * 100), false);
         }
       },
       onPanResponderRelease: (event, gesture) => {
@@ -122,8 +143,8 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
     });
   });
 
-  const shown = scrub ?? (value ?? 0) / 100;
-  const percent = value === undefined && scrub === null ? '—' : `${Math.round(shown * 100)}%`;
+  const shown = scrub ?? (held ?? value ?? 0) / 100;
+  const percent = value === undefined && scrub === null && held === null ? '—' : `${Math.round(shown * 100)}%`;
   const accent = muted ? colors.muted : color ?? colors.blue;
   const unit = Math.max(22, Math.min(vertical ? size.width / 2 : size.height, (vertical ? size.height : size.width) / 4) || 40);
   const Icon = brightness ? Sun : mic ? muted ? MicOff : Mic : muted ? VolumeX : perApp ? AppWindow : Volume2;
@@ -186,7 +207,7 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
     </View>;
   }
 
-  return <View onLayout={(event) => setSize(event.nativeEvent.layout)} {...responder.panHandlers}
+  return <View ref={box} onLayout={(event) => { setSize(event.nativeEvent.layout); measure(); }} {...responder.panHandlers}
     accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityState={{ disabled }}
     accessibilityValue={{ min: 0, max: 100, now: Math.round(shown * 100) }}
     accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
