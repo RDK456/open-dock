@@ -49,6 +49,7 @@ mod productivity;
 #[cfg(windows)]
 mod pc_voice;
 mod remote;
+mod services;
 mod system_media;
 mod usb_pair;
 mod voice;
@@ -394,6 +395,13 @@ struct InfoOptions {
     /// Reminders: what happens to ticked ones; one of INFO_DONE.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     done: Option<String>,
+    /// Service tiles: what the tile lists, one per line (entities, repositories, printers, cameras, feeds); exchange
+    /// rates: the base currency; crypto: the currency prices are in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    target: Option<String>,
+    /// Service tiles: the tile's buttons act on this PC (off by default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    control: Option<bool>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -447,7 +455,11 @@ const CLIPBOARD_SCROLL: &[&str] = &["swipe", "snap", "auto"];
 /// Wallpaper widget layouts: a grid, big cards in a column, or a sideways carousel.
 const WALLPAPER_FACES: &[&str] = &["grid", "cards", "carousel"];
 /// Info widgets (read on the phone itself): which one this tile is.
-const INFO_FACES: &[&str] = &["weather", "news", "stocks", "sports", "countdown", "timer", "reminders", "quote", "calendar", "stopwatch"];
+const INFO_FACES: &[&str] = &[
+    "weather", "news", "stocks", "sports", "countdown", "timer", "reminders", "quote", "calendar", "stopwatch", "hackernews", "exchange", "crypto",
+    "github", "github_stars", "docker", "home_assistant", "mqtt", "klipper", "bambu", "obs", "steam", "steam_library", "discord", "slack", "feeds",
+    "photos", "camera", "notifications",
+];
 /// What a slider widget controls.
 const SLIDER_FACES: &[&str] = &["volume", "brightness", "app", "mic"];
 const SLIDER_LOOKS: &[&str] = &["bar", "pill", "vertical", "ring", "notch"];
@@ -476,6 +488,21 @@ fn info_styles(face: &str) -> &'static [&'static str] {
         "reminders" => &["list", "cards", "compact"],
         "calendar" => &["next", "list"],
         "stopwatch" => &["classic", "laps", "minimal"],
+        "hackernews" => &["list", "compact"],
+        "exchange" | "crypto" => &["list", "tiles"],
+        "github" => &["overview", "reviews", "workflows"],
+        "github_stars" => &["list", "big"],
+        "docker" | "slack" => &["list", "compact"],
+        "home_assistant" | "mqtt" => &["list", "tiles"],
+        "klipper" | "bambu" => &["card", "compact"],
+        "obs" => &["overview", "scenes", "sources", "mixer", "controls"],
+        "steam" => &["friends", "activity"],
+        "steam_library" => &["covers", "list"],
+        "discord" => &["overview", "members", "chat", "pings", "channels"],
+        "feeds" => &["list", "headline"],
+        "photos" => &["fill", "framed"],
+        "camera" => &["single", "grid"],
+        "notifications" => &["list", "latest"],
         _ => &["classic", "bold", "minimal"],
     }
 }
@@ -1056,10 +1083,12 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
         if widget.kind != DeckWidgetType::Info
             || info.style.as_deref().is_some_and(|style| !info_styles(face).contains(&style))
             || info.city.as_deref().is_some_and(|city| face != "weather" || city.trim().is_empty() || !text_ok(city, 60))
-            || info.symbols.as_deref().is_some_and(|symbols| face != "stocks" || symbols.len() > 120 || !symbols.chars().all(|c| c.is_ascii_alphanumeric() || ".^=-, ".contains(c)))
+            || info.symbols.as_deref().is_some_and(|symbols| !["stocks", "exchange", "crypto"].contains(&face) || symbols.len() > 120 || !symbols.chars().all(|c| c.is_ascii_alphanumeric() || ".^=-, ".contains(c)))
             || info.league.as_deref().is_some_and(|league| face != "sports" || !INFO_LEAGUES.contains(&league))
             || info.items.as_ref().is_some_and(|items| (face != "reminders" && productivity::styles(face).is_none()) || items.len() > 20 || !items.iter().all(|item| !item.trim().is_empty() && text_ok(item, 80)))
             || info.done.as_deref().is_some_and(|done| face != "reminders" || !INFO_DONE.contains(&done))
+            || info.target.as_deref().is_some_and(|target| (services::service_of(face).is_none() && face != "exchange" && face != "crypto") || target.len() > 1000 || target.chars().any(|c| c.is_control() && c != '\n'))
+            || info.control.is_some() && services::service_of(face).is_none()
         {
             return Err("Invalid info widget options".into());
         }
@@ -2572,6 +2601,8 @@ enum ClientMessage {
         #[serde(default)]
         known: Vec<String>,
     },
+    /// A button on a service tile (OBS, Home Assistant, Docker, ...).
+    ServiceAction(services::Action),
     /// The phone's answer to a Claude Code permission prompt.
     ClaudeDecide {
         #[serde(rename = "askId")]
@@ -3986,6 +4017,8 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
     claude_updates.mark_changed();
     let mut claude_usage = claude::subscribe_usage(&state);
     claude_usage.mark_changed();
+    let mut service_updates = services::subscribe();
+    let mut services_sent = false;
     let mut agent_updates = agents::subscribe(&state);
     agent_updates.mark_changed();
     pet_updates.mark_changed();
@@ -4190,6 +4223,26 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 if changed.is_err() { break; }
                 let sessions = claude_updates.borrow_and_update().clone();
                 let message = serde_json::json!({ "type": "claude_sessions", "sessions": sessions });
+                if socket.send(Message::Text(message.to_string().into())).await.is_err() {
+                    break;
+                }
+                continue;
+            }
+            _ = std::future::ready(()), if authenticated && !services_sent => {
+                services_sent = true;
+                let message = serde_json::json!({ "type": "services", "services": services::snapshot() });
+                if socket.send(Message::Text(message.to_string().into())).await.is_err() {
+                    break;
+                }
+                continue;
+            }
+            update = service_updates.recv(), if authenticated => {
+                let message = match update {
+                    Ok((id, data)) => serde_json::json!({ "type": "service", "id": id, "data": data }),
+                    // Fell behind: everything again.
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => serde_json::json!({ "type": "services", "services": services::snapshot() }),
+                    Err(_) => continue,
+                };
                 if socket.send(Message::Text(message.to_string().into())).await.is_err() {
                     break;
                 }
@@ -4587,6 +4640,9 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
                     break;
                 }
+            }
+            ClientMessage::ServiceAction(action) if authenticated => {
+                services::act(&state, action);
             }
             ClientMessage::ClaudeDecide { ask_id, allow } if authenticated && ask_id.len() <= 32 => {
                 claude::decide(&ask_id, if allow { claude::Answer::Allow } else { claude::Answer::Deny });
@@ -6326,6 +6382,7 @@ async fn serve(state: Arc<AppState>) {
         .route("/claude-hook", axum::routing::post(claude::handle))
         .route("/push", axum::routing::get(productivity::push_list))
         .route("/push/{key}", axum::routing::post(productivity::push_set).delete(productivity::push_delete))
+        .route("/notify", axum::routing::post(services::handle_notify))
         .route("/codex-hook", axum::routing::post(agents::codex_hook))
         .route("/cursor-hook", axum::routing::post(agents::cursor_hook))
         .route("/pi-hook", axum::routing::post(agents::pi_hook))
@@ -6341,6 +6398,7 @@ async fn serve(state: Arc<AppState>) {
     };
     state.server_online.store(true, Ordering::Relaxed);
     tokio::spawn(productivity::supervise(state.clone()));
+    tokio::spawn(services::supervise(state.clone()));
     if let Err(error) = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await {
         eprintln!("Open Dock connection server stopped: {error}");
         state.server_online.store(false, Ordering::Relaxed);
@@ -6652,6 +6710,9 @@ pub fn run() {
             productivity::get_productivity_config,
             productivity::set_productivity_config,
             productivity::productivity_push_key,
+            services::get_services_config,
+            services::set_services_config,
+            services::notify_key,
             agents::get_agent_prefs,
             agents::set_agent_prefs,
             agents::hooks::get_agent_hooks,

@@ -10,6 +10,7 @@ import { useStyles, useTheme, type Colors } from './theme';
 import { useInnerFill } from './widget-fill';
 import { fade } from './wallpaper';
 import { isProductivityFace, ProductivityFace } from './productivity-widgets';
+import { ServiceFace } from './services-widgets';
 
 // Glanceable deck tiles. Each reads its own data: weather, news, stocks and scores come straight from free,
 // key-less public sources, so the PC does not need to be connected. What you type (city, symbols, ...) stays on this phone.
@@ -25,7 +26,7 @@ export function useSaved<T extends object>(key: string, fallback: T): [T, (patch
   return [value, (patch) => setValue((old) => { const next = { ...old, ...patch }; store.write(key, next); return next; })];
 }
 
-async function getText(url: string): Promise<string> {
+export async function getText(url: string): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
   try {
@@ -54,7 +55,7 @@ export function useRemote<T>(load: () => Promise<T>, key: string, every: number,
 }
 
 /** Set on the PC: the design, and what weather, stocks, sports and reminders tiles show (over what was typed on the phone). */
-export type InfoOptions = { style?: string; city?: string; symbols?: string; league?: string; items?: string[]; done?: string };
+export type InfoOptions = { style?: string; city?: string; symbols?: string; league?: string; items?: string[]; done?: string; target?: string; control?: boolean };
 const NO_OPTIONS: InfoOptions = {};
 export const Options = createContext<InfoOptions>(NO_OPTIONS);
 
@@ -178,7 +179,7 @@ async function loadNews(url: string): Promise<Story[]> {
     return title && link ? [{ title: decode(title), link: decode(link) }] : [];
   });
 }
-const openLink = (link: string) => { haptic.select(); if (/^https?:\/\//.test(link)) Linking.openURL(link).catch(() => undefined); };
+export const openLink = (link: string) => { haptic.select(); if (/^https?:\/\//.test(link)) Linking.openURL(link).catch(() => undefined); };
 
 function News({ on }: { on: boolean }) {
   const styles = useStyles(makeStyles);
@@ -611,9 +612,9 @@ export function InfoFace({ face, focused }: { face?: string; focused: boolean })
     case 'timer': return <Timer />;
     case 'stopwatch': return <Stopwatch />;
     case 'reminders': return <Reminders />;
-    case 'quote': return <QuoteTile />;
     case 'calendar': return <NextMeeting on={focused} />;
-    default: return face && isProductivityFace(face) ? <ProductivityFace face={face} focused={focused} /> : <QuoteTile />;
+    case 'quote': case undefined: return <QuoteTile />;
+    default: return isProductivityFace(face) ? <ProductivityFace face={face} focused={focused} /> : <ServiceFace face={face} on={focused} />;
   }
 }
 

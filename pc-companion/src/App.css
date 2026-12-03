@@ -614,6 +614,11 @@ button:focus-visible { outline: 2px solid var(--z300); outline-offset: 2px; }
 .device-navigation-setting.setting-nested { min-height: 0; margin-left: 24px; max-width: 736px; }
 .setting-inline select { min-width: 110px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: inherit; font: inherit; }
 .device-navigation-copy { min-width: 0; }
+.service-fields { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.service-list { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.service-item { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); align-items: end; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; }
+.service-check { flex-direction: row; align-items: center; gap: 6px; }
+.service-fields code { user-select: all; word-break: break-all; }
 .device-navigation-copy h2 { margin: 0; color: var(--foreground); font-size: 14px; font-weight: 600; }
 .device-navigation-copy p { max-width: 560px; margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .setting-switch { position: relative; width: 40px; height: 22px; flex: none; padding: 2px; border: 1px solid var(--z700); border-radius: 999px; background: var(--z800); cursor: pointer; transition: background 140ms ease, border-color 140ms ease; }

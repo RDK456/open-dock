@@ -3,7 +3,7 @@
 
 import { PRODUCTIVITY_STYLES } from './productivity';
 
-export type InfoOptions = { style?: string; city?: string; symbols?: string; league?: string; items?: string[]; done?: string };
+export type InfoOptions = { style?: string; city?: string; symbols?: string; league?: string; items?: string[]; done?: string; target?: string; control?: boolean };
 
 /** Each face's designs: id, name, what it looks like. The first is the default. */
 export const INFO_STYLES: Record<string, [string, string, string][]> = {
@@ -16,6 +16,25 @@ export const INFO_STYLES: Record<string, [string, string, string][]> = {
   reminders: [['list', 'List', 'A tick-off list'], ['cards', 'Cards', 'Each reminder on a card'], ['compact', 'Compact', 'What is next and how many are left']],
   calendar: [['next', 'Next', 'The next event, big'], ['list', 'List', 'Events for the coming week']],
   stopwatch: [['classic', 'Classic', 'Big digits with start and lap'], ['laps', 'Laps', 'Digits and a list of laps'], ['minimal', 'Minimal', 'Digits only, tap to start']],
+  hackernews: [['list', 'List', 'Stories with points and comments'], ['compact', 'Compact', 'Titles only']],
+  exchange: [['list', 'List', 'Rates with a month’s chart'], ['tiles', 'Tiles', 'A coloured card per currency']],
+  crypto: [['list', 'List', 'Prices with a week’s chart'], ['tiles', 'Tiles', 'A coloured card per coin']],
+  github: [['overview', 'Overview', 'Your pull requests and notifications'], ['reviews', 'Reviews', 'Pull requests waiting for your review'], ['workflows', 'Workflows', 'Recent runs, with buttons to start workflows']],
+  github_stars: [['list', 'List', 'Each repository’s stars'], ['big', 'Big', 'One repository’s stars, large']],
+  docker: [['list', 'List', 'Containers with CPU and memory'], ['compact', 'Compact', 'Names and state']],
+  home_assistant: [['list', 'List', 'Rows of entities'], ['tiles', 'Tiles', 'A card per entity']],
+  mqtt: [['list', 'List', 'Rows of values'], ['tiles', 'Tiles', 'A card per value']],
+  klipper: [['card', 'Card', 'Progress, time left and temperatures'], ['compact', 'Compact', 'One line per printer']],
+  bambu: [['card', 'Card', 'Progress, time left and temperatures'], ['compact', 'Compact', 'One line per printer']],
+  obs: [['overview', 'Overview', 'Record and stream with timers'], ['scenes', 'Scenes', 'Tap a scene to switch'], ['sources', 'Sources', 'Show or hide the scene’s sources'], ['mixer', 'Mixer', 'Mute and volume'], ['controls', 'Controls', 'Replay, virtual camera and transitions']],
+  steam: [['friends', 'Friends', 'Who’s online and what they play'], ['activity', 'Activity', 'Friends coming online and starting games']],
+  steam_library: [['covers', 'Covers', 'Game covers'], ['list', 'List', 'Names and sizes']],
+  discord: [['overview', 'Overview', 'Voice channel with mute and deafen'], ['members', 'Members', 'Who’s in the channel, who’s speaking'], ['chat', 'Chat', 'The voice channel’s text chat'], ['pings', 'Pings', 'Recent notifications'], ['channels', 'Channels', 'Voice channels to join']],
+  slack: [['list', 'List', 'Unread mentions and messages'], ['compact', 'Compact', 'The unread count']],
+  feeds: [['list', 'List', 'Headlines to scroll'], ['headline', 'Headline', 'One big story at a time']],
+  photos: [['fill', 'Fill', 'The photo fills the tile'], ['framed', 'Framed', 'The whole photo in a frame']],
+  camera: [['single', 'Single', 'The first camera'], ['grid', 'Grid', 'Up to four cameras']],
+  notifications: [['list', 'List', 'Recent notes'], ['latest', 'Latest', 'The newest note, large']],
   quote: [['classic', 'Classic', 'Centred quote'], ['bold', 'Bold', 'Large type with an accent bar'], ['minimal', 'Minimal', 'Small and quiet']],
   ...PRODUCTIVITY_STYLES,
 };

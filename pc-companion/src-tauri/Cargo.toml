@@ -27,7 +27,7 @@ axum = { version = "0.8", features = ["ws"] }
 enigo = "0.6"
 local-ip-address = "0.6"
 rand = "0.9"
-tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "time", "process", "io-util"] }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "time", "io-util", "process", "sync"] }
 tauri-plugin-dialog = "2.8.0"
 sysinfo = "0.39.6"
 tauri-plugin-updater = "2"
@@ -44,8 +44,13 @@ zip = { version = "4", default-features = false, features = ["deflate"] }
 png = "0.17"
 # Productivity tiles (src/productivity): calendar dates and this PC's time zone.
 chrono = "0.4"
-# Streams PC audio to the phone (listen); already in the tree through axum.
-futures-util = { version = "0.3", default-features = false }
+# Services (src/services): OBS's WebSocket, MQTT and Bambu printers over TLS, RSS and Atom feeds; futures-util also streams PC audio (listen).
+tokio-tungstenite = "0.29"
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rustls-platform-verifier = "0.7"
+quick-xml = "0.42"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62.2", features = ["Foundation", "Foundation_Collections", "Media_SpeechRecognition", "Win32_System_Registry", "Media", "Media_Control", "Media_Core", "Media_Playback", "Devices_Enumeration", "Storage_Streams", "Wdk_Graphics_Direct3D", "Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Display", "Win32_Devices_FunctionDiscovery", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Graphics_Imaging", "Win32_Storage_FileSystem", "Win32_Storage_Packaging_Appx", "Win32_UI_Controls", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_Graphics_Dxgi", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_Media_Speech", "Win32_System_Com", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Performance", "Win32_System_SystemInformation", "Win32_System_Diagnostics_Etw", "Win32_System_Time", "Win32_System_Diagnostics_ToolHelp", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
