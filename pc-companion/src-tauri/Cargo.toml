@@ -27,7 +27,7 @@ axum = { version = "0.8", features = ["ws"] }
 enigo = "0.6"
 local-ip-address = "0.6"
 rand = "0.9"
-tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "time"] }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "time", "process", "io-util"] }
 tauri-plugin-dialog = "2.8.0"
 sysinfo = "0.39.6"
 tauri-plugin-updater = "2"

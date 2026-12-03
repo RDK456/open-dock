@@ -571,6 +571,7 @@ function App() {
           <StartWithWindowsSetting />
           <AiControlSetting />
           <ClaudePhoneSetting />
+          <AgentsPhoneSetting />
                 <ReportBugSetting />
           <UpdatesSetting updater={updater} />
           <h2 className="settings-group">Phones</h2>
@@ -2875,6 +2876,66 @@ function ClaudeExtras() {
         <select value={prefs.timeoutSec || 590} onChange={(event) => void save({ ...prefs, timeoutSec: Number(event.target.value) })} aria-label="Time to answer">
           {[30, 60, 90, 180, 300, 590].map((seconds) => <option key={seconds} value={seconds}>{seconds < 60 ? `${seconds} s` : seconds === 590 ? '10 min' : `${seconds / 60} min`}</option>)}
         </select>
+      </label>
+    </section>
+    {error ? <p className="setting-error" role="alert">{error}</p> : null}
+  </>;
+}
+
+type AgentPrefs = { sessions: string[]; shareTitles: boolean; quotas: string[]; codexLive: boolean; cost: boolean; opencodeApprovals: boolean; llamaSwapUrl: string };
+type AgentHook = { id: string; name: string; present: boolean; installed: boolean; path: string };
+const AGENT_SESSIONS: [string, string][] = [['codex', 'Codex'], ['cursor', 'Cursor'], ['opencode', 'OpenCode'], ['pi', 'Pi'], ['gentle-shell', 'Gentle Shell'], ['grok', 'Grok'], ['antigravity', 'Antigravity']];
+const AGENT_QUOTAS: [string, string, string][] = [
+  ['codex', 'Codex', 'Read from Codex’s own session logs on this PC.'],
+  ['codexbar', 'CodexBar', 'Every provider CodexBar knows, from its codexbar CLI.'],
+  ['grok', 'Grok', 'Asks cli-chat-proxy.grok.com with the Grok CLI’s sign-in every few minutes.'],
+  ['antigravity', 'Antigravity', 'Asks Antigravity’s language server running on this PC, or its agy CLI.'],
+];
+
+/** The other AI agents: sessions, quotas, permission hooks and llama-swap for the AI designs of the Claude Code widget. */
+function AgentsPhoneSetting() {
+  const [prefs, setPrefs] = useState<AgentPrefs | null>(null);
+  const [hooks, setHooks] = useState<AgentHook[]>([]);
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    void invoke<AgentPrefs>('get_agent_prefs').then((loaded) => { setPrefs(loaded); setUrl(loaded.llamaSwapUrl); }).catch((failure) => setError(String(failure)));
+    void invoke<AgentHook[]>('get_agent_hooks').then(setHooks).catch(() => setHooks([]));
+  }, []);
+  const save = async (next: AgentPrefs) => {
+    const before = prefs;
+    setPrefs(next);
+    setError('');
+    try { await invoke('set_agent_prefs', { prefs: next }); } catch (failure) { setPrefs(before); setError(String(failure)); }
+  };
+  const setHook = async (hook: AgentHook) => {
+    setError('');
+    try {
+      await invoke('set_agent_hook', { id: hook.id, enabled: !hook.installed });
+      setHooks(await invoke<AgentHook[]>('get_agent_hooks'));
+    } catch (failure) { setError(String(failure)); }
+  };
+  if (!prefs) return error ? <p className="setting-error" role="alert">{error}</p> : null;
+  const flip = (list: string[], id: string) => list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
+  const row = (key: string, title: string, text: string, on: boolean, onToggle: () => void, nested = true, disabled = false) => <section key={key} className={`device-navigation-setting${nested ? ' setting-nested' : ''}`}>
+    <div className="device-navigation-copy"><h2>{title}</h2><p>{text}</p></div>
+    <button className={`setting-switch ${on ? 'enabled' : ''}`} type="button" role="switch" aria-checked={on} aria-label={title} disabled={disabled} onClick={onToggle}><span /></button>
+  </section>;
+  return <>
+    <section className="device-navigation-setting">
+      <div className="device-navigation-copy"><h2>Other AI agents on your phone</h2><p>For the Claude Code widget’s AI sessions, AI quotas, Quota ring and llama-swap designs. Each part is off until you turn it on, and nothing is read while no phone is connected. Sign-ins are only read, and each goes only to its own provider.</p></div>
+    </section>
+    {AGENT_SESSIONS.map(([id, name]) => row(`s-${id}`, `${name} sessions`, `Shows ${name}’s running sessions, read from its files on this PC${id === 'opencode' ? ' (its local service)' : ''}.`, prefs.sessions.includes(id), () => void save({ ...prefs, sessions: flip(prefs.sessions, id) })))}
+    {row('titles', 'Show chat titles', 'OpenCode, Pi and Antigravity sessions show their chat title, which often comes from your first prompt.', prefs.shareTitles, () => void save({ ...prefs, shareTitles: !prefs.shareTitles }))}
+    {AGENT_QUOTAS.map(([id, name, text]) => row(`q-${id}`, `${name} quota`, text, prefs.quotas.includes(id), () => void save({ ...prefs, quotas: flip(prefs.quotas, id) })))}
+    {prefs.quotas.includes('codex') ? row('live', 'Live Codex quota', 'Asks the Codex CLI’s app-server for your account-wide quota every few minutes, not only the last session’s log.', prefs.codexLive, () => void save({ ...prefs, codexLive: !prefs.codexLive })) : null}
+    {row('cost', 'Cost overview', 'CodexBar’s 30-day cost and tokens per provider and model.', prefs.cost, () => void save({ ...prefs, cost: !prefs.cost }))}
+    {row('opencode', 'OpenCode approvals', 'OpenCode’s permission requests and questions become phone cards, answered through its local service. It still asks on the PC; the first answer wins.', prefs.opencodeApprovals, () => void save({ ...prefs, opencodeApprovals: !prefs.opencodeApprovals }))}
+    {hooks.map((hook) => row(`h-${hook.id}`, `Ask on the phone: ${hook.name}`, hook.present || hook.installed ? `Adds Open Dock’s permission hook to ${hook.path}; its card shows on the phone and the agent asks on the PC too. Uses Claude Code’s time to answer.` : `${hook.name} isn’t set up on this PC.`, hook.installed, () => void setHook(hook), true, !hook.present && !hook.installed))}
+    <section className="device-navigation-setting setting-nested">
+      <div className="device-navigation-copy"><h2>llama-swap address</h2><p>Your llama-swap server, such as http://127.0.0.1:8080. Empty turns it off.</p></div>
+      <label className="setting-inline">
+        <input type="url" value={url} placeholder="http://127.0.0.1:8080" aria-label="llama-swap address" onChange={(event) => setUrl(event.target.value)} onBlur={() => { if (url.trim() !== prefs.llamaSwapUrl) void save({ ...prefs, llamaSwapUrl: url.trim() }); }} />
       </label>
     </section>
     {error ? <p className="setting-error" role="alert">{error}</p> : null}
