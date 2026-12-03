@@ -41,6 +41,7 @@ mod mcp;
 mod open_windows;
 mod media_players;
 mod pc_stats;
+mod productivity;
 #[cfg(windows)]
 mod pc_voice;
 mod remote;
@@ -454,6 +455,9 @@ const INFO_LEAGUES: &[&str] = &["nba", "nfl", "epl", "laliga", "ucl", "mlb", "nh
 const INFO_DONE: &[&str] = &["show", "bottom", "hide"];
 /// Each info face's designs (pc-companion/src/DeckLibrary.tsx and phone-app/src/info-widgets.tsx list the same).
 fn info_styles(face: &str) -> &'static [&'static str] {
+    if let Some(styles) = productivity::styles(face) {
+        return styles;
+    }
     match face {
         "weather" => &["classic", "hero", "minimal"],
         "news" => &["list", "headline", "compact"],
@@ -1004,7 +1008,7 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
         }
         _ => &[],
     };
-    if widget.face.as_deref().is_some_and(|face| !faces.contains(&face)) {
+    if widget.face.as_deref().is_some_and(|face| !faces.contains(&face) && !(widget.kind == DeckWidgetType::Info && productivity::styles(face).is_some())) {
         return Err("Unknown widget style".into());
     }
     if widget.color.as_deref().is_some_and(|color| !valid_hex_color(color)) {
@@ -1040,7 +1044,7 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
             || info.city.as_deref().is_some_and(|city| face != "weather" || city.trim().is_empty() || !text_ok(city, 60))
             || info.symbols.as_deref().is_some_and(|symbols| face != "stocks" || symbols.len() > 120 || !symbols.chars().all(|c| c.is_ascii_alphanumeric() || ".^=-, ".contains(c)))
             || info.league.as_deref().is_some_and(|league| face != "sports" || !INFO_LEAGUES.contains(&league))
-            || info.items.as_ref().is_some_and(|items| face != "reminders" || items.len() > 20 || !items.iter().all(|item| !item.trim().is_empty() && text_ok(item, 80)))
+            || info.items.as_ref().is_some_and(|items| (face != "reminders" && productivity::styles(face).is_none()) || items.len() > 20 || !items.iter().all(|item| !item.trim().is_empty() && text_ok(item, 80)))
             || info.done.as_deref().is_some_and(|done| face != "reminders" || !INFO_DONE.contains(&done))
         {
             return Err("Invalid info widget options".into());
@@ -2568,6 +2572,18 @@ enum ClientMessage {
         request_id: String,
         id: String,
     },
+    /// A productivity tile's question or button (see productivity.rs); answered with a "productivity" message.
+    Productivity {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        face: String,
+        #[serde(default)]
+        op: String,
+        #[serde(default)]
+        id: String,
+        #[serde(default)]
+        value: serde_json::Value,
+    },
     FocusWindow {
         #[serde(rename = "requestId")]
         request_id: String,
@@ -3910,6 +3926,8 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
     let mut navigation_updates = state.navigation_updates.subscribe();
     let mut auto_profile_updates = state.auto_profile_updates.subscribe();
     let mut page_pushes = state.page_pushes.subscribe();
+    // Productivity answers arrive here, so a slow one (a service restart) never holds up the connection.
+    let (productivity_tx, mut productivity_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let mut legacy_requests = state.legacy_requests.subscribe();
     let mut legacy_source_id: Option<String> = None;
     // Playback state is checked every 500 ms, and every 100 ms for 2 s after this phone sends a
@@ -3992,9 +4010,16 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 }
                 continue;
             }
+            Some(reply) = productivity_rx.recv() => {
+                if socket.send(Message::Text(reply.into())).await.is_err() {
+                    break;
+                }
+                continue;
+            }
             push = page_pushes.recv(), if authenticated => {
                 if let Ok((target, profile_id, page_id)) = push {
-                    if target == device_id {
+                    // "*": every phone (a rule's page switch).
+                    if target == device_id || target == "*" {
                         if let Some(config) = device_config(&state, &device_id) {
                             selected_profile_id = profile_id;
                             selected_page_id = page_id;
@@ -4502,6 +4527,15 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
                     break;
                 }
+            }
+            ClientMessage::Productivity { request_id, face, op, id, value } if authenticated && valid_id(&request_id) && face.len() <= 24 && op.len() <= 24 && id.len() <= 100 => {
+                let (state, tx) = (state.clone(), productivity_tx.clone());
+                tokio::spawn(async move {
+                    let mut reply = productivity::handle(state, productivity::Request { face, op, id, value }).await;
+                    reply["type"] = "productivity".into();
+                    reply["requestId"] = request_id.into();
+                    let _ = tx.send(reply.to_string());
+                });
             }
             ClientMessage::FocusWindow { request_id, id } if authenticated && valid_id(&request_id) => {
                 let ok = tokio::task::spawn_blocking(move || open_windows::focus(id)).await.unwrap_or(false);
@@ -6104,6 +6138,8 @@ async fn serve(state: Arc<AppState>) {
         .route("/pair", axum::routing::post(pair))
         .route("/mcp", axum::routing::post(mcp::handle))
         .route("/claude-hook", axum::routing::post(claude::handle))
+        .route("/push", axum::routing::get(productivity::push_list))
+        .route("/push/{key}", axum::routing::post(productivity::push_set).delete(productivity::push_delete))
         .with_state(state.clone());
     let listener = match TcpListener::bind(("0.0.0.0", PORT)).await {
         Ok(listener) => listener,
@@ -6113,6 +6149,7 @@ async fn serve(state: Arc<AppState>) {
         }
     };
     state.server_online.store(true, Ordering::Relaxed);
+    tokio::spawn(productivity::supervise(state.clone()));
     if let Err(error) = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await {
         eprintln!("Open Dock connection server stopped: {error}");
         state.server_online.store(false, Ordering::Relaxed);
@@ -6414,6 +6451,9 @@ pub fn run() {
             claude::set_claude_hooks,
             claude::get_claude_prefs,
             claude::set_claude_prefs,
+            productivity::get_productivity_config,
+            productivity::set_productivity_config,
+            productivity::productivity_push_key,
             audio_apps,
             report_bug
         ])

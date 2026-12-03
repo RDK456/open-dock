@@ -26,7 +26,7 @@
 ## Why Open Dock
 
 - **Free Stream Deck.** Unlimited keys, pages and profiles on a phone you already own.
-- **Live widgets.** Clock faces, PC stats, now playing with synced lyrics, weather, news, stocks, sports scores, countdowns, timers, reminders, your next meeting, a daily quote, a window switcher, clipboard history, a desktop pet, dials for volume, brightness and each app's volume (five designs), and your Wallpaper Engine library. Every widget can be see-through.
+- **Live widgets.** Clock faces, PC stats, now playing with synced lyrics, weather, news, stocks, sports scores, countdowns, timers, reminders, your next meeting and agenda, world clocks, pomodoro, forecast, sun and moon, air quality, notes, checklists, counters, a daily quote, build tasks, dev servers, services, power plans, virtual desktops, Wake-on-LAN, rules, pushed values, custom HTML, a window switcher, clipboard history, a desktop pet, dials for volume, brightness and each app's volume (five designs), and your Wallpaper Engine library. Every widget can be see-through.
 - **Matches your PC.** Turn on *Match PC wallpaper* and both apps take the colour of your desktop wallpaper, with the wallpaper itself as the phone's background.
 - **Seven looks.** Classic, Studio, Atelier, Signal, Glass, Funk and Dock, each in light and dark. Change the phone's look from the PC too.
 - **More than buttons.** Touchpad with gestures, voice commands with a wake phrase, and the phone as a webcam that can track your face and blur the room behind you.
@@ -120,6 +120,18 @@ In the PC app's settings, turn on **Claude Code on your phone**. It adds hooks t
 #### Next meeting, timer and stopwatch
 
 The **Next meeting** widget shows the next event in your phone's calendar (tap **Allow calendar** once), in the **Next** or **List** design. The **Timer** widget buzzes the phone when it runs out. The **Stopwatch** counts up with laps, in the **Classic**, **Laps** or **Minimal** design.
+
+#### Productivity and system tiles
+
+Drag these from the widget list like any other; each has its own designs, and the **Options** box under the design takes what it needs, one line each (time zones, checklist items, a key, which ids to show).
+
+- **On the phone alone:** World clocks, Time progress (day, week, month, year), Pomodoro (focus, break and long break, vibrates when a step ends) with Focus history, Meeting timer with overtime, Water intake, Month, Forecast (hourly or daily), Sun and moon, Air quality, Note, Checklist (optionally fresh each day), Counter, Breathe (box, 4-7-8 or even), Label, Phone battery and **Smart stack**, which takes turns showing several tiles in one place.
+- **From this PC:** Agenda from ICS calendar links (Google's secret iCal address, Outlook's published calendar, any CalDAV export; recurring events included), Top processes (end an app with a long hold, when allowed), Memory and disks, Batteries (this PC, Bluetooth devices that report theirs, and the phone), Computers (switch between paired PCs, wake others with Wake-on-LAN), Rules, Power plan, Virtual desktops, Lock and screens off, Power (sleep, restart, shut down; hold to confirm, off until allowed) and a Presentation remote.
+- **Set up on this PC:** Build and test tasks (state and the end of their output), Dev servers, Script pad, Windows services, Snippets (the phone never sees their text), Projects, Window layouts, Display profiles, Focus and Meeting profiles (several steps in a row, or keys like mute), Custom HTML and Pushed values.
+
+Set these up under **Settings › Productivity** in the PC app: calendars, actions, computers to wake, rules and HTML widgets go in one settings file, edited there (**Fill in an example** shows every kind). Commands, paths, calendar links and MAC addresses stay on the PC; the phone only gets names and states and runs things by id. **Rules** watch the app in front, running programs, the time, CPU load, idle time, a pushed value or your calendar, and switch the phones to a page or push a value; the Rules tile shows which hold and pauses them all for an hour.
+
+Scripts, CI and Home Assistant can send values to the PC: `POST /push/<key>` with any JSON (up to 64 KB) and the key from **Show the push key** as `Authorization: Bearer <key>`; `GET /push` lists them and `DELETE /push/<key>` removes one. The **Pushed value** tile shows one as a number, gauge or text, and **Custom HTML** pages get them all as `window.opendock.values`, with an `opendock` event on each change. Metric tiles, gauges, charts and GPU details are the **PC stats** widget's designs.
 
 #### Ambient screen
 

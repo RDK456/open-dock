@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PRODUCTIVITY_ENTRIES } from './info/productivity';
 import { AppWindow, Bot, Clock, ClipboardList, File, FolderClosed, FolderOpen, Gauge, Globe, Image as ImageIcon, Info, Keyboard, Layers, Layers2, ListOrdered, MicVocal, Music, Package, Play, Search, SlidersHorizontal, Terminal, TextCursorInput } from 'lucide-react';
 
 /** Info widgets the phone fills in on its own: face, name, what it shows. */
@@ -13,6 +14,7 @@ export const INFO_ENTRIES: [string, string, string][] = [
   ['reminders', 'Reminders', 'A tick-off list on your phone'],
   ['quote', 'Quote', 'A new quote each day'],
   ['calendar', 'Next meeting', 'The next event in your phone’s calendar'],
+  ...PRODUCTIVITY_ENTRIES,
 ];
 
 export type WidgetChoice = { kind: 'clock' } | { kind: 'now_playing' } | { kind: 'lyrics' } | { kind: 'windows' } | { kind: 'claude' } | { kind: 'clipboard' } | { kind: 'wallpaper' } | { kind: 'info'; face: string } | { kind: 'slider'; face: string } | { kind: 'pc_stats' } | { kind: 'pet' } | { kind: 'plugin'; pluginId: string; widgetId: string };

@@ -393,7 +393,7 @@ fn answerable(input: &Value) -> Option<(String, Vec<Choice>)> {
 }
 
 /// Seconds since this PC last had keyboard or mouse input.
-fn idle_seconds() -> u64 {
+pub(crate) fn idle_seconds() -> u64 {
     #[cfg(windows)]
     unsafe {
         use windows::Win32::System::SystemInformation::GetTickCount;

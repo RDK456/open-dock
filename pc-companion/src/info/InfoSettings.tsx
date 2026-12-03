@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DeckSelect } from '../DeckSelect';
 import { PanelSection } from '../SettingsPanel';
+import { PRODUCTIVITY_ITEMS } from './productivity';
 import { INFO_CITIES, INFO_DONE, INFO_LEAGUES, INFO_STOCK_PRESETS, infoStyles, type InfoOptions } from '.';
 
 const CUSTOM = '__custom';
@@ -28,6 +29,7 @@ export function InfoSettings({ face, info = {}, busy, onChange }: { face?: strin
       <div className="panel-field"><DeckSelect value={info.league ?? 'nba'} disabled={busy} options={INFO_LEAGUES.map(([value, label]) => ({ value, label }))} onChange={(value) => set({ league: value === 'nba' ? undefined : value })} /></div>
     </PanelSection> : null}
     {face === 'reminders' ? <ReminderOptions info={info} busy={busy} set={set} /> : null}
+    {face && PRODUCTIVITY_ITEMS[face] ? <ItemOptions key={face} face={face} info={info} busy={busy} set={set} /> : null}
   </>;
 }
 
@@ -56,6 +58,22 @@ function StockOptions({ info, busy, set }: Part) {
       <DeckSelect value={custom ? CUSTOM : info.symbols ?? ''} disabled={busy} options={[{ value: '', label: 'Set on the phone' }, ...INFO_STOCK_PRESETS.map(([label, symbols]) => ({ value: symbols, label })), { value: CUSTOM, label: 'Custom…' }]} onChange={(value) => { setCustom(value === CUSTOM); if (value !== CUSTOM) { setText(value); set({ symbols: value || undefined }); } }} />
       {custom ? <input className="panel-input" value={text} disabled={busy} placeholder="AAPL, BTC-USD, ^GSPC" onChange={(event) => setText(event.target.value)} onBlur={() => set({ symbols: clean(text) || undefined })} onKeyDown={(event) => { if (event.key === 'Enter') set({ symbols: clean(text) || undefined }); }} /> : null}
       <small className="panel-note">{info.symbols ? info.symbols : 'Up to 8 Yahoo Finance symbols.'}</small>
+    </div>
+  </PanelSection>;
+}
+
+/** Lines a productivity tile reads (zones, items, ids, a key…); what they mean depends on the face. */
+function ItemOptions({ face, info, busy, set }: Part & { face: string }) {
+  const [label, placeholder, note] = PRODUCTIVITY_ITEMS[face];
+  const [text, setText] = useState((info.items ?? []).join('\n'));
+  const save = () => {
+    const items = text.split('\n').map((line) => line.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80)).filter(Boolean).slice(0, 20);
+    set({ items: items.length ? items : undefined });
+  };
+  return <PanelSection title="Options">
+    <div className="panel-field"><span className="clock-settings-label">{label}</span>
+      <textarea className="panel-input" rows={4} value={text} disabled={busy} placeholder={placeholder} onChange={(event) => setText(event.target.value)} onBlur={save} />
+      {note ? <small className="panel-note">{note}</small> : null}
     </div>
   </PanelSection>;
 }
