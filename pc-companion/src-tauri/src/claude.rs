@@ -97,6 +97,8 @@ impl Prefs {
 #[serde(rename_all = "camelCase")]
 pub struct Session {
     pub id: String,
+    /// Which agent: "claude", or the one whose hook or queue opened this row ("codex", "cursor", "pi", "opencode").
+    pub tool: &'static str,
     pub project: String,
     /// "working", "waiting" (a permission prompt is open) or "done" (Claude finished its turn).
     pub status: &'static str,
@@ -156,6 +158,18 @@ fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|time| time.as_secs()).unwrap_or_default()
 }
 
+/// Rows opened by another agent carry its name before a colon; Claude Code's own ids are UUIDs.
+fn tool_of(id: &str) -> &'static str {
+    match id.split_once(':').map(|(tool, _)| tool) {
+        Some("codex") => "codex",
+        Some("cursor") => "cursor",
+        Some("pi") => "pi",
+        Some("gentle-shell") => "gentle-shell",
+        Some("opencode") => "opencode",
+        _ => "claude",
+    }
+}
+
 /// Changes one session (`None` when it isn't listed; leave `None` to drop it). Finished sessions older than an
 /// hour drop off, and at most 8 are kept, newest first.
 fn update(id: &str, change: impl FnOnce(&mut Option<Session>)) {
@@ -176,7 +190,7 @@ fn set(id: &str, project: &str, status: Option<&'static str>, ask: Option<Ask>) 
         None => *slot = None,
         Some(status) => {
             let at = now();
-            let session = slot.get_or_insert_with(|| Session { id: id.to_owned(), project: String::new(), status, ask: None, updated: 0, started_at: at, turn_started_at: None, since: at, stats: Stats::default() });
+            let session = slot.get_or_insert_with(|| Session { id: id.to_owned(), tool: tool_of(id), project: String::new(), status, ask: None, updated: 0, started_at: at, turn_started_at: None, since: at, stats: Stats::default() });
             if session.status != status {
                 session.since = at;
             }
@@ -393,7 +407,7 @@ fn answerable(input: &Value) -> Option<(String, Vec<Choice>)> {
 }
 
 /// Seconds since this PC last had keyboard or mouse input.
-fn idle_seconds() -> u64 {
+pub(crate) fn idle_seconds() -> u64 {
     #[cfg(windows)]
     unsafe {
         use windows::Win32::System::SystemInformation::GetTickCount;
@@ -430,12 +444,12 @@ pub fn set_claude_prefs(state: tauri::State<'_, Arc<AppState>>, prefs: Prefs) ->
     Ok(())
 }
 
-fn clip(text: &str, max: usize) -> String {
+pub(crate) fn clip(text: &str, max: usize) -> String {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if flat.chars().count() <= max { flat } else { format!("{}…", flat.chars().take(max - 1).collect::<String>()) }
 }
 
-fn project_of(cwd: &str) -> String {
+pub(crate) fn project_of(cwd: &str) -> String {
     let name = Path::new(cwd.trim_end_matches(['/', '\\'])).file_name().and_then(|name| name.to_str()).unwrap_or(cwd);
     clip(name, 60)
 }
@@ -445,7 +459,7 @@ fn key_path(state: &AppState) -> Option<PathBuf> {
 }
 
 /// The hooks' key, made once and kept beside the app's other settings.
-fn hook_key(state: &AppState) -> Option<String> {
+pub(crate) fn hook_key(state: &AppState) -> Option<String> {
     let path = key_path(state)?;
     if let Ok(saved) = std::fs::read_to_string(&path) {
         let saved = saved.trim();
@@ -460,11 +474,61 @@ fn hook_key(state: &AppState) -> Option<String> {
     Some(key)
 }
 
+/// A hook call from this PC carrying the hooks' key (Claude Code's, and the other agents' that share it).
+pub(crate) fn authorized(state: &AppState, peer: SocketAddr, headers: &HeaderMap) -> bool {
+    let bearer = headers.get("authorization").and_then(|value| value.to_str().ok()).and_then(|value| value.strip_prefix("Bearer "));
+    let key = hook_key(state);
+    peer.ip().is_loopback() && key.is_some() && bearer == key.as_deref()
+}
+
+/// The time a card waits on the phone (Claude Code's setting, which the other agents' hooks share).
+pub(crate) fn wait_of(state: &AppState) -> Duration {
+    prefs(state).wait()
+}
+
+/// Whether a card may go to the phone now: a phone is connected and, with Only when I'm away, the PC is idle.
+pub(crate) fn phone_ready(state: &AppState) -> bool {
+    state.active_devices.load(std::sync::atomic::Ordering::Relaxed) > 0 && (!prefs(state).only_when_away || idle_seconds() >= 60)
+}
+
+/// A card for another agent; `kind` is "permission" or "question".
+pub(crate) fn agent_card(tool: &str, title: Option<String>, kind: &'static str, detail: String, high_risk: bool, wait: Duration) -> Ask {
+    let mut ask = new_ask(tool, kind, cut(&detail, MAX_DETAIL), wait);
+    if let Some(title) = title {
+        ask.title = clip(&title, 80);
+    }
+    ask.high_risk = kind == "permission" && high_risk;
+    ask.typed = false;
+    ask
+}
+
+/// Shows another agent's card in a row of its own (`session_id` is "<agent>:<id>") and waits for the answer; the
+/// row goes once the card ends.
+pub(crate) async fn ask_agent(session_id: &str, project: &str, ask: Ask, wait: Duration) -> Option<Answer> {
+    let answer = ask_phone(session_id, project, "waiting", "done", ask, String::new(), wait).await;
+    set(session_id, "", None, None);
+    answer
+}
+
+/// A permission request in Claude Code's shape (tool_name, tool_input, cwd, session_id) from another agent's hook
+/// (Codex, Cursor, Pi): a card with the same detail and risk rules as Claude Code's. None without an answer.
+pub(crate) async fn ask_agent_permission(state: &AppState, agent: &'static str, input: &Value) -> Option<Answer> {
+    if !phone_ready(state) {
+        return None;
+    }
+    let text = |name: &str| input.get(name).and_then(Value::as_str).unwrap_or_default();
+    let tool = if text("tool_name").is_empty() { "a tool" } else { text("tool_name") };
+    let tool_input = input.get("tool_input").cloned().unwrap_or(Value::Null);
+    let wait = wait_of(state);
+    let mut ask = new_ask(tool, "permission", detail_of(tool, &tool_input), wait);
+    ask.note = tool_input.get("description").and_then(Value::as_str).map(|note| cut(note, 300));
+    let id = if text("session_id").is_empty() || text("session_id").len() > 80 { format!("{:08x}", rand::random::<u32>()) } else { text("session_id").to_owned() };
+    ask_agent(&format!("{agent}:{id}"), &project_of(text("cwd")), ask, wait).await
+}
+
 /// POST /claude-hook: one Claude Code hook event.
 pub async fn handle(State(state): State<Arc<AppState>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, body: String) -> Response {
-    let bearer = headers.get("authorization").and_then(|value| value.to_str().ok()).and_then(|value| value.strip_prefix("Bearer "));
-    let key = hook_key(&state);
-    if !peer.ip().is_loopback() || key.is_none() || bearer != key.as_deref() {
+    if !authorized(&state, peer, &headers) {
         return StatusCode::UNAUTHORIZED.into_response();
     }
     let Ok(input) = serde_json::from_str::<Value>(&body) else { return StatusCode::BAD_REQUEST.into_response() };
@@ -708,7 +772,7 @@ pub fn subscribe_usage(state: &Arc<AppState>) -> watch::Receiver<Usage> {
 }
 
 /// "2026-12-03T14:05:00.5+00:00" (UTC offsets only) → ms since 1970.
-fn iso_ms(text: &str) -> Option<u64> {
+pub(crate) fn iso_ms(text: &str) -> Option<u64> {
     let number = |range: std::ops::Range<usize>| text.get(range)?.parse::<i64>().ok();
     let (year, month, day) = (number(0..4)?, number(5..7)?, number(8..10)?);
     let (hour, minute, second) = (number(11..13)?, number(14..16)?, number(17..19)?);
@@ -783,7 +847,7 @@ fn sign_in() -> Option<(String, u64, Option<String>)> {
     Some((token, expires, plan))
 }
 
-fn now_ms() -> u64 {
+pub(crate) fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|time| time.as_millis() as u64).unwrap_or_default()
 }
 
