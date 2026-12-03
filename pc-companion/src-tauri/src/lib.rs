@@ -442,10 +442,14 @@ const CLIPBOARD_SCROLL: &[&str] = &["swipe", "snap", "auto"];
 /// Wallpaper widget layouts: a grid, big cards in a column, or a sideways carousel.
 const WALLPAPER_FACES: &[&str] = &["grid", "cards", "carousel"];
 /// Info widgets (read on the phone itself): which one this tile is.
-const INFO_FACES: &[&str] = &["weather", "news", "stocks", "sports", "countdown", "timer", "reminders", "quote", "calendar"];
+const INFO_FACES: &[&str] = &["weather", "news", "stocks", "sports", "countdown", "timer", "reminders", "quote", "calendar", "stopwatch"];
 /// What a slider widget controls.
 const SLIDER_FACES: &[&str] = &["volume", "brightness", "app", "mic"];
 const SLIDER_LOOKS: &[&str] = &["bar", "pill", "vertical", "ring", "notch"];
+/// Window switcher designs: icon grid, a list with titles, or a dock bar.
+const WINDOWS_FACES: &[&str] = &["grid", "list", "dock"];
+/// Claude Code widget designs: a card per session, or one line each.
+const CLAUDE_FACES: &[&str] = &["cards", "compact"];
 const INFO_LEAGUES: &[&str] = &["nba", "nfl", "epl", "laliga", "ucl", "mlb", "nhl"];
 const INFO_DONE: &[&str] = &["show", "bottom", "hide"];
 /// Each info face's designs (pc-companion/src/DeckLibrary.tsx and phone-app/src/info-widgets.tsx list the same).
@@ -459,6 +463,7 @@ fn info_styles(face: &str) -> &'static [&'static str] {
         "timer" => &["classic", "ring", "minimal"],
         "reminders" => &["list", "cards", "compact"],
         "calendar" => &["next", "list"],
+        "stopwatch" => &["classic", "laps", "minimal"],
         _ => &["classic", "bold", "minimal"],
     }
 }
@@ -992,6 +997,8 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
         DeckWidgetType::Wallpaper => WALLPAPER_FACES,
         DeckWidgetType::Info => INFO_FACES,
         DeckWidgetType::Slider => SLIDER_FACES,
+        DeckWidgetType::Windows => WINDOWS_FACES,
+        DeckWidgetType::Claude => CLAUDE_FACES,
         _ if widget.face.is_some() || widget.color.is_some() => {
             return Err("Only clock, PC stats, pet, clipboard and wallpaper widgets have a style or colour".into());
         }

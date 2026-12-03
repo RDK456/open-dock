@@ -70,6 +70,10 @@ function sample(face: string, style: string, info: InfoOptions, height: number):
         {shown.map(([text, done]) => <div key={text} style={{ ...row, textDecoration: done ? 'line-through' : undefined, opacity: done ? 0.5 : 1 }}>{text}</div>)}
       </> };
     }
+    case 'stopwatch':
+      if (style === 'minimal') return { title: '', body: <div style={center}><div style={big(52)}>1:24.6</div><div style={muted}>tap to start</div></div> };
+      if (style === 'laps') return { title: 'Stopwatch', body: <><div style={center}><div style={big(36)}>1:24.6</div></div>{[['Lap 2', '0:41.2'], ['Lap 1', '0:43.4']].map(([lap, time]) => <div key={lap} style={row}><span style={muted}>{lap}</span><b>{time}</b></div>)}</> };
+      return { title: 'Stopwatch', body: <div style={center}><div style={big(44)}>1:24.6</div><div style={{ display: 'flex', gap: 10 }}><span style={{ ...chip(false), borderRadius: 99, padding: '8px 11px' }}>▶</span><span style={{ ...chip(false), borderRadius: 99, padding: '8px 11px' }}>Lap</span></div></div> };
     case 'calendar':
       if (style === 'list') return { title: 'Coming up', body: [['Team stand-up', 'In 25 min'], ['Lunch with Sam', '1:00 PM'], ['Design review', 'Tue 10:30 AM']].map(([what, at]) => <div key={what} style={{ ...row, display: 'block' }}><div>{what}</div><div style={muted}>{at}</div></div>) };
       return { title: 'Next meeting', body: <div style={center}><div style={{ fontSize: 20, fontWeight: 600 }}>Team stand-up</div><div style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)' }}>In 25 min</div><div style={muted}>Room 2</div></div> };

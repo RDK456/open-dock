@@ -11,6 +11,24 @@ export const SLIDER_LOOKS: [string, string, string][] = [
   ['notch', 'Meter', 'Ten blocks that light up'],
 ];
 
+/** Window switcher and Claude Code designs; the phone draws them and lib.rs WINDOWS_FACES / CLAUDE_FACES list the same ids. */
+export const WIDGET_DESIGNS: Record<'windows' | 'claude', [string, string, string][]> = {
+  windows: [['grid', 'Grid', 'App icons in rows'], ['list', 'List', 'Icons with window titles'], ['dock', 'Dock', 'One row of icons that grow when pressed']],
+  claude: [['cards', 'Cards', 'A card for each session'], ['compact', 'Compact', 'One line per session; requests open up']],
+};
+
+/** The design picker for widgets whose only setting is their look. */
+export function DesignSettings({ kind, face, busy, onChange }: { kind: 'windows' | 'claude'; face?: string; busy: boolean; onChange: (patch: { face?: string }) => void }) {
+  const designs = WIDGET_DESIGNS[kind];
+  const info = designs.find(([id]) => id === face) ?? designs[0];
+  return <PanelSection title="Appearance">
+    <div className="panel-field"><span className="clock-settings-label">Design</span>
+      <DeckSelect value={info[0]} disabled={busy} options={designs.map(([id, name]) => ({ value: id, label: name }))} onChange={(value) => onChange({ face: value === designs[0][0] ? undefined : value })} />
+      <small className="panel-note">{info[2]}.</small>
+    </div>
+  </PanelSection>;
+}
+
 export function SliderSettings({ look, color, busy, onChange }: { look?: string; color?: string; busy: boolean; onChange: (patch: { look?: string; color?: string }) => void }) {
   const current = look ?? 'bar';
   const info = SLIDER_LOOKS.find(([id]) => id === current) ?? SLIDER_LOOKS[0];

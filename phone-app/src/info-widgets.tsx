@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
-import { CheckCircle2, Circle as Unchecked, Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Pause, Play, RotateCcw, Settings2, Sun, Trash2 } from 'lucide-react-native';
+import { CheckCircle2, Circle as Unchecked, Flag, Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Pause, Play, RotateCcw, Settings2, Sun, Trash2 } from 'lucide-react-native';
 import Storage from 'expo-sqlite/kv-store';
 import * as Calendar from 'expo-calendar';
 import Svg, { Circle } from 'react-native-svg';
@@ -391,6 +391,55 @@ function Timer() {
   </Shell>;
 }
 
+// --- Stopwatch ---------------------------------------------------------------------------------------------
+
+const tenths = (ms: number) => { const total = Math.floor(ms / 100); const m = Math.floor(total / 600), sec = Math.floor((total % 600) / 10); return `${m}:${String(sec).padStart(2, '0')}.${total % 10}`; };
+function Stopwatch() {
+  const styles = useStyles(makeStyles);
+  const scale = useScale();
+  const { colors } = useTheme();
+  const style = useContext(Options).style ?? 'classic';
+  // Time banked from earlier runs, plus the start of the current run.
+  const [run, setRun] = useState<{ since: number | null; banked: number }>({ since: null, banked: 0 });
+  const [laps, setLaps] = useState<number[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  const running = run.since !== null;
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(id);
+  }, [running]);
+  const elapsed = run.banked + (run.since === null ? 0 : Math.max(0, now - run.since));
+  const toggle = () => { haptic.select(); const t = Date.now(); setNow(t); setRun(running ? { since: null, banked: elapsed } : { since: t, banked: run.banked }); };
+  const reset = () => { haptic.impact(); setRun({ since: null, banked: 0 }); setLaps([]); };
+  const lap = () => { haptic.select(); if (running) setLaps((current) => [elapsed, ...current].slice(0, 20)); };
+  const digits = (size: number) => <Text style={[styles.huge, { fontSize: Math.round(size * scale) }]} numberOfLines={1} adjustsFontSizeToFit>{tenths(elapsed)}</Text>;
+  const controls = <View style={styles.row}>
+    <Pressable style={styles.round} onPress={toggle} accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Start'}>{running ? <Pause size={18} color={colors.text} /> : <Play size={18} color={colors.text} />}</Pressable>
+    <Pressable style={styles.round} onPress={running ? lap : reset} accessibilityRole="button" accessibilityLabel={running ? 'Lap' : 'Reset'}>{running ? <Flag size={18} color={colors.text} /> : <RotateCcw size={18} color={colors.text} />}</Pressable>
+  </View>;
+  if (style === 'minimal') return <Shell title="">
+    <Pressable style={styles.pageArea} onPress={toggle} onLongPress={reset} accessibilityRole="button" accessibilityLabel={running ? 'Pause stopwatch' : 'Start stopwatch'} accessibilityHint="Hold to reset">
+      {digits(56)}<Text style={styles.faint}>{running ? 'tap to pause · hold to reset' : 'tap to start · hold to reset'}</Text>
+    </Pressable>
+  </Shell>;
+  if (style === 'laps') {
+    // Each lap's own time, newest first.
+    const splits = laps.map((at, index) => at - (laps[index + 1] ?? 0));
+    return <Shell title="Stopwatch">
+      <View style={styles.center}>{digits(36)}{controls}</View>
+      <ScrollView style={{ flexGrow: 0, maxHeight: '45%' }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+        {splits.map((split, index) => <View key={laps.length - index} style={[styles.row, { justifyContent: 'space-between', paddingVertical: 3 }]}>
+          <Text style={styles.faint}>Lap {laps.length - index}</Text><Text style={{ color: colors.text, fontVariant: ['tabular-nums'], fontWeight: '600' }}>{tenths(split)}</Text>
+        </View>)}
+      </ScrollView>
+    </Shell>;
+  }
+  return <Shell title="Stopwatch">
+    <View style={styles.center}>{digits(44)}{laps.length ? <Text style={styles.faint}>Lap {laps.length} · {tenths(laps[0] - (laps[1] ?? 0))}</Text> : null}{controls}</View>
+  </Shell>;
+}
+
 // --- Reminders -----------------------------------------------------------------------------------------------
 
 type Reminder = { id: string; text: string; done: boolean };
@@ -550,6 +599,7 @@ function InfoFace({ face, focused }: { face?: string; focused: boolean }) {
     case 'sports': return <Sports on={focused} />;
     case 'countdown': return <Countdown />;
     case 'timer': return <Timer />;
+    case 'stopwatch': return <Stopwatch />;
     case 'reminders': return <Reminders />;
     case 'quote': return <QuoteTile />;
     case 'calendar': return <NextMeeting on={focused} />;

@@ -13,6 +13,7 @@ export const INFO_STYLES: Record<string, [string, string, string][]> = {
   timer: [['classic', 'Classic', 'Big digits and presets'], ['ring', 'Ring', 'Digits inside a progress ring'], ['minimal', 'Minimal', 'Digits only, tap to start']],
   reminders: [['list', 'List', 'A tick-off list'], ['cards', 'Cards', 'Each reminder on a card'], ['compact', 'Compact', 'What is next and how many are left']],
   calendar: [['next', 'Next', 'The next event, big'], ['list', 'List', 'Events for the coming week']],
+  stopwatch: [['classic', 'Classic', 'Big digits with start and lap'], ['laps', 'Laps', 'Digits and a list of laps'], ['minimal', 'Minimal', 'Digits only, tap to start']],
   quote: [['classic', 'Classic', 'Centred quote'], ['bold', 'Bold', 'Large type with an accent bar'], ['minimal', 'Minimal', 'Small and quiet']],
 };
 export const infoStyles = (face?: string) => INFO_STYLES[face ?? 'quote'] ?? INFO_STYLES.quote;
