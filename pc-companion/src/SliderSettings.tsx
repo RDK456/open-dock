@@ -21,6 +21,10 @@ export const WIDGET_DESIGNS: Record<'windows' | 'claude', [string, string, strin
     ['overview', 'Overview', 'Plan usage bars over the session lines'],
     ['usage', 'Usage', 'Your plan limits as rings, with reset time, what is left and pace'],
     ['ring', 'Ring', 'One big ring for the 5-hour limit, weekly below'],
+    ['agents', 'AI sessions', 'Claude, Codex, Cursor, OpenCode, Pi, Grok and Antigravity sessions in one list'],
+    ['quotas', 'AI quotas', 'Every provider’s limits as bars, with the 30-day cost when CodexBar is on'],
+    ['quota-ring', 'Quota ring', 'One ring per provider for its tightest limit'],
+    ['llama', 'llama-swap', 'Loaded models, speed, today’s tokens and requests in flight'],
   ],
 };
 
