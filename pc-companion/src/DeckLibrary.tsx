@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PRODUCTIVITY_ENTRIES } from './info/productivity';
 import { AppWindow, Bot, Clock, Disc3, Volume2, ClipboardList, File, FolderClosed, FolderOpen, Gauge, Globe, Image as ImageIcon, Info, Keyboard, Layers, Layers2, ListOrdered, MicVocal, Music, Package, Play, Search, SlidersHorizontal, Terminal, TextCursorInput } from 'lucide-react';
 import { WIDGET_DESIGNS } from './SliderSettings';
 
@@ -14,6 +15,7 @@ export const INFO_ENTRIES: [string, string, string][] = [
   ['reminders', 'Reminders', 'A tick-off list on your phone'],
   ['quote', 'Quote', 'A new quote each day'],
   ['calendar', 'Next meeting', 'The next event in your phone’s calendar'],
+  ...PRODUCTIVITY_ENTRIES,
   ['hackernews', 'Hacker News', 'Top stories, tap to read'],
   ['exchange', 'Exchange rates', 'ECB rates for the currencies you pick'],
   ['crypto', 'Crypto prices', 'Coin prices with a week’s chart'],

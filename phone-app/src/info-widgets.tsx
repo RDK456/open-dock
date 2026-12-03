@@ -9,12 +9,13 @@ import { haptic } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
 import { useInnerFill } from './widget-fill';
 import { fade } from './wallpaper';
+import { isProductivityFace, ProductivityFace } from './productivity-widgets';
 import { ServiceFace } from './services-widgets';
 
 // Glanceable deck tiles. Each reads its own data: weather, news, stocks and scores come straight from free,
 // key-less public sources, so the PC does not need to be connected. What you type (city, symbols, ...) stays on this phone.
 
-const store = {
+export const store = {
   read<T>(key: string, fallback: T): T {
     try { const raw = Storage.getItemSync(`opendock.info.${key}`); return raw === null ? fallback : { ...fallback, ...JSON.parse(raw) } as T; } catch { return fallback; }
   },
@@ -76,7 +77,7 @@ export function Shell({ title, onEdit, editing, children }: { title: string; onE
   </View>;
 }
 
-function Field({ label, value, placeholder, onSave, keyboard }: { label: string; value: string; placeholder: string; onSave: (value: string) => void; keyboard?: 'default' | 'numbers-and-punctuation' }) {
+export function Field({ label, value, placeholder, onSave, keyboard }: { label: string; value: string; placeholder: string; onSave: (value: string) => void; keyboard?: 'default' | 'numbers-and-punctuation' }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const [text, setText] = useState(value);
@@ -107,7 +108,7 @@ export function Chips({ options, value, onPick }: { options: string[]; value: nu
 // --- Weather -------------------------------------------------------------------------------------------------
 
 const WEATHER: [number, string, typeof Sun][] = [[0, 'Clear', Sun], [2, 'Partly cloudy', CloudSun], [3, 'Cloudy', Cloud], [48, 'Fog', CloudFog], [57, 'Drizzle', CloudRain], [67, 'Rain', CloudRain], [77, 'Snow', CloudSnow], [82, 'Showers', CloudRain], [86, 'Snow showers', CloudSnow], [99, 'Thunderstorm', CloudLightning]];
-const weatherOf = (code: number) => WEATHER.find(([max]) => code <= max) ?? WEATHER[2];
+export const weatherOf = (code: number) => WEATHER.find(([max]) => code <= max) ?? WEATHER[2];
 type Forecast = { place: string; now: number; feels: number; code: number; wind: number; days: { day: string; code: number; high: number; low: number }[] };
 
 async function loadWeather(city: string): Promise<Forecast> {
@@ -407,8 +408,9 @@ function Stopwatch() {
   const { colors } = useTheme();
   const style = useContext(Options).style ?? 'classic';
   // Time banked from earlier runs, plus the start of the current run.
-  const [run, setRun] = useState<{ since: number | null; banked: number }>({ since: null, banked: 0 });
-  const [laps, setLaps] = useState<number[]>([]);
+  // Kept on the phone, so a run goes on across restarts.
+  const [run, setRun] = useSaved<{ since: number | null; banked: number; laps: number[] }>('stopwatch', { since: null, banked: 0, laps: [] });
+  const laps = run.laps;
   const [now, setNow] = useState(() => Date.now());
   const running = run.since !== null;
   useEffect(() => {
@@ -418,8 +420,8 @@ function Stopwatch() {
   }, [running]);
   const elapsed = run.banked + (run.since === null ? 0 : Math.max(0, now - run.since));
   const toggle = () => { haptic.select(); const t = Date.now(); setNow(t); setRun(running ? { since: null, banked: elapsed } : { since: t, banked: run.banked }); };
-  const reset = () => { haptic.impact(); setRun({ since: null, banked: 0 }); setLaps([]); };
-  const lap = () => { haptic.select(); if (running) setLaps((current) => [elapsed, ...current].slice(0, 20)); };
+  const reset = () => { haptic.impact(); setRun({ since: null, banked: 0, laps: [] }); };
+  const lap = () => { haptic.select(); if (running) setRun({ laps: [elapsed, ...laps].slice(0, 20) }); };
   const digits = (size: number) => <Text style={[styles.huge, { fontSize: Math.round(size * scale) }]} numberOfLines={1} adjustsFontSizeToFit>{tenths(elapsed)}</Text>;
   const controls = <View style={styles.row}>
     <Pressable style={[styles.round, fill]} onPress={toggle} accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Start'}>{running ? <Pause size={18} color={colors.text} /> : <Play size={18} color={colors.text} />}</Pressable>
@@ -600,7 +602,7 @@ export function InfoWidget({ face, info, focused }: { face?: string; info?: Info
   </View>;
 }
 
-function InfoFace({ face, focused }: { face?: string; focused: boolean }) {
+export function InfoFace({ face, focused }: { face?: string; focused: boolean }) {
   switch (face) {
     case 'weather': return <Weather on={focused} />;
     case 'news': return <News on={focused} />;
@@ -612,7 +614,7 @@ function InfoFace({ face, focused }: { face?: string; focused: boolean }) {
     case 'reminders': return <Reminders />;
     case 'calendar': return <NextMeeting on={focused} />;
     case 'quote': case undefined: return <QuoteTile />;
-    default: return <ServiceFace face={face} on={focused} />;
+    default: return isProductivityFace(face) ? <ProductivityFace face={face} focused={focused} /> : <ServiceFace face={face} on={focused} />;
   }
 }
 

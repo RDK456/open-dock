@@ -69,6 +69,7 @@ import { ClipboardPreview } from "./clipboard/ClipboardPreview";
 import { ClipboardSettings } from "./clipboard/ClipboardSettings";
 import { WallpaperSettings } from "./wallpaper/WallpaperSettings";
 import { INFO_ENTRIES } from "./DeckLibrary";
+import { ProductivitySetting } from "./ProductivitySettings";
 import { InfoPreview } from "./info/InfoPreview";
 import { InfoSettings } from "./info/InfoSettings";
 import type { InfoOptions } from "./info";
@@ -572,6 +573,7 @@ function App() {
           <StartWithWindowsSetting />
           <AiControlSetting />
           <ClaudePhoneSetting />
+          <ProductivitySetting />
           <AgentsPhoneSetting />
                 <ReportBugSetting />
           <UpdatesSetting updater={updater} />

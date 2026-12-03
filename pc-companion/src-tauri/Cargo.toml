@@ -42,6 +42,8 @@ flate2 = "1"
 minisign-verify = "0.2"
 zip = { version = "4", default-features = false, features = ["deflate"] }
 png = "0.17"
+# Productivity tiles (src/productivity): calendar dates and this PC's time zone.
+chrono = "0.4"
 # Services (src/services): OBS's WebSocket, MQTT and Bambu printers over TLS, RSS and Atom feeds; futures-util also streams PC audio (listen).
 tokio-tungstenite = "0.29"
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }

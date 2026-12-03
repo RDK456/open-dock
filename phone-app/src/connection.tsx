@@ -74,6 +74,9 @@ export type ClaudeAsk = {
   choices: ClaudeChoice[]; typed: boolean; highRisk: boolean; expiresAt?: number;
 };
 /** The end of a session's chat, read on the PC; `enabled` is false while Share conversation is off there. */
+export type ProductivityRequest = { face: string; op?: string; id?: string; value?: unknown };
+export type ProductivityReply = { ok: boolean; data?: unknown; error?: string };
+
 export type ClaudeConversation = {
   enabled: boolean;
   messages: { role: 'user' | 'assistant'; text: string; at: number }[];
@@ -215,6 +218,8 @@ type ConnectionContextValue = {
   answerClaude: (askId: string, answer?: string) => boolean;
   /** A session's recent messages and steps, or null without an answer. */
   claudeConversation: (sessionId: string) => Promise<ClaudeConversation | null>;
+  /** Asks a productivity tile's question of the PC, or presses one of its buttons; null without an answer. */
+  productivity: (request: ProductivityRequest) => Promise<ProductivityReply | null>;
   /** The microphone dial ("mic"). */
   sendLevel: (target: string, level: number) => boolean;
   /** A dial's icon tap: "mic", "app:<name>" or "app-focused". */
@@ -774,6 +779,10 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
             });
             levelRepliesRef.current.delete(message.requestId);
           }
+          if (message.type === 'productivity' && message.requestId) {
+            productivityRepliesRef.current.get(message.requestId)?.({ ok: message.ok === true, data: (message as { data?: unknown }).data, error: typeof message.error === 'string' ? message.error.slice(0, 200) : undefined });
+            productivityRepliesRef.current.delete(message.requestId);
+          }
           if (message.type === 'claude_conversation' && message.requestId) {
             const list = (value: unknown, max: number): Record<string, unknown>[] => Array.isArray(value) ? value.slice(-max).filter((item) => item && typeof item === 'object') : [];
             const str = (value: unknown, max: number) => typeof value === 'string' ? value.slice(0, max) : undefined;
@@ -1075,6 +1084,16 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     try { socket.send(JSON.stringify({ type: 'list_windows', requestId, known: known.slice(0, 64) })); } catch { windowRepliesRef.current.delete(requestId); resolve(null); }
   }), [status]);
   const focusWindow = useCallback((id: string) => sendRequest('focus_window', 'id', Number(id)), [sendRequest]);
+  const productivityRepliesRef = useRef(new Map<string, (reply: ProductivityReply | null) => void>());
+  const productivity = useCallback((request: ProductivityRequest) => new Promise<ProductivityReply | null>((resolve) => {
+    const socket = socketRef.current;
+    if (status !== 'connected' || socket?.readyState !== WebSocket.OPEN) { resolve(null); return; }
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    productivityRepliesRef.current.set(requestId, resolve);
+    // Ending a service or a task can take a while; older PCs never answer.
+    setTimeout(() => { if (productivityRepliesRef.current.delete(requestId)) resolve(null); }, 30_000);
+    try { socket.send(JSON.stringify({ type: 'productivity', requestId, face: request.face, op: request.op ?? '', id: request.id ?? '', value: request.value ?? null })); } catch { productivityRepliesRef.current.delete(requestId); resolve(null); }
+  }), [status]);
   const conversationRepliesRef = useRef(new Map<string, (reply: ClaudeConversation | null) => void>());
   const claudeConversation = useCallback((sessionId: string) => new Promise<ClaudeConversation | null>((resolve) => {
     const socket = socketRef.current;
@@ -1193,7 +1212,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   }), [status]);
 
   return (
-    <ConnectionContext.Provider value={{ connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude, claudeConversation, sendLevel, toggleMute, ask, pcAddress, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
+    <ConnectionContext.Provider value={{ connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude, claudeConversation, productivity, sendLevel, toggleMute, ask, pcAddress, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
       {children}
     </ConnectionContext.Provider>
   );

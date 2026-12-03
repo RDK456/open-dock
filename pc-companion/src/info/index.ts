@@ -1,6 +1,8 @@
 // Info widgets (weather, news, stocks, ...) and their designs. The phone draws them (phone-app/src/info-widgets.tsx)
 // and the PC checks the same lists (src-tauri/src/lib.rs info_styles, INFO_LEAGUES, INFO_DONE).
 
+import { PRODUCTIVITY_STYLES } from './productivity';
+
 export type InfoOptions = { style?: string; city?: string; symbols?: string; league?: string; items?: string[]; done?: string; target?: string; control?: boolean };
 
 /** Each face's designs: id, name, what it looks like. The first is the default. */
@@ -34,6 +36,7 @@ export const INFO_STYLES: Record<string, [string, string, string][]> = {
   camera: [['single', 'Single', 'The first camera'], ['grid', 'Grid', 'Up to four cameras']],
   notifications: [['list', 'List', 'Recent notes'], ['latest', 'Latest', 'The newest note, large']],
   quote: [['classic', 'Classic', 'Centred quote'], ['bold', 'Bold', 'Large type with an accent bar'], ['minimal', 'Minimal', 'Small and quiet']],
+  ...PRODUCTIVITY_STYLES,
 };
 export const infoStyles = (face?: string) => INFO_STYLES[face ?? 'quote'] ?? INFO_STYLES.quote;
 
