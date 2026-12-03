@@ -3,96 +3,143 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Open Dock — your phone is a PC dock</title>
-<meta name="description" content="Open Dock turns your phone into a control deck for your PC: media keys, hotkeys, app launch, widgets, voice and touchpad over Wi-Fi or USB. Free and open source.">
-<meta name="theme-color" content="#17140f">
+<title>Open Dock — live demo</title>
+<meta name="description" content="Open Dock turns your phone into a Stream Deck–style control panel for your PC: keys, live widgets, Claude Code, touchpad, voice and webcam. Try the deck right in your browser.">
+<meta name="theme-color" content="#0f0d0a">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Open Dock — your phone is a PC dock">
-<meta property="og:description" content="A phone control deck and PC companion. Free and open source.">
+<meta property="og:description" content="A free, open-source Stream Deck for the phone you already own. Try it in your browser.">
 <meta property="og:image" content="https://rdk456.github.io/open-dock/assets/s_deck.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.png">
 <link rel="stylesheet" href="style.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
 <script src="script.js" defer></script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 4v16l10-8zM17 4h2v16h-2z" fill="currentColor"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 4v16L9 12zM5 4h2v16H5z" fill="currentColor"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+    <symbol id="i-shot" viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 9l3 3-3 3M12 15h5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4v4M9 13v2M15 13v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
 <div class="wrap">
   <nav>
-    <img src="assets/icon.png" alt="" width="36" height="36"><b>Open Dock</b>
-    <a href="https://github.com/RDK456/open-dock">GitHub</a>
+    <img src="assets/icon.png" alt="" width="32" height="32"><b>Open Dock</b>
+    <a class="pill" href="https://github.com/RDK456/open-dock">★ GitHub</a>
   </nav>
-  <header class="hero">
-    <div>
-      <p class="eyebrow">Phone control deck · PC companion</p>
-      <h1>Your phone is a PC dock.</h1>
-      <p>Turn any phone into a deck of buttons, widgets and gestures for your computer. Free and open source.</p>
-      <a class="btn" href="https://github.com/RDK456/open-dock/releases/latest">Download</a>
-      <a class="btn ghost" href="#install">How to install</a>
-      <p class="small">Windows installer <code>Open Dock_*_x64-setup.exe</code> · Android <code>OpenDock.apk</code></p>
+
+  <p class="lead">Turn the phone in your drawer into a <b>Stream Deck for your PC</b> (Windows + Android): unlimited keys and pages, live widgets, Claude Code approvals, a touchpad, voice commands and a webcam. This is a demo of the deck running in your browser with made-up data — swipe it, tap it, pinch it.</p>
+
+  <div class="device" id="device">
+    <div class="screen" id="screen" aria-roledescription="demo deck">
+      <div class="status"><span class="dot"></span>DESK-PC · Wi-Fi <span class="sep">·</span> <span id="st-cpu">CPU 18%</span> <span class="sep">·</span> <span id="st-claude">Claude idle</span><span class="spacer"></span><span id="st-page">Home</span></div>
+      <div class="track" id="track">
+
+        <!-- Page 1: Home -->
+        <section class="page" data-name="Home">
+          <div class="w clock c2 r1"><div class="time" id="clock">--:--</div><div class="date" id="date"></div></div>
+          <div class="w np c2 r1">
+            <div class="art"></div>
+            <div class="np-meta"><small>NOW PLAYING</small><b>Midnight Circuit</b><span>Neon Harbor · Low Tide Lights</span>
+              <div class="bar"><i id="np-prog"></i></div>
+              <div class="np-ctl"><button class="ib" data-say="Previous track"><svg><use href="#i-prev"/></svg></button><button class="ib big" id="np-play" aria-label="Play or pause"><svg><use href="#i-pause"/></svg></button><button class="ib" data-say="Next track"><svg><use href="#i-next"/></svg></button></div>
+            </div>
+          </div>
+          <div class="w stat"><small>CPU</small><b id="s-cpu">18%</b><span>62°C</span><canvas class="spark" data-k="cpu"></canvas></div>
+          <div class="w stat"><small>GPU</small><b id="s-gpu">31%</b><span>58°C · 120 W</span><canvas class="spark" data-k="gpu"></canvas></div>
+          <div class="w stat"><small>RAM</small><b id="s-ram">14.2 GB</b><span>of 32 GB</span><canvas class="spark" data-k="ram"></canvas></div>
+          <div class="w dial" id="dial"><small>VOLUME</small><div class="dial-bar"><i id="dial-fill"></i></div><b id="dial-val">42</b></div>
+        </section>
+
+        <!-- Page 2: Keys -->
+        <section class="page keys" data-name="Keys">
+          <button class="key" data-say="Play / pause"><svg><use href="#i-play"/></svg><span>Play</span></button>
+          <button class="key" data-say="Next track"><svg><use href="#i-next"/></svg><span>Next</span></button>
+          <button class="key" data-toggle="Mute"><svg><use href="#i-vol"/></svg><span>Mute</span></button>
+          <button class="key" data-toggle="Mic"><svg><use href="#i-mic"/></svg><span>Mic</span></button>
+          <button class="key" data-toggle="OBS rec" data-rec><svg><use href="#i-rec"/></svg><span>Record</span></button>
+          <button class="key" data-say="Ctrl + Shift + S"><svg><use href="#i-shot"/></svg><span>Screenshot</span></button>
+          <button class="key" data-say="Open Terminal"><svg><use href="#i-term"/></svg><span>Terminal</span></button>
+          <button class="key" data-say="Open Browser"><svg><use href="#i-web"/></svg><span>Browser</span></button>
+          <button class="key" data-say="Open VS Code"><svg><use href="#i-code"/></svg><span>VS Code</span></button>
+          <button class="key" data-say="Brightness +10"><svg><use href="#i-sun"/></svg><span>Bright</span></button>
+          <button class="key" data-say="Lock PC"><svg><use href="#i-lock"/></svg><span>Lock</span></button>
+          <button class="key" data-say="Previous track"><svg><use href="#i-prev"/></svg><span>Prev</span></button>
+        </section>
+
+        <!-- Page 3: Claude Code -->
+        <section class="page" data-name="Claude Code">
+          <div class="w claude c3 r2">
+            <small>CLAUDE CODE <span id="cl-count"></span></small>
+            <div id="sessions"></div>
+          </div>
+          <div class="w windows c1 r2"><small>WINDOWS</small>
+            <button class="win" data-say="Focus VS Code"><svg><use href="#i-code"/></svg>VS Code</button>
+            <button class="win" data-say="Focus Terminal"><svg><use href="#i-term"/></svg>Terminal</button>
+            <button class="win" data-say="Focus Browser"><svg><use href="#i-web"/></svg>Browser</button>
+          </div>
+        </section>
+
+        <!-- Page 4: Focus -->
+        <section class="page" data-name="Focus">
+          <div class="w sw c2 r1"><small>STOPWATCH</small><div class="time" id="sw">00:00.0</div><div class="sw-ctl"><button class="pill" id="sw-go">Start</button><button class="pill ghost" id="sw-lap">Lap</button></div><div class="laps" id="laps"></div></div>
+          <div class="w weather c2 r1"><small>WEATHER · LISBON</small><div class="wx"><svg><use href="#i-sun"/></svg><b>21°</b></div><span>Clear · H 24° L 15°</span></div>
+          <div class="w meet c2 r1"><small>NEXT MEETING</small><b>Design review</b><span>in 25 min · 15:30</span></div>
+          <div class="w quote c2 r1"><small>QUOTE OF THE DAY</small><i>“Simplicity is prerequisite for reliability.”</i><span>— Edsger Dijkstra</span></div>
+        </section>
+      </div>
+      <div class="dots" id="dots"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <div class="overview" id="overview" hidden>
+        <div class="ov-head"><b>All pages</b><button class="ib" id="ov-close" aria-label="Close page overview">✕</button></div>
+        <div class="ov-grid" id="ov-grid"></div>
+      </div>
     </div>
-    <div class="phone"><div class="scr"><img src="assets/s_deck.png" width="2400" height="1080" alt="Open Dock deck on a phone: play, next, previous, volume and mute buttons with a media rail"></div></div>
-  </header>
+  </div>
 
-  <section>
-    <h2 class="reveal">What it does</h2>
-    <div class="grid">
-      <div class="card reveal"><h3>Media keys</h3><p>Play, skip and volume, straight from the phone.</p></div>
-      <div class="card reveal"><h3>Hotkeys</h3><p>Custom keyboard shortcuts and ordered shortcut sequences.</p></div>
-      <div class="card reveal"><h3>Apps and files</h3><p>Launch apps and open files with one tap.</p></div>
-      <div class="card reveal"><h3>Scripts and plugins</h3><p>Run your own scripts and extend the deck with plugins.</p></div>
-      <div class="card reveal"><h3>Folders and profiles</h3><p>Multiple pages, folders and profiles to organise buttons.</p></div>
-      <div class="card reveal"><h3>Widgets</h3><p>Clock, now playing, lyrics and PC stats.</p></div>
-      <div class="card reveal"><h3>Voice and touchpad</h3><p>Talk to your PC or use the phone as a touchpad.</p></div>
-      <div class="card reveal"><h3>Wi-Fi or USB</h3><p>Pair once by QR code. Android can switch to USB.</p></div>
+  <div class="controls">
+    <button class="pill" id="b-prev">◀ Previous page</button>
+    <button class="pill" id="b-next">Next page ▶</button>
+    <button class="pill" id="b-all">▦ All pages</button>
+    <button class="pill" id="b-ask">✳ Claude asks for permission</button>
+    <button class="pill" id="b-look">◐ Change look</button>
+    <a class="pill accent" href="https://github.com/RDK456/open-dock/releases/latest">⬇ Download</a>
+  </div>
+  <p class="hint">Tip: pinch two fingers on the deck (or press <kbd>A</kbd>) to see every page at once. Nothing leaves your browser.</p>
+
+  <div class="features">
+    <article><h3>Keys, pages and profiles</h3><p>Media keys, shortcuts and shortcut sequences, app launchers, OBS actions, folders. Unlimited pages; profiles switch on their own when a game or app is in front.</p></article>
+    <article><h3>Live widgets</h3><p>Clock faces, PC stats, now playing with synced lyrics, weather, news, stocks, sports, timers, stopwatch, next meeting, window switcher, clipboard history, a desktop pet and dials for volume, mic, brightness and each app.</p></article>
+    <article><h3>Claude Code on your phone</h3><p>See every Claude Code session as Working, Needs you or Done, and answer permission prompts with Deny or Hold to allow. Claude can also press your keys over MCP.</p></article>
+    <article><h3>Touchpad, voice and webcam</h3><p>Gestures and typing from the phone keyboard, voice commands with a wake phrase, and the phone as a webcam that tracks your face and blurs the room.</p></article>
+    <article><h3>Seven looks</h3><p>Classic, Studio, Atelier, Signal, Glass, Funk and Dock, in light and dark. <em>Match PC wallpaper</em> takes your desktop's colour.</p></article>
+    <article><h3>Wi-Fi or USB, no cloud</h3><p>Pair once by QR code. Everything stays on your network: no account, no telemetry. Android can switch to USB. Both apps update themselves.</p></article>
+  </div>
+
+  <section class="install" id="install">
+    <h2>Install</h2>
+    <div class="steps">
+      <div><b>Windows</b><p>Download <code>Open Dock_*_x64-setup.exe</code> from the <a href="https://github.com/RDK456/open-dock/releases/latest">latest release</a>. If Windows says it protected your PC, choose <b>More info → Run anyway</b> (the installer is unsigned).</p></div>
+      <div><b>Android</b><p>Download <code>OpenDock.apk</code> from the same release and allow installs from your browser. Open <b>Connect</b> and scan the QR code the PC app shows.</p></div>
     </div>
   </section>
 
-  <section class="split">
-    <div class="reveal">
-      <h2>Every phone gets its own deck.</h2>
-      <p>Pair several phones to one PC and customise each one separately. Give each device a name instead of an IP address.</p>
-    </div>
-    <div class="phone reveal"><div class="scr"><img src="assets/s_connect.png" width="2400" height="1080" loading="lazy" alt="Open Dock Connect screen showing the paired PC"></div></div>
-  </section>
-
-  <section>
-    <h2 class="reveal">Touchpad and voice</h2>
-    <div class="shots">
-      <div class="phone reveal"><div class="scr"><img src="assets/s_touch.png" width="2400" height="1080" loading="lazy" alt="Open Dock touchpad screen"></div></div>
-      <div class="phone reveal"><div class="scr"><img src="assets/s_voice.png" width="2400" height="1080" loading="lazy" alt="Open Dock voice screen"></div></div>
-    </div>
-  </section>
-
-  <section>
-    <h2 class="reveal">Six looks, light and dark.</h2>
-    <p class="reveal">Pick the style that suits your desk.</p>
-    <div class="looks reveal"><span>Classic</span><span>Studio</span><span>Atelier</span><span>Signal</span><span>Glass</span><span>Funk</span></div>
-  </section>
-
-  <section id="install">
-    <h2 class="reveal">Install in two steps</h2>
-    <div class="grid">
-      <div class="card reveal"><h3>Windows</h3>
-        <ol><li>Download <code>Open Dock_*_x64-setup.exe</code> from the <a href="https://github.com/RDK456/open-dock/releases/latest">latest release</a>.</li>
-        <li>If Windows says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>.</li></ol></div>
-      <div class="card reveal"><h3>Android</h3>
-        <ol><li>Download <code>OpenDock.apk</code> from the same release.</li>
-        <li>Allow installs from your browser or file manager when Android asks.</li>
-        <li>Scan the QR code shown in the PC app from the phone's Connect tab.</li></ol></div>
-    </div>
-    <p class="reveal small" style="margin-top:20px">The installer isn't signed, hence the Windows warning. After the first install, Open Dock updates itself.</p>
-  </section>
-
-  <section class="reveal">
-    <h2>Free and open source.</h2>
-    <p>Open Dock is free software under the GNU General Public License v3.0.</p>
-    <a class="btn" href="https://github.com/RDK456/open-dock">View on GitHub</a>
-    <a class="btn ghost" href="https://github.com/RDK456/open-dock/releases/latest">Download</a>
-  </section>
-
-  <footer>Open Dock · GPL-3.0 · <a href="https://github.com/RDK456/open-dock">github.com/RDK456/open-dock</a></footer>
+  <footer>Open Dock · GPL-3.0 · <a href="https://github.com/RDK456/open-dock">github.com/RDK456/open-dock</a> · <a href="https://github.com/RDK456/open-dock/releases">changelog</a></footer>
 </div>
 </body>
 </html>
