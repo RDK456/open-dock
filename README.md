@@ -66,7 +66,7 @@ The side bar switches between five tabs: **Deck**, **Touch**, **Voice**, **Camer
 | Long-press a key | Runs its secondary action, if one is set. |
 | Swipe left / right *(full screen)* | Previous / next page. |
 | Swipe up / down *(full screen)* | Next / previous profile. |
-| Pinch with two fingers | See every page at once, drawn small; tap one to open it. A one-finger tap, a swipe or a brushed palm never opens it. |
+| Pinch with two fingers | The deck zooms out to every page as your fingers close; tap one to open it, or pinch out to go back. A one-finger tap, a swipe or a brushed palm never opens it. |
 | Drag a slider or scrub bar | Volume, seek and similar widgets follow your finger. |
 | ✏️ Edit | Tap a key to change it, **+** to add one, long-press to pin it to the side rail. |
 | ⤢ Expand | Full-screen deck, no tab bar. |

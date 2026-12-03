@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { haptic } from '../../prefs';
 import { WindowsWidget } from '../../windows-widget';
 import { ClaudeWidget } from '../../claude-widget';
-import { PageOverview, usePinchIn } from '../../page-overview';
+import { PageOverview, usePageOverview } from '../../page-overview';
 import { AppWindow, ChevronLeft, ChevronRight, FolderClosed, Command, File, FolderOpen, Globe, Headphones, Keyboard, Layers2, ListOrdered, Maximize2, Mic, MicOff, Minimize2, Monitor, Music, Package, Pencil, Check, Plus, TextCursorInput, PanelsTopLeft, Pause, Play, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, Wifi } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
@@ -526,8 +526,7 @@ export default function DeckScreen() {
   };
 
   // Pinching the deck shows every page at once.
-  const [overview, setOverview] = useState(false);
-  const pinch = usePinchIn(!folder && !editing && (activeProfile?.pages.length ?? 0) > 1, () => setOverview(true));
+  const pinch = usePageOverview(!folder && !editing && (activeProfile?.pages.length ?? 0) > 1);
   // Full screen: sideways moves between pages, up and down between profiles.
   const pageSwipeResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => false,
@@ -716,7 +715,7 @@ export default function DeckScreen() {
       }}>
         {look === 'signal' ? <Wallpaper /> : <DockBackdrop />}
         <Pressable style={styles.immersiveBackdrop} onPress={revealImmersiveTools} accessibilityLabel="Deck background. Tap for controls" />
-        <Animated.View style={[styles.immersiveGrid, pinch.style]} pointerEvents="box-none" {...pinch.handlers}>
+        <Animated.View style={[styles.immersiveGrid, pinch.deckStyle]} pointerEvents="box-none" {...pinch.handlers}>
           {surface ? <Animated.View style={[styles.immersiveDeckCanvas, { top: 12, height: immersiveAvailableHeight, opacity: canvasIn, transform: [{ scale: canvasIn.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]} {...pageSwipeResponder.panHandlers}>
             {renderCells(true)}
             <WebWidgetLayer focused={isFocused} widgets={webWidgets((p) => cellFrame(p.row, p.column, p.rowSpan, p.columnSpan, immersiveCellWidth, immersiveCellHeight, immersiveGap, 12, 0))} />
@@ -735,7 +734,7 @@ export default function DeckScreen() {
         <MediaToastView toast={mediaSource.toast} bottom={12} onSwitch={(player) => mediaSource.choose(player.id, player.name)} onDismiss={mediaSource.dismissToast} />
         <PlayerSheet visible={mediaSource.sheetOpen} landscape={wide} state={mediaSource.players} onChoose={mediaSource.choose} onClose={mediaSource.closeSheet} />
       </SafeAreaView>
-      <PageOverview visible={overview} pages={activeProfile?.pages ?? []} activeId={activePage?.id} onPick={(id) => { setOverview(false); selectPage(id); }} onClose={() => setOverview(false)}
+      <PageOverview control={pinch} pages={activeProfile?.pages ?? []} activeId={activePage?.id} onPick={(id) => void selectPage(id)}
         renderIcon={(button, size) => { const Icon = controlIcon(button, playbackState, muted, micMuted); return button.appIconData ? <Image source={{ uri: button.appIconData }} style={{ width: size, height: size }} resizeMode="contain" /> : <Icon size={size} color={colors.text} strokeWidth={1.8} />; }} />
       <PerfOverlay />
       {power.overlay}
@@ -772,7 +771,7 @@ export default function DeckScreen() {
         </View> : null}
         {editing ? <Text style={styles.editHint}>Tap a key to change it, + to add one, long-press to pin it to the rail.</Text> : null}
         <View style={[styles.deckRow, wide && styles.deckRowWide]}>
-        <Animated.View style={[styles.stackArea, pinch.style]} {...pinch.handlers}>
+        <Animated.View style={[styles.stackArea, pinch.deckStyle]} {...pinch.handlers}>
           {surface ? <DeckStack peek={wide ? 5 : 12} pages={(folder ? [{ id: folder.id, name: folder.name }] : activeProfile?.pages ?? [])} index={folder ? 0 : Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile?.pages[at]; if (page && !folder) void selectPage(page.id); }}>
             <ScrollView scrollEnabled={fitCellHeight < 54} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }} onLayout={(event) => {
               const height = event.nativeEvent.layout.height;
@@ -800,7 +799,7 @@ export default function DeckScreen() {
       <MediaToastView toast={mediaSource.toast} bottom={bottomClearance} onSwitch={(player) => mediaSource.choose(player.id, player.name)} onDismiss={mediaSource.dismissToast} />
       {editTarget ? <ButtonEditor key={editTarget.button?.id ?? `${editTarget.placement.row}-${editTarget.placement.column}`} target={editTarget} onClose={() => setEditTarget(null)} /> : null}
       <PlayerSheet visible={mediaSource.sheetOpen} landscape={wide} state={mediaSource.players} onChoose={mediaSource.choose} onClose={mediaSource.closeSheet} />
-      <PageOverview visible={overview} pages={activeProfile?.pages ?? []} activeId={activePage?.id} onPick={(id) => { setOverview(false); selectPage(id); }} onClose={() => setOverview(false)}
+      <PageOverview control={pinch} pages={activeProfile?.pages ?? []} activeId={activePage?.id} onPick={(id) => void selectPage(id)} bottom={bottomClearance}
         renderIcon={(button, size) => { const Icon = controlIcon(button, playbackState, muted, micMuted); return button.appIconData ? <Image source={{ uri: button.appIconData }} style={{ width: size, height: size }} resizeMode="contain" /> : <Icon size={size} color={colors.text} strokeWidth={1.8} />; }} />
       <PerfOverlay />
       {power.overlay}
