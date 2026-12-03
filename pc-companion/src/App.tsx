@@ -2826,7 +2826,7 @@ function ClaudePhoneSetting() {
   };
   return (
     <section className="device-navigation-setting">
-      <div className="device-navigation-copy"><h2>Claude Code on your phone</h2><p>Adds hooks to Claude Code so the Claude Code widget shows each session and lets you allow or deny its requests from the phone. Claude Code still asks on the PC too; the first answer wins. Applies to sessions started after you turn it on.</p></div>
+      <div className="device-navigation-copy"><h2>Claude Code on your phone</h2><p>Adds hooks to Claude Code so the Claude Code widget shows each session and lets you allow or deny its requests from the phone. Claude Code still asks on the PC too; the first answer wins. It also shows each session’s model and tokens, and your plan’s usage, read with Claude Code’s own sign-in from api.anthropic.com every few minutes while a phone is connected. Applies to sessions started after you turn it on.</p></div>
       <button className={`setting-switch ${enabled ? 'enabled' : ''}`} type="button" role="switch" aria-checked={Boolean(enabled)} aria-label="Claude Code on your phone" disabled={enabled === null} onClick={() => void toggle()}><span /></button>
       {error ? <p className="setting-error" role="alert">{error}</p> : null}
     </section>

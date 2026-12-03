@@ -40,6 +40,27 @@ pub struct Session {
     pub status: &'static str,
     pub ask: Option<Ask>,
     pub updated: u64,
+    /// When the session started, its current turn started and its status last changed (seconds).
+    pub started_at: u64,
+    pub turn_started_at: Option<u64>,
+    pub since: u64,
+    #[serde(flatten)]
+    pub stats: Stats,
+}
+
+/// What a session's transcript says: its model and tokens. Counted on this PC; the phone gets numbers only.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Stats {
+    pub model: Option<String>,
+    pub total_tokens: Option<u64>,
+    pub input_tokens: Option<u64>,
+    pub output_tokens: Option<u64>,
+    pub cached_input_tokens: Option<u64>,
+    /// Tokens in the context at the last reply, and the context window they fill.
+    pub last_input_tokens: Option<u64>,
+    pub context_window: Option<u64>,
+    pub last_tool: Option<String>,
 }
 
 struct Hub {
@@ -80,10 +101,19 @@ fn set(id: &str, project: &str, status: Option<&'static str>, ask: Option<Ask>) 
     update(id, |slot| match status {
         None => *slot = None,
         Some(status) => {
-            let session = slot.get_or_insert_with(|| Session { id: id.to_owned(), project: String::new(), status, ask: None, updated: 0 });
+            let at = now();
+            let session = slot.get_or_insert_with(|| Session { id: id.to_owned(), project: String::new(), status, ask: None, updated: 0, started_at: at, turn_started_at: None, since: at, stats: Stats::default() });
+            if session.status != status {
+                session.since = at;
+            }
+            match status {
+                "working" if session.turn_started_at.is_none() => session.turn_started_at = Some(at),
+                "done" => session.turn_started_at = None,
+                _ => {}
+            }
             session.status = status;
             session.ask = ask;
-            session.updated = now();
+            session.updated = at;
             if !project.is_empty() {
                 session.project = project.to_owned();
             }
@@ -178,6 +208,14 @@ pub async fn handle(State(state): State<Arc<AppState>>, ConnectInfo(peer): Conne
         return StatusCode::BAD_REQUEST.into_response();
     }
     let project = project_of(text("cwd"));
+    // The model and tokens, read from the session's transcript off the async threads.
+    if let Some(path) = transcript(text("transcript_path")) {
+        let id = session_id.to_owned();
+        tokio::task::spawn_blocking(move || {
+            let stats = read_stats(&path);
+            update(&id, |slot| if let Some(session) = slot.as_mut() { session.stats = stats; });
+        });
+    }
     match text("hook_event_name") {
         "SessionStart" | "Stop" => set(session_id, &project, Some("done"), None),
         "UserPromptSubmit" => set(session_id, &project, Some("working"), None),
@@ -205,9 +243,270 @@ pub async fn handle(State(state): State<Arc<AppState>>, ConnectInfo(peer): Conne
     StatusCode::OK.into_response()
 }
 
-fn settings_path() -> Option<PathBuf> {
+fn claude_dir() -> Option<PathBuf> {
     let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
-    Some(PathBuf::from(home).join(".claude").join("settings.json"))
+    Some(PathBuf::from(home).join(".claude"))
+}
+
+/// A transcript path from a hook, only when it is a .jsonl file inside Claude Code's own projects folder.
+fn transcript(path: &str) -> Option<PathBuf> {
+    if path.is_empty() || path.len() > 1000 || !path.ends_with(".jsonl") {
+        return None;
+    }
+    let root = claude_dir()?.join("projects").canonicalize().ok()?;
+    let file = Path::new(path).canonicalize().ok()?;
+    file.starts_with(&root).then_some(file)
+}
+
+/// "claude-opus-5-5" → "Opus 5.5", "claude-sonnet-4-5-20250929" → "Sonnet 4.5".
+fn model_name(id: &str) -> String {
+    let mut parts = id.trim_start_matches("claude-").split('-');
+    let family = parts.next().unwrap_or(id);
+    let family = family.get(..1).map(|first| first.to_uppercase() + &family[1..]).unwrap_or_default();
+    let version: Vec<&str> = parts.take_while(|part| part.len() < 8 && part.bytes().all(|byte| byte.is_ascii_digit())).collect();
+    clip(&if version.is_empty() { family } else { format!("{family} {}", version.join(".")) }, 40)
+}
+
+/// Totals over the transcript's replies (each counted once, though Claude Code writes a reply over several lines),
+/// plus the model, context and tool of the last reply in the main conversation (not a subagent's).
+fn stats_of(lines: impl Iterator<Item = String>, one_million: bool) -> Stats {
+    let mut seen = std::collections::HashSet::new();
+    let mut stats = Stats::default();
+    let (mut input, mut output, mut cached, mut created) = (0u64, 0u64, 0u64, 0u64);
+    for line in lines {
+        if !line.contains("\"usage\"") && !line.contains("\"tool_use\"") {
+            continue;
+        }
+        let Ok(entry) = serde_json::from_str::<Value>(&line) else { continue };
+        let Some(message) = entry.get("message").filter(|_| entry.get("type").and_then(Value::as_str) == Some("assistant")) else { continue };
+        let main = entry.get("isSidechain").and_then(Value::as_bool) != Some(true);
+        if main {
+            if let Some(tool) = message.get("content").and_then(Value::as_array).and_then(|content| content.iter().rev().find(|block| block.get("type").and_then(Value::as_str) == Some("tool_use"))) {
+                stats.last_tool = tool.get("name").and_then(Value::as_str).map(|name| clip(name, 60));
+            }
+        }
+        let Some(usage) = message.get("usage") else { continue };
+        let count = |name: &str| usage.get(name).and_then(Value::as_u64).unwrap_or_default();
+        let id = message.get("id").and_then(Value::as_str).unwrap_or_default().to_owned();
+        if id.is_empty() || seen.insert(id) {
+            input += count("input_tokens");
+            output += count("output_tokens");
+            cached += count("cache_read_input_tokens");
+            created += count("cache_creation_input_tokens");
+        }
+        let model = message.get("model").and_then(Value::as_str).unwrap_or_default();
+        if main && !model.is_empty() && model != "<synthetic>" {
+            stats.model = Some(model_name(model));
+            stats.last_input_tokens = Some(count("input_tokens") + count("cache_read_input_tokens") + count("cache_creation_input_tokens"));
+        }
+    }
+    if seen.is_empty() && input + output == 0 {
+        return Stats { last_tool: stats.last_tool, ..Stats::default() };
+    }
+    stats.input_tokens = Some(input + created);
+    stats.output_tokens = Some(output);
+    stats.cached_input_tokens = Some(cached);
+    stats.total_tokens = Some(input + created + cached + output);
+    // shortcut: the window is guessed from the model setting and the size reached; upgrade if Claude Code reports it.
+    stats.context_window = stats.last_input_tokens.map(|used| if one_million || used > 200_000 { 1_000_000 } else { 200_000 });
+    stats
+}
+
+fn read_stats(path: &Path) -> Stats {
+    use std::io::{BufRead, Read, Seek, SeekFrom};
+    let Ok(mut file) = std::fs::File::open(path) else { return Stats::default() };
+    // shortcut: a very long session is read from its last 16 MB only, so its totals start there.
+    const TAIL: u64 = 16 << 20;
+    let size = file.metadata().map(|meta| meta.len()).unwrap_or_default();
+    if size > TAIL && file.seek(SeekFrom::Start(size - TAIL)).is_err() {
+        return Stats::default();
+    }
+    let one_million = settings_path().and_then(|settings| read_settings(&settings).ok())
+        .and_then(|settings| settings.get("model").and_then(Value::as_str).map(|model| model.contains("[1m]")))
+        .unwrap_or(false);
+    let reader = std::io::BufReader::new(file.take(TAIL));
+    stats_of(reader.lines().map_while(Result::ok), one_million)
+}
+
+// ---------------------------------------------------------------- plan usage
+// The same endpoint as Claude Code's /usage, asked with Claude Code's own sign-in, which is only read, never
+// refreshed (Claude Code renews it itself). It is rate limited per account and shared with Claude Code, so it is
+// asked at most every 3 minutes, only while the phone feature is on and a phone is connected, and it backs off on
+// 429 and 401. The token goes to api.anthropic.com only; the phone gets the percentages.
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Limit {
+    pub label: String,
+    pub percent: f64,
+    /// When it resets (ms since 1970) and how long the window is (s), for the pace mark.
+    pub resets_at: Option<u64>,
+    pub window_sec: Option<u64>,
+    pub severity: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Usage {
+    pub plan: Option<String>,
+    pub limits: Vec<Limit>,
+    pub extra: Option<String>,
+    pub error: Option<String>,
+    /// ms since 1970 of the last good reading.
+    pub updated_at: Option<u64>,
+}
+
+fn usage_hub() -> &'static watch::Sender<Usage> {
+    static USAGE: OnceLock<watch::Sender<Usage>> = OnceLock::new();
+    USAGE.get_or_init(|| watch::channel(Usage::default()).0)
+}
+
+/// Phones follow this for the plan usage; the first call starts the poller.
+pub fn subscribe_usage(state: &Arc<AppState>) -> watch::Receiver<Usage> {
+    static STARTED: OnceLock<()> = OnceLock::new();
+    STARTED.get_or_init(|| { tokio::spawn(poll_usage(state.clone())); });
+    usage_hub().subscribe()
+}
+
+/// "2026-12-03T14:05:00.5+00:00" (UTC offsets only) → ms since 1970.
+fn iso_ms(text: &str) -> Option<u64> {
+    let number = |range: std::ops::Range<usize>| text.get(range)?.parse::<i64>().ok();
+    let (year, month, day) = (number(0..4)?, number(5..7)?, number(8..10)?);
+    let (hour, minute, second) = (number(11..13)?, number(14..16)?, number(17..19)?);
+    let rest = text.get(19..).unwrap_or_default();
+    let offset = rest.find(['+', '-']).and_then(|at| {
+        let sign = if rest[at..].starts_with('-') { -1 } else { 1 };
+        Some(sign * (rest.get(at + 1..at + 3)?.parse::<i64>().ok()? * 60 + rest.get(at + 4..at + 6)?.parse::<i64>().ok()?))
+    }).unwrap_or(0);
+    // days from civil (Howard Hinnant)
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * (month + if month > 2 { -3 } else { 9 }) + 2) / 5 + day - 1;
+    let days = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468;
+    let seconds = days * 86_400 + hour * 3600 + minute * 60 + second - offset * 60;
+    u64::try_from(seconds).ok().map(|seconds| seconds * 1000)
+}
+
+fn reset_ms(value: Option<&Value>) -> Option<u64> {
+    match value? {
+        Value::String(text) => iso_ms(text),
+        Value::Number(number) => number.as_u64().map(|seconds| if seconds > 10_000_000_000 { seconds } else { seconds * 1000 }),
+        _ => None,
+    }
+}
+
+fn parse_usage(root: &Value) -> (Vec<Limit>, Option<String>) {
+    let number = |value: &Value, name: &str| value.get(name).and_then(Value::as_f64);
+    let mut limits = Vec::new();
+    for item in root.get("limits").and_then(Value::as_array).into_iter().flatten() {
+        let kind = item.get("kind").and_then(Value::as_str).unwrap_or("Limit");
+        let model = item.pointer("/scope/model/display_name").and_then(Value::as_str);
+        let (label, window) = match kind {
+            "session" => ("5-hour session".to_owned(), Some(5 * 3600)),
+            "weekly_all" => ("Weekly".to_owned(), Some(7 * 86_400)),
+            "weekly_scoped" => (format!("Weekly · {}", model.unwrap_or("model")), Some(7 * 86_400)),
+            other => (clip(other, 40), None),
+        };
+        let severity = item.get("severity").and_then(Value::as_str).unwrap_or("normal");
+        limits.push(Limit { label, percent: number(item, "percent").unwrap_or_default(), resets_at: reset_ms(item.get("resets_at")), window_sec: window, severity: clip(severity, 20) });
+    }
+    if limits.is_empty() {
+        for (key, label, window) in [("five_hour", "5-hour session", 5 * 3600), ("seven_day", "Weekly", 7 * 86_400), ("seven_day_opus", "Weekly · Opus", 7 * 86_400), ("seven_day_sonnet", "Weekly · Sonnet", 7 * 86_400)] {
+            if let Some(item) = root.get(key).filter(|item| item.is_object()) {
+                limits.push(Limit { label: label.to_owned(), percent: number(item, "utilization").unwrap_or_default(), resets_at: reset_ms(item.get("resets_at")), window_sec: Some(window), severity: "normal".to_owned() });
+            }
+        }
+    }
+    let extra = root.get("extra_usage").filter(|extra| extra.get("is_enabled").and_then(Value::as_bool) == Some(true))
+        .map(|extra| format!("Extra usage on · {:.0}%", number(extra, "utilization").unwrap_or_default()));
+    (limits, extra)
+}
+
+/// Claude Code's sign-in: the access token, its expiry (ms) and the plan's name.
+fn sign_in() -> Option<(String, u64, Option<String>)> {
+    let text = std::fs::read_to_string(claude_dir()?.join(".credentials.json")).ok()?;
+    let root: Value = serde_json::from_str(&text).ok()?;
+    let oauth = root.get("claudeAiOauth")?;
+    let token = oauth.get("accessToken").and_then(Value::as_str).filter(|token| !token.is_empty())?.to_owned();
+    let expires = oauth.get("expiresAt").and_then(Value::as_u64).unwrap_or(u64::MAX);
+    let plan = oauth.get("subscriptionType").and_then(Value::as_str).map(|plan| {
+        let mut name = plan.get(..1).map(|first| first.to_uppercase() + &plan[1..]).unwrap_or_default();
+        let tier = oauth.get("rateLimitTier").and_then(Value::as_str).unwrap_or_default();
+        for size in ["20x", "5x"] {
+            if tier.contains(size) {
+                name = format!("{name} {size}");
+                break;
+            }
+        }
+        clip(&name, 24)
+    });
+    Some((token, expires, plan))
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|time| time.as_millis() as u64).unwrap_or_default()
+}
+
+async fn poll_usage(state: Arc<AppState>) {
+    let Ok(client) = reqwest::Client::builder().timeout(Duration::from_secs(20)).user_agent("Open Dock").build() else { return };
+    let mut next_at = 0u64;
+    let mut refused: Option<u64> = None;
+    loop {
+        tokio::time::sleep(Duration::from_secs(15)).await;
+        let now = now_ms();
+        if now < next_at || state.active_devices.load(std::sync::atomic::Ordering::Relaxed) == 0 || !claude_hooks_enabled() {
+            continue;
+        }
+        let Some((token, expires, plan)) = sign_in() else {
+            usage_hub().send_modify(|usage| usage.error = Some("No Claude Code sign-in on this PC. Run claude to sign in.".into()));
+            next_at = now + 60_000;
+            continue;
+        };
+        let fingerprint = {
+            use std::hash::{Hash, Hasher};
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            token.hash(&mut hasher);
+            hasher.finish()
+        };
+        // An expired or refused token waits for Claude Code to renew it; it is never sent again as is.
+        if expires.saturating_sub(60_000) < now || refused == Some(fingerprint) {
+            next_at = now + 60_000;
+            continue;
+        }
+        let response = client.get("https://api.anthropic.com/api/oauth/usage").bearer_auth(&token).header("anthropic-beta", "oauth-2025-04-20").send().await;
+        let (wait, error) = match response {
+            Err(_) => (60, Some("Can't reach Anthropic".to_owned())),
+            Ok(response) if response.status().as_u16() == 429 || response.status().as_u16() == 503 => {
+                let after = response.headers().get("retry-after").and_then(|value| value.to_str().ok()?.parse::<u64>().ok()).unwrap_or(300);
+                (after.clamp(300, 3600), Some("Anthropic asked to wait; showing the last reading".to_owned()))
+            }
+            Ok(response) if response.status().as_u16() == 401 => {
+                refused = Some(fingerprint);
+                (1800, Some("Claude Code's sign-in was refused; run claude to sign in again".to_owned()))
+            }
+            Ok(response) if !response.status().is_success() => (600, Some(format!("Couldn't read usage (HTTP {})", response.status().as_u16()))),
+            Ok(response) => match response.json::<Value>().await {
+                Ok(root) => {
+                    let (limits, extra) = parse_usage(&root);
+                    usage_hub().send_replace(Usage { plan: plan.clone(), limits, extra, error: None, updated_at: Some(now) });
+                    (180, None)
+                }
+                Err(_) => (600, Some("Anthropic's answer wasn't understood".to_owned())),
+            },
+        };
+        next_at = now + wait * 1000;
+        if error.is_some() {
+            usage_hub().send_modify(|usage| {
+                usage.error = error;
+                usage.plan = plan;
+            });
+        }
+    }
+}
+
+fn settings_path() -> Option<PathBuf> {
+    Some(claude_dir()?.join("settings.json"))
 }
 
 fn ours(entry: &Value) -> bool {
@@ -297,6 +596,35 @@ mod tests {
         assert_eq!(summary("Edit", &json!({ "file_path": "C:\\code\\app\\main.rs" })), "main.rs");
         assert_eq!(project_of("/home/me/open-dock/"), "open-dock");
         assert!(summary("Bash", &json!({ "command": "x".repeat(400) })).chars().count() <= 160);
+    }
+
+    #[test]
+    fn transcripts_give_model_and_tokens() {
+        let lines = [
+            r#"{"type":"user","message":{"role":"user","content":"hi"}}"#,
+            r#"{"type":"assistant","message":{"id":"m1","model":"claude-opus-5-5","usage":{"input_tokens":10,"cache_read_input_tokens":1000,"cache_creation_input_tokens":50,"output_tokens":5},"content":[{"type":"tool_use","name":"Bash"}]}}"#,
+            r#"{"type":"assistant","message":{"id":"m1","model":"claude-opus-5-5","usage":{"input_tokens":10,"cache_read_input_tokens":1000,"cache_creation_input_tokens":50,"output_tokens":5},"content":[{"type":"text","text":"x"}]}}"#,
+            r#"{"type":"assistant","isSidechain":true,"message":{"id":"m2","model":"claude-haiku-4-5-20251001","usage":{"input_tokens":1,"output_tokens":1},"content":[]}}"#,
+        ];
+        let stats = stats_of(lines.iter().map(|line| line.to_string()), false);
+        assert_eq!(stats.model.as_deref(), Some("Opus 5.5"));
+        assert_eq!(stats.last_tool.as_deref(), Some("Bash"));
+        assert_eq!(stats.output_tokens, Some(6), "a reply split over lines counts once");
+        assert_eq!(stats.last_input_tokens, Some(1060));
+        assert_eq!(stats.context_window, Some(200_000));
+        assert_eq!(model_name("claude-sonnet-4-5-20250929"), "Sonnet 4.5");
+    }
+
+    #[test]
+    fn usage_reads_both_formats() {
+        assert_eq!(iso_ms("1970-01-02T00:00:00Z"), Some(86_400_000));
+        assert_eq!(iso_ms("2026-12-03T14:05:00.5+01:00"), Some(1_796_303_100_000));
+        let (limits, extra) = parse_usage(&json!({ "five_hour": { "utilization": 12.5, "resets_at": "1970-01-02T00:00:00+00:00" }, "seven_day": { "utilization": 40.0 }, "extra_usage": { "is_enabled": true, "utilization": 3.0 } }));
+        assert_eq!(limits.len(), 2);
+        assert_eq!((limits[0].label.as_str(), limits[0].percent, limits[0].resets_at), ("5-hour session", 12.5, Some(86_400_000)));
+        assert_eq!(extra.as_deref(), Some("Extra usage on · 3%"));
+        let (limits, _) = parse_usage(&json!({ "limits": [{ "kind": "weekly_scoped", "percent": 70, "scope": { "model": { "display_name": "Opus" } }, "severity": "warning" }] }));
+        assert_eq!((limits[0].label.as_str(), limits[0].severity.as_str()), ("Weekly · Opus", "warning"));
     }
 
     #[test]

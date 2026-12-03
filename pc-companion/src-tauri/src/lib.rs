@@ -449,7 +449,7 @@ const SLIDER_LOOKS: &[&str] = &["bar", "pill", "vertical", "ring", "notch"];
 /// Window switcher designs: icon grid, a list with titles, or a dock bar.
 const WINDOWS_FACES: &[&str] = &["grid", "list", "dock"];
 /// Claude Code widget designs: a card per session, or one line each.
-const CLAUDE_FACES: &[&str] = &["cards", "compact"];
+const CLAUDE_FACES: &[&str] = &["cards", "compact", "grid", "usage", "ring", "overview"];
 const INFO_LEAGUES: &[&str] = &["nba", "nfl", "epl", "laliga", "ucl", "mlb", "nhl"];
 const INFO_DONE: &[&str] = &["show", "bottom", "hide"];
 /// Each info face's designs (pc-companion/src/DeckLibrary.tsx and phone-app/src/info-widgets.tsx list the same).
@@ -3892,6 +3892,8 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
     let mut pet_updates = state.pet_context.subscribe();
     let mut claude_updates = claude::subscribe();
     claude_updates.mark_changed();
+    let mut claude_usage = claude::subscribe_usage(&state);
+    claude_usage.mark_changed();
     pet_updates.mark_changed();
     let mut navigation_updates = state.navigation_updates.subscribe();
     let mut auto_profile_updates = state.auto_profile_updates.subscribe();
@@ -4085,6 +4087,15 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 if changed.is_err() { break; }
                 let sessions = claude_updates.borrow_and_update().clone();
                 let message = serde_json::json!({ "type": "claude_sessions", "sessions": sessions });
+                if socket.send(Message::Text(message.to_string().into())).await.is_err() {
+                    break;
+                }
+                continue;
+            }
+            changed = claude_usage.changed(), if authenticated => {
+                if changed.is_err() { break; }
+                let usage = claude_usage.borrow_and_update().clone();
+                let message = serde_json::json!({ "type": "claude_usage", "usage": usage });
                 if socket.send(Message::Text(message.to_string().into())).await.is_err() {
                     break;
                 }

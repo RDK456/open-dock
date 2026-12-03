@@ -5,6 +5,7 @@ import { copyClipToPc, useClipboard, useClipboardDemand, type Clip } from './cli
 import { Pressable } from './motion';
 import { haptic, usePrefs } from './prefs';
 import { useStyles, type Colors } from './theme';
+import { useInnerFill } from './widget-fill';
 
 // The PC's recent copies as a tile on the deck. Four looks (`face`) and three ways to scroll (`scroll`).
 // Tapping a clip puts it back on the PC's clipboard.
@@ -35,6 +36,7 @@ const squeeze = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 export function ClipboardWidget({ connected, focused, face, scroll, color, immersive }: { connected: boolean; focused: boolean; face?: string; scroll?: string; color?: string; immersive?: boolean }) {
   const styles = useStyles(makeStyles);
+  const fill = useInnerFill();
   const { supported, items, result } = useClipboard();
   const { motion } = usePrefs();
   const look: Face = isFace(face) ? face : 'list';
@@ -162,13 +164,13 @@ export function ClipboardWidget({ connected, focused, face, scroll, color, immer
             ? clipButton(clip, <>
               <Text numberOfLines={1} style={styles.rowText}>{squeeze(clip.text)}</Text>
               <Text style={styles.time}>{ago(clip.atMs, now)}</Text>
-            </>, styles.row)
+            </>, [styles.row, fill])
             : look === 'cards'
               ? clipButton(clip, <>
                 <Text numberOfLines={3} style={styles.cardText}>{clip.text.trim()}</Text>
                 <Text style={styles.meta}>{ago(clip.atMs, now)}</Text>
-              </>, styles.card)
-              : clipButton(clip, <Text numberOfLines={1} style={styles.chipText}>{squeeze(clip.text)}</Text>, styles.chip))}
+              </>, [styles.card, fill])
+              : clipButton(clip, <Text numberOfLines={1} style={styles.chipText}>{squeeze(clip.text)}</Text>, [styles.chip, fill]))}
         </ScrollView>
       );
     }

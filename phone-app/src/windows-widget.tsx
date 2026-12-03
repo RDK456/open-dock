@@ -5,6 +5,7 @@ import { usePcConnection, type OpenWindow } from './connection';
 import { Pressable } from './motion';
 import { Entrance, haptic, usePrefs } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
+import { useInnerFill } from './widget-fill';
 
 /** A dock icon that springs up while pressed, like a dock bar. */
 function DockIcon({ icon, label, onPress, size }: { icon: ReactNode; label: string; onPress: () => void; size: number }) {
@@ -24,6 +25,7 @@ export function WindowsWidget({ connected, focused, face = 'grid' }: { connected
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const { listWindows, focusWindow } = usePcConnection();
+  const fill = useInnerFill();
   const [windows, setWindows] = useState<OpenWindow[] | null>(null);
   const [width, setWidth] = useState(0);
   // Icons arrive once per app; the PC is told which apps the phone already has.
@@ -58,13 +60,13 @@ export function WindowsWidget({ connected, focused, face = 'grid' }: { connected
       : windows === null ? <View style={styles.center}><Text style={styles.muted}>Loading…</Text></View>
       : windows.length === 0 ? <View style={styles.center}><Text style={styles.muted}>No open windows</Text></View>
       : face === 'dock' ? <View style={styles.dockWrap}>
-        <ScrollView horizontal contentContainerStyle={styles.dock} showsHorizontalScrollIndicator={false} nestedScrollEnabled>
+        <ScrollView horizontal contentContainerStyle={[styles.dock, fill]} showsHorizontalScrollIndicator={false} nestedScrollEnabled>
           {windows.map((window) => <DockIcon key={window.id} size={44} label={window.title} onPress={() => choose(window)} icon={iconOf(window, 36)} />)}
         </ScrollView>
       </View>
       : face === 'list' ? <ScrollView style={styles.fill} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} nestedScrollEnabled>
         {windows.map((window, index) => <Entrance key={window.id} index={index}>
-          <Pressable style={styles.row} onPress={() => choose(window)} accessibilityRole="button" accessibilityLabel={`Switch to ${window.title}`}>
+          <Pressable style={[styles.row, fill]} onPress={() => choose(window)} accessibilityRole="button" accessibilityLabel={`Switch to ${window.title}`}>
             {iconOf(window, 22)}
             <View style={styles.rowText}><Text style={styles.rowTitle} numberOfLines={1}>{window.title}</Text><Text style={styles.rowApp} numberOfLines={1}>{window.app}</Text></View>
           </Pressable>
@@ -72,7 +74,7 @@ export function WindowsWidget({ connected, focused, face = 'grid' }: { connected
       </ScrollView>
       : <ScrollView style={styles.fill} contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false} nestedScrollEnabled>
         {windows.map((window, index) => <Entrance key={window.id} index={index}>
-          <Pressable style={[styles.tile, { width: size }]} onPress={() => choose(window)} accessibilityRole="button" accessibilityLabel={`Switch to ${window.title}`}>
+          <Pressable style={[styles.tile, fill, { width: size }]} onPress={() => choose(window)} accessibilityRole="button" accessibilityLabel={`Switch to ${window.title}`}>
             {iconOf(window, 30)}
             <Text style={styles.label} numberOfLines={1}>{window.title}</Text>
           </Pressable>

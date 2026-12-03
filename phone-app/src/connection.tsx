@@ -45,10 +45,40 @@ function readClaudeSessions(value: unknown): ClaudeSession[] {
     if (!id || !status) return [];
     const ask = item.ask && typeof item.ask === 'object' ? item.ask as Record<string, unknown> : undefined;
     const askId = text(ask?.id, 32);
-    return [{ id, status, project: text(item.project, 80) ?? '', updated: typeof item.updated === 'number' ? item.updated : 0, ask: askId ? { id: askId, tool: text(ask?.tool, 80) ?? '', detail: text(ask?.detail, 200) ?? '' } : undefined }];
+    const count = (key: string) => typeof item[key] === 'number' && Number.isFinite(item[key]) && (item[key] as number) >= 0 ? item[key] as number : undefined;
+    return [{
+      id, status, project: text(item.project, 80) ?? '', updated: count('updated') ?? 0,
+      ask: askId ? { id: askId, tool: text(ask?.tool, 80) ?? '', detail: text(ask?.detail, 200) ?? '' } : undefined,
+      startedAt: count('startedAt'), turnStartedAt: count('turnStartedAt'), since: count('since'), model: text(item.model, 60), lastTool: text(item.lastTool, 80),
+      totalTokens: count('totalTokens'), inputTokens: count('inputTokens'), outputTokens: count('outputTokens'), cachedInputTokens: count('cachedInputTokens'),
+      lastInputTokens: count('lastInputTokens'), contextWindow: count('contextWindow'),
+    }];
   });
 }
-export type ClaudeSession = { id: string; project: string; status: 'working' | 'waiting' | 'done'; ask?: { id: string; tool: string; detail: string }; updated: number };
+/** Times are seconds since 1970; token counts come from the session's transcript on the PC. */
+export type ClaudeSession = {
+  id: string; project: string; status: 'working' | 'waiting' | 'done'; ask?: { id: string; tool: string; detail: string }; updated: number;
+  startedAt?: number; turnStartedAt?: number; since?: number; model?: string; lastTool?: string;
+  totalTokens?: number; inputTokens?: number; outputTokens?: number; cachedInputTokens?: number; lastInputTokens?: number; contextWindow?: number;
+};
+/** One limit of the Claude plan: how much is used, when it resets (ms) and how long its window is (s). */
+export type ClaudeLimit = { label: string; percent: number; resetsAt?: number; windowSec?: number; severity: string };
+export type ClaudeUsage = { plan?: string; limits: ClaudeLimit[]; extra?: string; error?: string; updatedAt?: number };
+/** The plan usage from the PC, checked field by field. */
+function readClaudeUsage(value: unknown): ClaudeUsage | null {
+  if (!value || typeof value !== 'object') return null;
+  const item = value as Record<string, unknown>;
+  const text = (raw: unknown, max: number) => typeof raw === 'string' && raw.length <= max ? raw : undefined;
+  const num = (raw: unknown) => typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : undefined;
+  const limits = Array.isArray(item.limits) ? item.limits.slice(0, 6).flatMap((raw): ClaudeLimit[] => {
+    if (!raw || typeof raw !== 'object') return [];
+    const limit = raw as Record<string, unknown>;
+    const label = text(limit.label, 60);
+    const percent = num(limit.percent);
+    return label && percent !== undefined ? [{ label, percent: Math.min(100, percent), resetsAt: num(limit.resetsAt), windowSec: num(limit.windowSec), severity: text(limit.severity, 20) ?? 'normal' }] : [];
+  }) : [];
+  return { plan: text(item.plan, 30), limits, extra: text(item.extra, 80), error: text(item.error, 160), updatedAt: num(item.updatedAt) };
+}
 export type LevelReply = { level: number | null; app?: string; muted?: boolean; icon?: string };
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 export type PlaybackState = 'playing' | 'paused' | 'stopped' | 'unavailable';
@@ -88,6 +118,8 @@ type ConnectionContextValue = {
   focusWindow: (id: string) => boolean;
   /** Claude Code's sessions on the PC, newest first. */
   claudeSessions: ClaudeSession[];
+  /** The Claude plan's usage, or null until the PC has read it. */
+  claudeUsage: ClaudeUsage | null;
   /** Answers a Claude Code permission request. */
   decideClaude: (askId: string, allow: boolean) => boolean;
   /** The microphone dial ("mic"). */
@@ -344,6 +376,7 @@ export function useSystemMuted(): boolean | undefined {
 export function ConnectionProvider({ children }: PropsWithChildren) {
   const socketRef = useRef<WebSocket | null>(null);
   const [claudeSessions, setClaudeSessions] = useState<ClaudeSession[]>([]);
+  const [claudeUsage, setClaudeUsage] = useState<ClaudeUsage | null>(null);
   const widgetSurfaceRef = useRef<WidgetSurface | null>(null);
   const pendingRequestsRef = useRef(new Set<string>());
   const signatureReplyRef = useRef<((error: string | null) => void) | null>(null);
@@ -601,6 +634,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
             }
           }
           if (message.type === 'claude_sessions') setClaudeSessions(readClaudeSessions((message as { sessions?: unknown }).sessions));
+          if (message.type === 'claude_usage') setClaudeUsage(readClaudeUsage((message as { usage?: unknown }).usage));
           if (message.type === 'pet_context') setPetWorld({ game: typeof message.game === 'string' && message.game.length <= 64 ? message.game : null });
           if (message.type === 'pc_stats') receivePcStats(message as { history?: unknown; stats?: unknown });
           if (message.type === 'clipboard') receiveClipboard(message as { supported?: unknown; items?: unknown });
@@ -1011,7 +1045,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   }), [status]);
 
   return (
-    <ConnectionContext.Provider value={{ connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, decideClaude, sendLevel, toggleMute, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
+    <ConnectionContext.Provider value={{ connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, decideClaude, sendLevel, toggleMute, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
       {children}
     </ConnectionContext.Provider>
   );

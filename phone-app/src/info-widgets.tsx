@@ -7,6 +7,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { Pressable } from './motion';
 import { haptic } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
+import { useInnerFill } from './widget-fill';
 import { fade } from './wallpaper';
 
 // Glanceable deck tiles. Each reads its own data: weather, news, stocks and scores come straight from free,
@@ -83,19 +84,21 @@ function Field({ label, value, placeholder, onSave, keyboard }: { label: string;
 
 function Status({ error, retry, hint }: { error?: string; retry: () => void; hint?: string }) {
   const styles = useStyles(makeStyles);
+  const fill = useInnerFill();
   const { colors } = useTheme();
   if (!error) return <View style={styles.center}><ActivityIndicator color={colors.muted} /></View>;
   return <View style={styles.center}>
     <Text style={styles.muted}>{hint ?? 'Can’t reach the internet'}</Text>
-    <Pressable style={styles.chip} onPress={retry} accessibilityRole="button"><Text style={styles.chipText}>Retry</Text></Pressable>
+    <Pressable style={[styles.chip, fill]} onPress={retry} accessibilityRole="button"><Text style={styles.chipText}>Retry</Text></Pressable>
   </View>;
 }
 
 function Chips({ options, value, onPick }: { options: string[]; value: number; onPick: (index: number) => void }) {
   const styles = useStyles(makeStyles);
+  const fill = useInnerFill();
   const { colors } = useTheme();
   if (useContext(Size).height < 120) return null;
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled style={styles.chipScroll} contentContainerStyle={styles.chips}>{options.map((name, index) => <Pressable key={name} style={[styles.chip, index === value && { backgroundColor: colors.pressed }]} onPress={() => { haptic.select(); onPick(index); }} accessibilityRole="button" accessibilityState={{ selected: index === value }}>
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled style={styles.chipScroll} contentContainerStyle={styles.chips}>{options.map((name, index) => <Pressable key={name} style={[styles.chip, fill, index === value && { backgroundColor: colors.pressed }]} onPress={() => { haptic.select(); onPick(index); }} accessibilityRole="button" accessibilityState={{ selected: index === value }}>
     <Text style={[styles.chipText, index === value && { color: colors.text }]}>{name}</Text>
   </Pressable>)}</ScrollView>;
 }
@@ -125,6 +128,7 @@ function usePage(count: number, every = 7000): [number, () => void] {
 
 function Weather({ on }: { on: boolean }) {
   const styles = useStyles(makeStyles);
+  const fill = useInnerFill();
   const { colors } = useTheme();
   const options = useContext(Options);
   const [config, save] = useSaved('weather', { city: '' });
@@ -152,7 +156,7 @@ function Weather({ on }: { on: boolean }) {
       </View>;
       return <View style={styles.fill}>
         <View style={styles.row}><Icon size={Math.round(44 * scale)} color={colors.text} /><View style={styles.grow}><Text style={[styles.big, { fontSize: Math.round(34 * scale) }]}>{data.now}°</Text><Text style={styles.muted} numberOfLines={1}>{label} · feels {data.feels}° · {data.wind} km/h</Text></View></View>
-        {height < 150 ? null : <View style={styles.days}>{data.days.map((day, index) => { const DayIcon = weatherOf(day.code)[2]; return <View key={day.day} style={[styles.day, index === 0 && styles.today]}><Text style={styles.faint}>{day.day}</Text><DayIcon size={18} color={colors.muted} /><Text style={styles.small}>{day.high}°</Text><Text style={styles.faint}>{day.low}°</Text></View>; })}</View>}
+        {height < 150 ? null : <View style={styles.days}>{data.days.map((day, index) => { const DayIcon = weatherOf(day.code)[2]; return <View key={day.day} style={[styles.day, index === 0 && [styles.today, fill]]}><Text style={styles.faint}>{day.day}</Text><DayIcon size={18} color={colors.muted} /><Text style={styles.small}>{day.high}°</Text><Text style={styles.faint}>{day.low}°</Text></View>; })}</View>}
       </View>;
     })();
   const title = style === 'minimal' ? '' : data && !editing ? data.place : 'Weather';
@@ -334,6 +338,7 @@ const clock = (ms: number) => { const total = Math.max(0, Math.ceil(ms / 1000));
 const PRESETS = [1, 5, 10, 25, 60];
 function Timer() {
   const styles = useStyles(makeStyles);
+  const fill = useInnerFill();
   const scale = useScale();
   const { colors } = useTheme();
   const { width, height } = useContext(Size);
@@ -384,8 +389,8 @@ function Timer() {
     <View style={styles.center}>
       {digits(44)}
       <View style={styles.row}>
-        <Pressable style={styles.round} onPress={toggle} accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Start'}>{running ? <Pause size={18} color={colors.text} /> : <Play size={18} color={colors.text} />}</Pressable>
-        <Pressable style={styles.round} onPress={reset} accessibilityRole="button" accessibilityLabel="Reset"><RotateCcw size={18} color={colors.text} /></Pressable>
+        <Pressable style={[styles.round, fill]} onPress={toggle} accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Start'}>{running ? <Pause size={18} color={colors.text} /> : <Play size={18} color={colors.text} />}</Pressable>
+        <Pressable style={[styles.round, fill]} onPress={reset} accessibilityRole="button" accessibilityLabel="Reset"><RotateCcw size={18} color={colors.text} /></Pressable>
       </View>
     </View>
   </Shell>;
@@ -396,6 +401,7 @@ function Timer() {
 const tenths = (ms: number) => { const total = Math.floor(ms / 100); const m = Math.floor(total / 600), sec = Math.floor((total % 600) / 10); return `${m}:${String(sec).padStart(2, '0')}.${total % 10}`; };
 function Stopwatch() {
   const styles = useStyles(makeStyles);
+  const fill = useInnerFill();
   const scale = useScale();
   const { colors } = useTheme();
   const style = useContext(Options).style ?? 'classic';
@@ -415,8 +421,8 @@ function Stopwatch() {
   const lap = () => { haptic.select(); if (running) setLaps((current) => [elapsed, ...current].slice(0, 20)); };
   const digits = (size: number) => <Text style={[styles.huge, { fontSize: Math.round(size * scale) }]} numberOfLines={1} adjustsFontSizeToFit>{tenths(elapsed)}</Text>;
   const controls = <View style={styles.row}>
-    <Pressable style={styles.round} onPress={toggle} accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Start'}>{running ? <Pause size={18} color={colors.text} /> : <Play size={18} color={colors.text} />}</Pressable>
-    <Pressable style={styles.round} onPress={running ? lap : reset} accessibilityRole="button" accessibilityLabel={running ? 'Lap' : 'Reset'}>{running ? <Flag size={18} color={colors.text} /> : <RotateCcw size={18} color={colors.text} />}</Pressable>
+    <Pressable style={[styles.round, fill]} onPress={toggle} accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Start'}>{running ? <Pause size={18} color={colors.text} /> : <Play size={18} color={colors.text} />}</Pressable>
+    <Pressable style={[styles.round, fill]} onPress={running ? lap : reset} accessibilityRole="button" accessibilityLabel={running ? 'Lap' : 'Reset'}>{running ? <Flag size={18} color={colors.text} /> : <RotateCcw size={18} color={colors.text} />}</Pressable>
   </View>;
   if (style === 'minimal') return <Shell title="">
     <Pressable style={styles.pageArea} onPress={toggle} onLongPress={reset} accessibilityRole="button" accessibilityLabel={running ? 'Pause stopwatch' : 'Start stopwatch'} accessibilityHint="Hold to reset">
@@ -445,6 +451,7 @@ function Stopwatch() {
 type Reminder = { id: string; text: string; done: boolean };
 function Reminders() {
   const styles = useStyles(makeStyles);
+  const fill = useInnerFill();
   const { colors } = useTheme();
   const scale = useScale();
   const options = useContext(Options);
@@ -474,7 +481,7 @@ function Reminders() {
   return <Shell title="Reminders">
     <TextInput value={text} onChangeText={setText} onSubmitEditing={add} placeholder="Add a reminder" placeholderTextColor={colors.faint} style={styles.input} returnKeyType="done" accessibilityLabel="Add a reminder" />
     <ScrollView style={styles.fill} contentContainerStyle={style === 'cards' ? { gap: 6 } : undefined} showsVerticalScrollIndicator={false} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-      {shown.length === 0 ? <Text style={styles.muted}>Nothing to do</Text> : shown.map((item) => <View key={item.id} style={style === 'cards' ? styles.reminderCard : styles.quoteRow}>
+      {shown.length === 0 ? <Text style={styles.muted}>Nothing to do</Text> : shown.map((item) => <View key={item.id} style={style === 'cards' ? [styles.reminderCard, fill] : styles.quoteRow}>
         <Pressable style={[styles.grow, styles.row, { gap: 8 }]} onPress={() => toggle(item)} accessibilityRole="checkbox" accessibilityState={{ checked: item.done }}>
           {item.done ? <CheckCircle2 size={16} color={colors.accent} /> : <Unchecked size={16} color={colors.faint} />}
           <Text style={[styles.storyText, styles.grow, item.done && { textDecorationLine: 'line-through', color: colors.faint }]} numberOfLines={2}>{item.text}</Text>
@@ -531,6 +538,7 @@ const when = (event: Upcoming, now: number) => {
 
 function NextMeeting({ on }: { on: boolean }) {
   const styles = useStyles(makeStyles);
+  const fill = useInnerFill();
   const { colors } = useTheme();
   const scale = useScale();
   const style = useContext(Options).style ?? 'next';
@@ -563,7 +571,7 @@ function NextMeeting({ on }: { on: boolean }) {
     <Text style={styles.muted}>Shows the next event in this phone’s calendar.</Text>
     {permission && !permission.canAskAgain
       ? <Text style={styles.faint}>Calendar access is off in Android settings.</Text>
-      : <Pressable style={styles.chip} onPress={() => { haptic.select(); void ask(); }} accessibilityRole="button"><Text style={[styles.chipText, { color: colors.text }]}>Allow calendar</Text></Pressable>}
+      : <Pressable style={[styles.chip, fill]} onPress={() => { haptic.select(); void ask(); }} accessibilityRole="button"><Text style={[styles.chipText, { color: colors.text }]}>Allow calendar</Text></Pressable>}
   </View></Shell>;
   if (!events) return <Shell title="Next meeting"><View style={styles.center}><ActivityIndicator color={colors.muted} /></View></Shell>;
   if (!events.length) return <Shell title="Next meeting"><View style={styles.center}><Text style={styles.muted}>Nothing in the next 7 days</Text></View></Shell>;

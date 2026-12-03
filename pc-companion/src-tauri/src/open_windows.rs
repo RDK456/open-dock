@@ -63,6 +63,21 @@ mod imp {
         }
     }
 
+    /// A Store (packaged) app's id, like "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App". Its .exe has only a plain
+    /// icon; the shell finds the real one through this id.
+    fn package_id(pid: u32) -> Option<String> {
+        use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
+        // SAFETY: the handle is closed below; the buffer outlives the call and its length is passed with it.
+        unsafe {
+            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+            let mut buffer = [0u16; 512];
+            let mut len = buffer.len() as u32;
+            let ok = GetApplicationUserModelId(process, &mut len, Some(windows::core::PWSTR(buffer.as_mut_ptr()))).is_ok();
+            let _ = CloseHandle(process);
+            ok.then(|| String::from_utf16_lossy(&buffer[..len.saturating_sub(1) as usize]))
+        }
+    }
+
     unsafe extern "system" fn collect(window: HWND, found: LPARAM) -> BOOL {
         // SAFETY: `found` is the Vec that `list` passes in and keeps alive for the whole EnumWindows call.
         let found = unsafe { &mut *(found.0 as *mut Vec<HWND>) };
@@ -113,6 +128,8 @@ mod imp {
                 if app.is_empty() || (app == "explorer" && (title == "Program Manager" || title.is_empty())) {
                     continue;
                 }
+                // A Store app's icon comes from its Start entry, not its .exe.
+                let path = package_id(pid).filter(|id| !id.is_empty()).map(|id| format!("{}{id}", crate::win_apps::SHELL_PREFIX)).unwrap_or(path);
                 out.push(OpenWindow { id: window.0 as usize as u64, app, title, path });
             }
         }

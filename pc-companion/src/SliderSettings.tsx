@@ -14,7 +14,14 @@ export const SLIDER_LOOKS: [string, string, string][] = [
 /** Window switcher and Claude Code designs; the phone draws them and lib.rs WINDOWS_FACES / CLAUDE_FACES list the same ids. */
 export const WIDGET_DESIGNS: Record<'windows' | 'claude', [string, string, string][]> = {
   windows: [['grid', 'Grid', 'App icons in rows'], ['list', 'List', 'Icons with window titles'], ['dock', 'Dock', 'One row of icons that grow when pressed']],
-  claude: [['cards', 'Cards', 'A card for each session'], ['compact', 'Compact', 'One line per session; requests open up']],
+  claude: [
+    ['cards', 'Cards', 'A card per session with model, context left and tokens, under a strip of your plan usage'],
+    ['compact', 'Compact', 'One line per session with a glowing status dot; requests open up'],
+    ['grid', 'Grid', 'Sessions side by side as tiles, each with its context bar'],
+    ['overview', 'Overview', 'Plan usage bars over the session lines'],
+    ['usage', 'Usage', 'Your plan limits as rings, with reset time, what is left and pace'],
+    ['ring', 'Ring', 'One big ring for the 5-hour limit, weekly below'],
+  ],
 };
 
 /** The design picker for widgets whose only setting is their look. */
