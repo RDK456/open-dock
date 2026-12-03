@@ -31,7 +31,10 @@ use tokio::sync::broadcast;
 
 mod adb;
 mod app_volume;
+mod audio_deck;
+mod audio_win;
 mod camera;
+mod agents;
 mod claude;
 mod clipboard;
 mod delta;
@@ -40,6 +43,7 @@ mod island;
 mod mcp;
 mod open_windows;
 mod media_players;
+mod music;
 mod pc_stats;
 mod productivity;
 #[cfg(windows)]
@@ -450,7 +454,11 @@ const SLIDER_LOOKS: &[&str] = &["bar", "pill", "vertical", "ring", "notch"];
 /// Window switcher designs: icon grid, a list with titles, or a dock bar.
 const WINDOWS_FACES: &[&str] = &["grid", "list", "dock"];
 /// Claude Code widget designs: a card per session, or one line each.
-const CLAUDE_FACES: &[&str] = &["cards", "compact", "grid", "usage", "ring", "overview"];
+const CLAUDE_FACES: &[&str] = &["cards", "compact", "grid", "usage", "ring", "overview", "agents", "quotas", "quota-ring", "llama"];
+/// Audio widget designs, one per PhoneBox control.
+const AUDIO_FACES: &[&str] = &["mixer", "devices", "balance", "meters", "spectrum", "panic", "mics_off", "microphone", "outputs", "inputs", "profiles", "ducking", "routing", "listen"];
+/// Music widget designs.
+const MUSIC_FACES: &[&str] = &["modes", "sleep", "queue", "favorite", "playlists", "plex_queue", "plex_playlists", "radio", "soundboard", "pads"];
 const INFO_LEAGUES: &[&str] = &["nba", "nfl", "epl", "laliga", "ucl", "mlb", "nhl"];
 const INFO_DONE: &[&str] = &["show", "bottom", "hide"];
 /// Each info face's designs (pc-companion/src/DeckLibrary.tsx and phone-app/src/info-widgets.tsx list the same).
@@ -495,6 +503,10 @@ enum DeckWidgetType {
     Windows,
     /// Claude Code's sessions on this PC, with Allow and Deny for its permission prompts.
     Claude,
+    /// The PC's sound: mixer, devices, meters, spectrum, pickers, mutes, push to talk, profiles, ducking, listening.
+    Audio,
+    /// Music beyond Now Playing: shuffle and repeat, sleep timer, Spotify and Plex queues, radio, sounds, pads.
+    Music,
     Plugin,
 }
 
@@ -1003,6 +1015,8 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
         DeckWidgetType::Slider => SLIDER_FACES,
         DeckWidgetType::Windows => WINDOWS_FACES,
         DeckWidgetType::Claude => CLAUDE_FACES,
+        DeckWidgetType::Audio => AUDIO_FACES,
+        DeckWidgetType::Music => MUSIC_FACES,
         _ if widget.face.is_some() || widget.color.is_some() => {
             return Err("Only clock, PC stats, pet, clipboard and wallpaper widgets have a style or colour".into());
         }
@@ -1081,6 +1095,8 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
         | DeckWidgetType::Slider
         | DeckWidgetType::Windows
         | DeckWidgetType::Claude
+        | DeckWidgetType::Audio
+        | DeckWidgetType::Music
             if widget.plugin_id.is_none()
                 && widget.widget_id.is_none()
                 && widget.render_type.is_none()
@@ -1125,7 +1141,9 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
         | DeckWidgetType::Info
         | DeckWidgetType::Slider
         | DeckWidgetType::Windows
-        | DeckWidgetType::Claude => Err("Built-in widgets cannot contain plugin metadata".into()),
+        | DeckWidgetType::Claude
+        | DeckWidgetType::Audio
+        | DeckWidgetType::Music => Err("Built-in widgets cannot contain plugin metadata".into()),
     }
 }
 
@@ -2619,6 +2637,52 @@ enum ClientMessage {
         request_id: String,
         target: String,
     },
+    /// Audio and Music widgets: the devices, apps, pads and deck state; the reply is "audio_state".
+    AudioState {
+        #[serde(rename = "requestId")]
+        request_id: String,
+    },
+    /// An audio deck control (see audio_deck::act); the reply is "audio_result".
+    AudioAct {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        kind: String,
+        #[serde(default)]
+        id: String,
+        #[serde(default)]
+        op: String,
+        #[serde(default)]
+        value: Option<i64>,
+        #[serde(default)]
+        muted: Option<bool>,
+        #[serde(default)]
+        lease: Option<String>,
+    },
+    /// Spectrum bars; the reply is "spectrum".
+    Spectrum {
+        #[serde(rename = "requestId")]
+        request_id: String,
+    },
+    /// "spotify" or "plex": what plays and what comes next; the reply is "music_state".
+    MusicState {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        service: String,
+    },
+    /// "favorite" or "play-queued" on Spotify or Plex; the reply is "audio_result".
+    MusicAct {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        service: String,
+        action: String,
+        #[serde(default)]
+        id: String,
+    },
+    /// A one-use ticket for the /listen stream; the reply is "listen_ticket".
+    ListenTicket {
+        #[serde(rename = "requestId")]
+        request_id: String,
+    },
     SelectProfile {
         #[serde(rename = "requestId")]
         request_id: String,
@@ -3922,6 +3986,8 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
     claude_updates.mark_changed();
     let mut claude_usage = claude::subscribe_usage(&state);
     claude_usage.mark_changed();
+    let mut agent_updates = agents::subscribe(&state);
+    agent_updates.mark_changed();
     pet_updates.mark_changed();
     let mut navigation_updates = state.navigation_updates.subscribe();
     let mut auto_profile_updates = state.auto_profile_updates.subscribe();
@@ -4133,6 +4199,15 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 if changed.is_err() { break; }
                 let usage = claude_usage.borrow_and_update().clone();
                 let message = serde_json::json!({ "type": "claude_usage", "usage": usage });
+                if socket.send(Message::Text(message.to_string().into())).await.is_err() {
+                    break;
+                }
+                continue;
+            }
+            changed = agent_updates.changed(), if authenticated => {
+                if changed.is_err() { break; }
+                let view = agent_updates.borrow_and_update().clone();
+                let message = serde_json::json!({ "type": "ai_agents", "view": view });
                 if socket.send(Message::Text(message.to_string().into())).await.is_err() {
                     break;
                 }
@@ -4603,6 +4678,60 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                     .await
                     .is_ok_and(|result| result.is_ok());
                 let reply = serde_json::json!({ "type": "action_result", "requestId": request_id, "ok": ok, "reason": if ok { None } else { Some("control_failed") } });
+                if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
+            ClientMessage::AudioState { request_id } if authenticated && valid_id(&request_id) => {
+                let mut reply = tokio::task::spawn_blocking(audio_deck::snapshot).await.unwrap_or_default();
+                reply["type"] = "audio_state".into();
+                reply["requestId"] = request_id.into();
+                if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
+            ClientMessage::AudioAct { request_id, kind, id, op, value, muted, lease } if authenticated && valid_id(&request_id) => {
+                let result = tokio::task::spawn_blocking(move || audio_deck::act(&kind, &id, &op, value, muted, lease.as_deref())).await.unwrap_or_else(|_| Err("Control failed".into()));
+                let reply = audio_reply(&request_id, result);
+                if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
+            ClientMessage::Spectrum { request_id } if authenticated && valid_id(&request_id) => {
+                let bands = tokio::task::spawn_blocking(audio_deck::spectrum).await.unwrap_or_default();
+                let reply = serde_json::json!({ "type": "spectrum", "requestId": request_id, "bands": bands });
+                if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
+            ClientMessage::MusicState { request_id, service } if authenticated && valid_id(&request_id) => {
+                let mut reply = tokio::task::spawn_blocking(move || match service.as_str() {
+                    "spotify" => music::spotify_snapshot(),
+                    "plex" => music::plex_snapshot(),
+                    _ => serde_json::json!({ "connected": false, "error": "Unknown service" }),
+                }).await.unwrap_or_default();
+                reply["type"] = "music_state".into();
+                reply["requestId"] = request_id.into();
+                if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
+            ClientMessage::MusicAct { request_id, service, action, id } if authenticated && valid_id(&request_id) && id.len() <= 128 => {
+                let result = tokio::task::spawn_blocking(move || match service.as_str() {
+                    "spotify" => music::spotify_act(&action, &id),
+                    "plex" => music::plex_act(&action, &id),
+                    _ => Err("Unknown service".into()),
+                }).await.unwrap_or_else(|_| Err("Control failed".into()));
+                let reply = audio_reply(&request_id, result.map(|_| serde_json::json!({})));
+                if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
+            ClientMessage::ListenTicket { request_id } if authenticated && valid_id(&request_id) => {
+                let reply = match audio_deck::listen_ticket() {
+                    Ok(ticket) => serde_json::json!({ "type": "listen_ticket", "requestId": request_id, "ticket": ticket }),
+                    Err(error) => serde_json::json!({ "type": "listen_ticket", "requestId": request_id, "error": error }),
+                };
                 if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
                     break;
                 }
@@ -5264,6 +5393,63 @@ fn edit_button(
         *config = next;
         Ok(())
     })
+}
+
+/// An audio deck answer: { ok, error?, …extra fields }. Extra fields may say ok themselves (mics off without a camera).
+fn audio_reply(request_id: &str, result: Result<serde_json::Value, String>) -> serde_json::Value {
+    let mut reply = match result {
+        Ok(extra) => {
+            let mut reply = serde_json::json!({ "ok": true });
+            if let (Some(reply), Some(extra)) = (reply.as_object_mut(), extra.as_object()) {
+                reply.extend(extra.clone());
+            }
+            reply
+        }
+        Err(error) => serde_json::json!({ "ok": false, "error": error }),
+    };
+    reply["type"] = "audio_result".into();
+    reply["requestId"] = request_id.into();
+    reply
+}
+
+#[tauri::command]
+fn get_audio_deck() -> audio_deck::Settings {
+    audio_deck::settings()
+}
+
+#[tauri::command]
+fn save_audio_deck(settings: audio_deck::Settings) -> Result<(), String> {
+    audio_deck::save(settings)
+}
+
+#[tauri::command]
+async fn capture_audio_profile() -> Result<audio_deck::Profile, String> {
+    tokio::task::spawn_blocking(audio_deck::capture_profile).await.map_err(|e| e.to_string())?
+}
+
+/// The devices, apps and MIDI ports the PC app's pickers offer, and whether Spotify is signed in.
+#[tauri::command]
+async fn audio_deck_status() -> serde_json::Value {
+    tokio::task::spawn_blocking(|| {
+        let audio = audio_win::read();
+        serde_json::json!({ "devices": audio.devices, "apps": audio.apps, "midi": audio_deck::midi_ports(), "spotify": music::spotify_connected(), "redirect": music::SPOTIFY_REDIRECT })
+    }).await.unwrap_or_default()
+}
+
+/// Opens Spotify's sign-in in the browser; it comes back to /spotify/callback on this PC.
+#[tauri::command]
+fn spotify_connect() -> Result<(), String> {
+    open_url(&music::spotify_begin()?)
+}
+
+#[tauri::command]
+fn spotify_disconnect() {
+    music::spotify_disconnect();
+}
+
+#[tauri::command]
+async fn plex_playlists() -> Result<Vec<serde_json::Value>, String> {
+    music::plex_playlists().await
 }
 
 fn selection_reply(request_id: &str, result: Result<(), String>) -> serde_json::Value {
@@ -6140,6 +6326,11 @@ async fn serve(state: Arc<AppState>) {
         .route("/claude-hook", axum::routing::post(claude::handle))
         .route("/push", axum::routing::get(productivity::push_list))
         .route("/push/{key}", axum::routing::post(productivity::push_set).delete(productivity::push_delete))
+        .route("/codex-hook", axum::routing::post(agents::codex_hook))
+        .route("/cursor-hook", axum::routing::post(agents::cursor_hook))
+        .route("/pi-hook", axum::routing::post(agents::pi_hook))
+        .route("/listen", get(audio_deck::listen))
+        .route("/spotify/callback", get(music::spotify_callback))
         .with_state(state.clone());
     let listener = match TcpListener::bind(("0.0.0.0", PORT)).await {
         Ok(listener) => listener,
@@ -6448,12 +6639,23 @@ pub fn run() {
             island::island_state,
             mcp::mcp_command,
             claude::claude_hooks_enabled,
+            get_audio_deck,
+            save_audio_deck,
+            capture_audio_profile,
+            audio_deck_status,
+            spotify_connect,
+            spotify_disconnect,
+            plex_playlists,
             claude::set_claude_hooks,
             claude::get_claude_prefs,
             claude::set_claude_prefs,
             productivity::get_productivity_config,
             productivity::set_productivity_config,
             productivity::productivity_push_key,
+            agents::get_agent_prefs,
+            agents::set_agent_prefs,
+            agents::hooks::get_agent_hooks,
+            agents::hooks::set_agent_hook,
             audio_apps,
             report_bug
         ])
@@ -6462,6 +6664,8 @@ pub fn run() {
             let config_dir = app.path().app_config_dir()?;
             fs::create_dir_all(&config_dir)?;
             adb::init(&config_dir);
+            audio_deck::init(&config_dir);
+            music::init(&config_dir);
             let token = load_or_create_pairing_key(&config_dir.join("pairing-key"))
                 .map_err(std::io::Error::other)?;
             *state
@@ -6501,6 +6705,7 @@ pub fn run() {
 
             load_devices(&state, &config_dir);
             claude::refresh_hooks(&state);
+            agents::refresh_hooks(&state);
             #[cfg(target_os = "windows")]
             {
                 let icon_state = state.clone();

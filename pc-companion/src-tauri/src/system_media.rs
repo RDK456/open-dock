@@ -289,6 +289,76 @@ mod windows_players {
         };
         accepted.then_some(Ok(()))
     }
+
+    /// The player the controls follow: its id and session.
+    pub(crate) fn chosen() -> Option<(String, Session)> {
+        let manager = Manager::RequestAsync().ok()?.join().ok()?;
+        let session = select(&manager, false).session?;
+        Some((session.SourceAppUserModelId().ok()?.to_string(), session))
+    }
+
+    /// Shuffle on or off and repeat ("none", "track" or "list") of the followed player; None where it has no such control.
+    pub(crate) fn modes() -> (Option<String>, Option<bool>, Option<&'static str>) {
+        use windows::Media::MediaPlaybackAutoRepeatMode as Repeat;
+        let Some((id, session)) = chosen() else { return (None, None, None) };
+        let Ok(info) = session.GetPlaybackInfo() else { return (Some(id), None, None) };
+        let controls = info.Controls().ok();
+        let shuffle = controls.as_ref().is_some_and(|c| c.IsShuffleEnabled().unwrap_or(false))
+            .then(|| info.IsShuffleActive().ok().and_then(|value| value.Value().ok()))
+            .flatten();
+        let repeat = controls.as_ref().is_some_and(|c| c.IsRepeatEnabled().unwrap_or(false))
+            .then(|| info.AutoRepeatMode().ok().and_then(|value| value.Value().ok()))
+            .flatten()
+            .map(|mode| match mode {
+                Repeat::Track => "track",
+                Repeat::List => "list",
+                _ => "none",
+            });
+        (Some(id), shuffle, repeat)
+    }
+
+    pub(crate) fn set_shuffle(on: bool) -> bool {
+        chosen().and_then(|(_, session)| session.TryChangeShuffleActiveAsync(on).ok()?.join().ok()).unwrap_or(false)
+    }
+
+    pub(crate) fn set_repeat(mode: &str) -> bool {
+        use windows::Media::MediaPlaybackAutoRepeatMode as Repeat;
+        let mode = match mode {
+            "track" => Repeat::Track,
+            "list" => Repeat::List,
+            _ => Repeat::None,
+        };
+        chosen().and_then(|(_, session)| session.TryChangeAutoRepeatModeAsync(mode).ok()?.join().ok()).unwrap_or(false)
+    }
+
+    /// Pauses one player by id (the sleep timer's end).
+    pub(crate) fn pause(player: &str) -> bool {
+        let Some(manager) = Manager::RequestAsync().ok().and_then(|op| op.join().ok()) else { return false };
+        let Ok(list) = manager.GetSessions() else { return false };
+        (0..list.Size().unwrap_or(0)).filter_map(|index| list.GetAt(index).ok())
+            .find(|session| session.SourceAppUserModelId().is_ok_and(|id| id.to_string() == player))
+            .and_then(|session| session.TryPauseAsync().ok()?.join().ok())
+            .unwrap_or(false)
+    }
+}
+
+#[cfg(windows)]
+pub(crate) use windows_players::{modes as player_modes, pause as pause_player, set_repeat, set_shuffle};
+#[cfg(not(windows))]
+pub(crate) fn player_modes() -> (Option<String>, Option<bool>, Option<&'static str>) {
+    (None, None, None)
+}
+#[cfg(not(windows))]
+pub(crate) fn set_shuffle(_on: bool) -> bool {
+    false
+}
+#[cfg(not(windows))]
+pub(crate) fn set_repeat(_mode: &str) -> bool {
+    false
+}
+#[cfg(not(windows))]
+pub(crate) fn pause_player(_player: &str) -> bool {
+    false
 }
 
 #[cfg(windows)]

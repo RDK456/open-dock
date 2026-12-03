@@ -407,8 +407,9 @@ function Stopwatch() {
   const { colors } = useTheme();
   const style = useContext(Options).style ?? 'classic';
   // Time banked from earlier runs, plus the start of the current run.
-  const [run, setRun] = useState<{ since: number | null; banked: number }>({ since: null, banked: 0 });
-  const [laps, setLaps] = useState<number[]>([]);
+  // Kept on the phone, so a run goes on across restarts.
+  const [run, setRun] = useSaved<{ since: number | null; banked: number; laps: number[] }>('stopwatch', { since: null, banked: 0, laps: [] });
+  const laps = run.laps;
   const [now, setNow] = useState(() => Date.now());
   const running = run.since !== null;
   useEffect(() => {
@@ -418,8 +419,8 @@ function Stopwatch() {
   }, [running]);
   const elapsed = run.banked + (run.since === null ? 0 : Math.max(0, now - run.since));
   const toggle = () => { haptic.select(); const t = Date.now(); setNow(t); setRun(running ? { since: null, banked: elapsed } : { since: t, banked: run.banked }); };
-  const reset = () => { haptic.impact(); setRun({ since: null, banked: 0 }); setLaps([]); };
-  const lap = () => { haptic.select(); if (running) setLaps((current) => [elapsed, ...current].slice(0, 20)); };
+  const reset = () => { haptic.impact(); setRun({ since: null, banked: 0, laps: [] }); };
+  const lap = () => { haptic.select(); if (running) setRun({ laps: [elapsed, ...laps].slice(0, 20) }); };
   const digits = (size: number) => <Text style={[styles.huge, { fontSize: Math.round(size * scale) }]} numberOfLines={1} adjustsFontSizeToFit>{tenths(elapsed)}</Text>;
   const controls = <View style={styles.row}>
     <Pressable style={[styles.round, fill]} onPress={toggle} accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Start'}>{running ? <Pause size={18} color={colors.text} /> : <Play size={18} color={colors.text} />}</Pressable>

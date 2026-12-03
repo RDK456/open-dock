@@ -6,6 +6,7 @@ What PhoneBox (148 widgets, ~60 agent services) has, against Open Dock. Ideas an
 
 - **Claude Code** — sessions, permissions (full detail, hold for risky tools), questions with choices and typed answers, reply when a turn ends, conversation and steps, chat titles, only-when-away, time to answer, auto-withdraw when answered at the PC, model/tokens/context, plan usage rings with pace.
 - **Productivity and system (group D)** — agenda (ICS with recurrences), world, analog and word clocks, month, time progress, pomodoro and focus history, stopwatch, meeting timer, water intake, forecast, sun and moon, air quality, metric tile / gauge / chart / GPU details (PC stats designs), memory and disks, top processes, note, checklist, counter, breathe, label, phone and device batteries, computers switcher with Wake-on-LAN, rules engine, smart stack, power plans, virtual desktops, lock and screens off, power controls, window layouts, projects, snippets, presentation remote, display / focus / meeting profiles, build and test tasks, dev servers, Windows services, script pad, custom HTML, pushed values and the webhook API.
+- **Audio and media** — application mixer, device volume, channel balance, level meters, spectrum bars, emergency mute, mics off (camera step waits for OBS, group C), microphone with push to talk, input/output pickers, audio profiles, ducking, app routing (SoundVolumeView), listen to PC audio, shuffle/repeat, music sleep timer, Spotify queue/favourites/playlists, Plex queue/playlists, internet radio, soundboard, MIDI and OSC pads. Media sources, remote and seek were already in Now Playing. Not ported: external mixer (Voicemeeter), radio directory search, radio logos.
 - Clock faces, now playing, synced lyrics, volume/brightness/app-volume dials, window switcher (app dock), clipboard, PC stats, weather, news, stocks, countdowns, timers, reminders, next meeting, quote, wallpaper, touchpad, dictation/voice, camera, OBS keys, pinch page overview.
 
 ## Missing, by group
@@ -14,12 +15,12 @@ What PhoneBox (148 widgets, ~60 agent services) has, against Open Dock. Ideas an
 Codex (hook, quota, CodexBar), Cursor hook, OpenCode (sessions, approvals), Pi hook, Antigravity / Grok quotas and sessions, WorkBuddy, llama-swap, one **AI sessions** widget across agents, **AI quotas** and **Quota ring** for every provider, Claude for WSL and extra CLAUDE_CONFIG_DIR sign-ins.
 
 ### B. Audio and media
-Application mixer, device volume, channel balance, audio level meters, spectrum bars, emergency mute, mics-off/camera-off, microphone and input/output pickers, push to talk, audio profiles, ducking, application routing, external mixer, listen to PC audio, media sources, media remote, seek, shuffle/repeat, music sleep timer, Spotify queue and favorites, Plex queue and playlists, internet radio, playlists, soundboard, MIDI and OSC pads.
+External mixer (Voicemeeter), radio station directory and logos. The rest is done (above).
 
 ### C. Services and integrations
 Discord (status, current channel, quick chat, pings, controls, favourites), Steam (friends, activity, library, game covers), Slack, GitHub (activity, stars, workflow runner), Docker, Home Assistant (entities, dashboard), MQTT, Klipper and Bambu printers, OBS (mixer, scenes, sources, record/stream, replay, transition, virtual camera), phone notifications inbox, RSS feeds, Hacker News, exchange rates, crypto, Immich photo frame, camera feeds, Stock forum.
 
 ### D. Productivity and system
-Still open: next phone alarm (needs a native module), water reminders (needs notifications), Corsair and Razer battery SDKs, battery care / charge guard, page buttons, meeting status (mic/camera in use), prayer times, stopwatch kept across restarts, a rule's page switch going back when it ends, calendar time zones other than the PC's.
+Still open: next phone alarm (needs a native module), water reminders (needs notifications), Corsair and Razer battery SDKs, battery care / charge guard, meeting status (mic/camera in use), a rule's page switch going back when it ends, calendar time zones other than the PC's.
 
 Each group is its own piece of work: port the agent service and the widget, keep our theme tokens, faces and see-through backgrounds, and add a check or test per parser.

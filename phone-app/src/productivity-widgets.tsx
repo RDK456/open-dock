@@ -8,6 +8,7 @@ import { usePcConnection } from './connection';
 import { Field, getJson, InfoFace, makeStyles, Options, Shell, Size, Status, useRemote, useSaved, useScale, weatherOf } from './info-widgets';
 import { Pressable } from './motion';
 import { haptic } from './prefs';
+import { PRAYERS, prayerTimes } from './prayer-times';
 import { useStyles, useTheme } from './theme';
 import { fade } from './wallpaper';
 import { useInnerFill } from './widget-fill';
@@ -15,7 +16,7 @@ import { useInnerFill } from './widget-fill';
 // Productivity and system tiles (PhoneBox parity, group D). The first half lives on the phone alone; the second asks
 // the PC (pc-companion/src-tauri/src/productivity) and runs only what was set up there, by id.
 
-const FACES = ['worldclock', 'progress', 'pomodoro', 'focuslog', 'water', 'forecast', 'sunmoon', 'air', 'note', 'checklist', 'counter', 'breathe', 'label', 'battery', 'month', 'stack', 'meetingtimer',
+const FACES = ['worldclock', 'progress', 'pomodoro', 'focuslog', 'water', 'forecast', 'sunmoon', 'air', 'note', 'checklist', 'counter', 'breathe', 'label', 'battery', 'month', 'stack', 'meetingtimer', 'prayer', 'pages',
   'agenda', 'processes', 'meters', 'batteries', 'computers', 'rules', 'powerplans', 'desktops', 'systemkeys', 'power', 'presentation', 'html', 'push',
   'tasks', 'devservers', 'scripts', 'services', 'snippets', 'projects', 'layouts', 'displays', 'focusmodes', 'meetings'] as const;
 export const isProductivityFace = (face?: string) => !!face && (FACES as readonly string[]).includes(face);
@@ -780,6 +781,43 @@ function Pushed({ on }: { on: boolean }) {
   </View></Shell>;
 }
 
+/** Prayer times worked out on the phone; only the city is looked up. Lines: city, method (mwl, isna, egypt, makkah, karachi), hanafi. */
+function Prayer({ on }: { on: boolean }) {
+  const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
+  const lines = items(useOptions());
+  const city = useCity();
+  const now = useNow(60_000);
+  const { data, error, retry } = useRemote(() => place(city), city, 24 * 60 * 60_000, on && !!city);
+  if (!city) return <NeedCity name="Prayer times" />;
+  if (!data) return <Shell title="Prayer times"><Status error={error} retry={retry} /></Shell>;
+  const times = prayerTimes(new Date(now), data.latitude, data.longitude, lines[1], lines[2] === 'hanafi');
+  const next = times.findIndex((at, index) => index !== 1 && at.getTime() > now);
+  const time = (at: Date) => Number.isNaN(at.getTime()) ? '—' : at.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return <Shell title={data.name}><View style={[styles.fill, { justifyContent: 'space-around' }]}>
+    {PRAYERS.map((name, index) => <View key={name} style={[styles.row, { justifyContent: 'space-between' }]}>
+      <Text style={[index === next ? styles.small : styles.muted, index === next && { color: colors.accent }]}>{name}</Text>
+      <Text style={[index === next ? styles.small : styles.muted, index === next && { color: colors.accent }]}>{time(times[index])}</Text>
+    </View>)}
+  </View></Shell>;
+}
+
+/** The current profile's pages as buttons, the open one marked. */
+function PageButtons() {
+  const styles = useStyles(makeStyles);
+  const fill = useInnerFill();
+  const { colors } = useTheme();
+  const { deckConfig, selectedProfileId, selectedPageId, selectPage } = usePcConnection();
+  const profile = deckConfig?.profiles.find((item) => item.id === selectedProfileId) ?? deckConfig?.profiles.find((item) => item.id === deckConfig.activeProfileId);
+  if (!profile) return <Shell title="Pages"><View style={styles.center}><Text style={styles.muted}>Not connected</Text></View></Shell>;
+  const open = selectedPageId ?? profile.activePageId;
+  return <Shell title={profile.name}><ScrollView contentContainerStyle={[styles.chips, { flexWrap: 'wrap' }]} nestedScrollEnabled>
+    {profile.pages.map((page) => <Pressable key={page.id} style={[styles.chip, fill, page.id === open && { backgroundColor: colors.pressed }]} onPress={() => { haptic.select(); selectPage(page.id); }} accessibilityRole="button" accessibilityState={{ selected: page.id === open }}>
+      <Text style={[styles.chipText, page.id === open && { color: colors.text }]}>{page.name}</Text>
+    </Pressable>)}
+  </ScrollView></Shell>;
+}
+
 // --- The face -----------------------------------------------------------------------------------------------------
 
 export function ProductivityFace({ face, focused }: { face: string; focused: boolean }) {
@@ -801,6 +839,8 @@ export function ProductivityFace({ face, focused }: { face: string; focused: boo
     case 'month': return <Month />;
     case 'stack': return <Stack focused={focused} />;
     case 'meetingtimer': return <MeetingTimer />;
+    case 'prayer': return <Prayer on={focused} />;
+    case 'pages': return <PageButtons />;
     case 'agenda': return <Agenda on={focused} />;
     case 'processes': return <Processes on={focused} />;
     case 'meters': return <Meters on={focused} />;

@@ -49,6 +49,8 @@ pub const FACES: &[(&str, &[&str])] = &[
     ("month", &["grid"]),
     ("stack", &["dots", "plain"]),
     ("meetingtimer", &["classic"]),
+    ("prayer", &["list"]),
+    ("pages", &["chips"]),
     // Answered by this PC.
     ("agenda", &["list", "next"]),
     ("processes", &["cpu", "memory"]),

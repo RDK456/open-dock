@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, BackHandler, PanResponder, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppWindow, Bot, Clipboard, Clock, Cpu, Image as ImageIcon, Info, Music, PawPrint, Puzzle, Quote, SlidersHorizontal, X, type LucideIcon } from 'lucide-react-native';
+import { AppWindow, Bot, Clipboard, Clock, Disc3, Cpu, Image as ImageIcon, Info, Music, PawPrint, Puzzle, Quote, SlidersHorizontal, Volume2, X, type LucideIcon } from 'lucide-react-native';
 import type { DeckButton, DeckPage, DeckWidget } from './connection';
 import { buttonPlacement } from './deck-layout';
 import { Pressable } from './motion';
@@ -98,7 +98,7 @@ type Props = {
 
 const WIDGET_ICONS: Record<DeckWidget['type'], LucideIcon> = {
   clock: Clock, now_playing: Music, windows: AppWindow, claude: Bot, lyrics: Quote, wallpaper: ImageIcon, info: Info,
-  clipboard: Clipboard, pet: PawPrint, pc_stats: Cpu, slider: SlidersHorizontal, plugin: Puzzle,
+  clipboard: Clipboard, pet: PawPrint, pc_stats: Cpu, slider: SlidersHorizontal, audio: Volume2, music: Disc3, plugin: Puzzle,
 };
 
 /** Every page of the profile at once, each drawn small but laid out like the real page; tap one to go there. */
