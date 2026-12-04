@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, LayoutGrid, Search, X } from 'lucide-react';
-import { darkColors, finishColors, finishTile, lightColors, WIDGET_FINISHES } from '../../phone-app/src/theme-colors';
+import { darkColors, finishColors, finishTile, lightColors, WIDGET_FINISHES } from './phone-colors';
 import { PanelSection } from './SettingsPanel';
 import { useTheme } from './theme';
 

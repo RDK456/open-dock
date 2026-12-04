@@ -18,6 +18,11 @@ for (const [name, base] of [['dark', darkColors], ['light', lightColors]] as con
   }
 }
 
+// The PC build can't read phone-app (its tsconfig needs the phone's packages), so it keeps a copy.
+// Refresh it with: cp phone-app/src/theme-colors.ts pc-companion/src/phone-colors.ts
+const text = (path: string) => readFileSync(join(import.meta.dirname, '..', path), 'utf8').split(String.fromCharCode(13)).join('');
+assert.equal(text('pc-companion/src/phone-colors.ts'), text('phone-app/src/theme-colors.ts'), 'pc-companion/src/phone-colors.ts is out of date');
+
 const rust = readFileSync(join(import.meta.dirname, '..', 'pc-companion/src-tauri/src/lib.rs'), 'utf8');
 const listed = rust.match(/const WIDGET_FINISHES: &\[&str\] = &\[([^\]]*)\]/)?.[1].match(/"[a-z]+"/g)?.map((id) => id.slice(1, -1));
 assert.deepEqual(listed, WIDGET_FINISHES.map(([id]) => id).filter((id) => id !== 'default'), 'lib.rs WIDGET_FINISHES differs');
