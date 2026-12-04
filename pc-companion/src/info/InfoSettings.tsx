@@ -108,7 +108,7 @@ const TARGETS: Record<string, [string, string, string, boolean]> = {
   github: ['Repositories', 'owner/name', 'For the Workflows design, one per line, up to 4.', true],
   github_stars: ['Repositories', 'owner/name', 'Public repositories, one per line, up to 8.', true],
   home_assistant: ['Entities', 'light.desk', 'Entity ids, one per line.', true],
-  mqtt: ['Values and buttons', 'temperature', 'Keys of subscriptions and ids of buttons from Settings › Services › MQTT, one per line; empty shows all.', true],
+  mqtt: ['Values and buttons', 'temperature', 'Keys of subscriptions and ids of buttons from Connections › MQTT, one per line; empty shows all.', true],
   klipper: ['Printers', 'Voron', 'Printer names, one per line; empty shows all.', true],
   bambu: ['Printers', 'X1C', 'Printer names, one per line; empty shows all.', true],
   feeds: ['Feeds or categories', 'Tech', 'Feed names or categories, one per line; empty shows all.', true],

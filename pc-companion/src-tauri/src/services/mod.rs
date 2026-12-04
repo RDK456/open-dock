@@ -1,7 +1,7 @@
 //! Services and integrations for the phone's info tiles: GitHub, Docker, Home Assistant, MQTT, Klipper and Bambu
 //! printers, OBS, Steam, Discord, Slack, feeds, Immich photos, IP cameras and pushed notifications.
 //!
-//! Each one is off until it is set up in Settings › Services (services.json, next to the deck). Addresses, tokens,
+//! Each one is off until it is set up in Connections (services.json, next to the deck). Addresses, tokens,
 //! passwords and keys stay on this PC: the phone only gets what a tile shows. A service runs only while a phone is
 //! connected and a tile of its face is on a deck, and a tile's buttons only work when that tile's "Allow control" is on.
 use std::collections::{BTreeMap, HashMap};
@@ -20,6 +20,7 @@ use super::AppState;
 
 mod bambu;
 mod cameras;
+pub mod detect;
 mod discord;
 mod docker;
 mod feeds;
@@ -89,7 +90,7 @@ pub fn set_services_config(state: tauri::State<'_, Arc<AppState>>, config: Confi
     Ok(())
 }
 
-/// Settings › Services › Notifications: the key scripts send to POST /notify.
+/// Connections › Notifications: the key scripts send to POST /notify.
 #[tauri::command]
 pub fn notify_key(state: tauri::State<'_, Arc<AppState>>) -> Option<String> {
     secret(&state, "notify-key")
@@ -388,7 +389,7 @@ fn note(body: &str) -> Option<Value> {
     Some(json!({ "title": title, "text": text, "level": level, "at": now_ms() }))
 }
 
-/// POST /notify from this PC, with `Authorization: Bearer <key>` (Settings › Services › Notifications).
+/// POST /notify from this PC, with `Authorization: Bearer <key>` (Connections › Notifications).
 pub async fn handle_notify(State(state): State<Arc<AppState>>, ConnectInfo(peer): ConnectInfo<std::net::SocketAddr>, headers: HeaderMap, body: String) -> Response {
     let bearer = headers.get("authorization").and_then(|value| value.to_str().ok()).and_then(|value| value.strip_prefix("Bearer "));
     if !peer.ip().is_loopback() || !config(&state).notify.enabled || secret(&state, "notify-key").as_deref() != bearer || bearer.is_none() {

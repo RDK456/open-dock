@@ -57,6 +57,7 @@ import {
   Globe,
   TextCursorInput,
   Image as ImageIcon,
+  Plug,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { open as openFileDialog, save as saveFileDialog } from "@tauri-apps/plugin-dialog";
@@ -217,7 +218,7 @@ function App() {
   const [adbDownloadMb, setAdbDownloadMb] = useState<number | null>(null);
   const [adbProgress, setAdbProgress] = useState('');
   const [pairingError, setPairingError] = useState('');
-  const [screen, setScreen] = useState<'overview' | 'deck' | 'camera' | 'settings'>('overview');
+  const [screen, setScreen] = useState<'overview' | 'deck' | 'camera' | 'settings' | 'connections'>('overview');
   const voice = usePcVoice();
   // Switching pages glides the sidebar's selected pill to its new item (a view transition), where the browser can.
   const go = (next: typeof screen) => {
@@ -520,6 +521,9 @@ function App() {
           <button className={`nav-item ${screen === 'settings' ? 'selected' : ''}`} title="Settings" aria-label="Settings" aria-current={screen === 'settings' ? 'page' : undefined} onClick={() => go('settings')}>
             <Settings size={16} strokeWidth={1.8} /><span>Settings</span>
           </button>
+          <button className={`nav-item ${screen === 'connections' ? 'selected' : ''}`} title="Connections" aria-label="Connections" aria-current={screen === 'connections' ? 'page' : undefined} onClick={() => go('connections')}>
+            <Plug size={16} strokeWidth={1.8} /><span>Connections</span>
+          </button>
           {voice.button ? <button className={`nav-item ${voice.listening ? 'selected' : ''}`} title="Say a command" aria-label={voice.listening ? 'Listening' : 'Say a command'} aria-pressed={voice.listening} onClick={voice.tap}>
             <Mic size={16} strokeWidth={1.8} /><span>{voice.listening ? 'Listening…' : 'Voice'}</span>
           </button> : null}
@@ -558,8 +562,17 @@ function App() {
             <div className="legacy-import-actions">{legacyImports.map((item) => <button key={item.sourceId} className="secondary-button" onClick={() => void (item.ready ? importPhoneDeck(item.sourceId) : requestPhoneDeck(item.sourceId))}>{item.ready ? 'Import phone deck' : item.requested ? 'Request again' : 'Transfer phone deck'}</button>)}</div>
             {importError ? <p className="usb-error" role="alert">{importError}</p> : null}
           </section> : null}
-          {screen === 'deck' ? <DesktopDeckEditor config={deckConfig} deviceId={deviceId} onSaved={(config) => { setDeckConfig(config); void invoke<DeviceInfo[]>('list_devices').then(setDevices).catch(() => {}); }} playbackState={playbackState} mediaState={mediaState} isMacos={connection?.isMacos ?? false} plugins={openDockPlugins} widgetSurface={connection?.widgetSurface ?? null} /> : screen === 'camera' ? <CameraPanel /> : screen === 'settings' ? <>
-          <div className="page-heading"><div><h1>Settings</h1><p>Appearance, this PC, connected phones, voice, services and plugins.</p></div></div>
+          {screen === 'deck' ? <DesktopDeckEditor config={deckConfig} deviceId={deviceId} onSaved={(config) => { setDeckConfig(config); void invoke<DeviceInfo[]>('list_devices').then(setDevices).catch(() => {}); }} playbackState={playbackState} mediaState={mediaState} isMacos={connection?.isMacos ?? false} plugins={openDockPlugins} widgetSurface={connection?.widgetSurface ?? null} /> : screen === 'camera' ? <CameraPanel /> : screen === 'connections' ? <>
+          <div className="page-heading"><div><h1>Connections</h1><p>Sign-ins and services behind your tiles. Keys stay on this PC.</p></div></div>
+          <h2 className="settings-group">Services</h2>
+          <ServicesSettings />
+          <h2 className="settings-group">AI</h2>
+          <ClaudePhoneSetting />
+          <AgentsPhoneSetting />
+          <h2 className="settings-group">Music</h2>
+          <div className="connection-music"><AudioDeckSettings face="queue" /><AudioDeckSettings face="plex_queue" /></div>
+          </> : screen === 'settings' ? <>
+          <div className="page-heading"><div><h1>Settings</h1><p>Appearance, this PC, connected phones, voice and plugins.</p></div></div>
           <h2 className="settings-group">Appearance</h2>
           <AppearanceSetting />
           <WallpaperMatchSetting {...wallpaperMatch} />
@@ -576,9 +589,7 @@ function App() {
           </section>
           <StartWithWindowsSetting />
           <AiControlSetting />
-          <ClaudePhoneSetting />
           <ProductivitySetting />
-          <AgentsPhoneSetting />
                 <ReportBugSetting />
           <UpdatesSetting updater={updater} />
           <h2 className="settings-group">Phones</h2>
@@ -589,8 +600,6 @@ function App() {
           </section>
           <h2 className="settings-group">Voice</h2>
           <VoiceSettings voice={voice} />
-          <h2 className="settings-group">Services</h2>
-          <ServicesSettings />
           <h2 className="settings-group">Plugins</h2>
           <OpenDockPluginSettings plugins={openDockPlugins} warnings={openDockPluginWarnings} onChange={(plugins, warnings) => { setOpenDockPlugins(plugins); setOpenDockPluginWarnings(warnings); }} />
           </> : <>

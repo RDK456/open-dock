@@ -276,7 +276,7 @@ async fn session(ctx: &mut Ctx, settings: &Settings) -> Result<(), String> {
 pub async fn run(mut ctx: Ctx) {
     let settings = ctx.config.discord.clone();
     if settings.client_id.trim().is_empty() || settings.client_secret.trim().is_empty() {
-        publish("discord", json!({ "connected": false, "error": "Add your Discord application in Settings › Services" }));
+        publish("discord", json!({ "connected": false, "error": "Add your Discord application in Connections" }));
         return std::future::pending().await;
     }
     let mut wait = 5;

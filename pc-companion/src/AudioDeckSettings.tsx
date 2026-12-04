@@ -28,6 +28,7 @@ export function AudioDeckSettings({ face }: { face: string }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
   const [plexLists, setPlexLists] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => {
     invoke<Settings>('get_audio_deck').then(setSettings).catch((cause) => setError(String(cause)));
@@ -36,6 +37,11 @@ export function AudioDeckSettings({ face }: { face: string }) {
   useEffect(() => {
     if (face === 'plex_playlists' && settings?.plexToken) invoke<{ id: string; name: string }[]>('plex_playlists').then(setPlexLists).catch((cause) => setError(String(cause)));
   }, [face, settings?.plexToken]);
+  const signInPlex = () => {
+    setSigningIn(true);
+    setError(null);
+    invoke('plex_sign_in').then(() => invoke<Settings>('get_audio_deck')).then(setSettings).catch((cause) => setError(String(cause))).finally(() => setSigningIn(false));
+  };
   if (!settings) return error ? <PanelSection title="Setup"><p className="panel-note">{error}</p></PanelSection> : null;
   const save = (next: Settings) => invoke('save_audio_deck', { settings: next }).then(() => { setSettings(next); setError(null); return true; }).catch((cause) => { setError(String(cause)); return false; });
   const outputs = status?.devices.filter((device) => device.direction === 'output') ?? [];
@@ -70,6 +76,7 @@ export function AudioDeckSettings({ face }: { face: string }) {
     return <>
       <PanelSection title="Spotify">
         {text('Client ID', settings.spotifyClientId, (value) => save({ ...settings, spotifyClientId: value }), 'From developer.spotify.com')}
+        <button type="button" className="secondary-button" onClick={() => invoke('open_setup_page', { service: 'spotify' }).catch((cause) => setError(String(cause)))}>Open Spotify dashboard</button>
         <p className="panel-note">Make an app at developer.spotify.com with the redirect URI {status?.redirect ?? 'http://127.0.0.1:39421/spotify/callback'}, then paste its Client ID here.</p>
         {status?.spotify
           ? <button type="button" className="secondary-button" onClick={() => invoke('spotify_disconnect').then(() => setStatus({ ...status, spotify: false }))}>Disconnect Spotify</button>
@@ -83,6 +90,7 @@ export function AudioDeckSettings({ face }: { face: string }) {
   if (face === 'plex_queue' || face === 'plex_playlists') {
     return <>
       <PanelSection title="Plex">
+        <button type="button" className="primary-button" disabled={signingIn} onClick={signInPlex}>{signingIn ? 'Waiting for your browser…' : settings.plexToken ? 'Sign in to Plex again' : 'Sign in with Plex'}</button>
         {text('Server', settings.plexUrl, (value) => save({ ...settings, plexUrl: value }), 'http://192.168.1.10:32400')}
         {text('Token', settings.plexToken, (value) => save({ ...settings, plexToken: value }), 'X-Plex-Token', true)}
         {text('Player', settings.plexPlayer, (value) => save({ ...settings, plexPlayer: value }), 'http://127.0.0.1:32500')}

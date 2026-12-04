@@ -615,6 +615,10 @@ button:focus-visible { outline: 2px solid var(--z300); outline-offset: 2px; }
 .setting-inline select { min-width: 110px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: inherit; font: inherit; }
 .device-navigation-copy { min-width: 0; }
 .service-fields { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.service-row > .device-navigation-copy { flex: 1 1 280px; }
+.service-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.connection-music { max-width: 760px; display: grid; gap: 12px; }
+.connection-music > * { padding: 14px 18px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
 .service-list { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
 .service-item { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); align-items: end; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; }
 .service-check { flex-direction: row; align-items: center; gap: 6px; }

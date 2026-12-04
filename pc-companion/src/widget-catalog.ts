@@ -23,7 +23,7 @@ export type WidgetCategory = typeof WIDGET_CATEGORIES[number]['id'];
 
 type Meta = { icon: LucideIcon; category: WidgetCategory; setup?: string };
 const PRODUCTIVITY = 'Set up in Settings › Productivity';
-const SERVICES = 'Turn on in Settings › Services';
+const SERVICES = 'Turn on in Connections';
 
 /** Icon, group and any setup a widget needs, by its shelf key. */
 const META: Record<string, Meta> = {
@@ -89,7 +89,7 @@ const META: Record<string, Meta> = {
   'info-layouts': { icon: LayoutGrid, category: 'system', setup: PRODUCTIVITY },
   'info-displays': { icon: Projector, category: 'system', setup: PRODUCTIVITY },
 
-  claude: { icon: Bot, category: 'ai', setup: 'Turn on in Settings › Claude Code on your phone' },
+  claude: { icon: Bot, category: 'ai', setup: 'Turn on in Connections › Claude Code on your phone' },
 
   'info-tasks': { icon: Hammer, category: 'dev', setup: PRODUCTIVITY },
   'info-devservers': { icon: Server, category: 'dev', setup: PRODUCTIVITY },

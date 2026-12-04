@@ -70,7 +70,7 @@ fn base(settings: &Settings) -> Option<String> {
 pub async fn run(mut ctx: Ctx) {
     let settings = ctx.config.home_assistant.clone();
     let Some(base) = base(&settings).filter(|_| !settings.token.trim().is_empty()) else {
-        publish("home_assistant", json!({ "error": "Set up Home Assistant in Settings › Services" }));
+        publish("home_assistant", json!({ "error": "Set up Home Assistant in Connections" }));
         return std::future::pending().await;
     };
     let auth = format!("Bearer {}", settings.token.trim());

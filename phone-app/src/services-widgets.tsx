@@ -75,7 +75,7 @@ const percent = (value?: number) => (value === undefined ? '—' : `${value >= 0
 /** When the PC hasn't sent anything for this face yet, or reported an error. */
 function useServiceOr(face: string, title: string, setUp: string): [ServiceData | undefined, React.ReactNode] {
   const data = useService(face);
-  if (!data) return [undefined, <Shell key="x" title={title}><Message text={`Turn on ${setUp} in Settings › Services on the PC`} /></Shell>];
+  if (!data) return [undefined, <Shell key="x" title={title}><Message text={`Turn on ${setUp} in Connections on the PC`} /></Shell>];
   if (typeof data.error === 'string' && data.connected !== true && !data.items && !data.entities?.length && !data.printers && !data.containers?.length) return [undefined, <Shell key="x" title={title}><Message text={data.error} /></Shell>];
   return [data, null];
 }
@@ -295,7 +295,7 @@ function Printers({ face }: { face: 'klipper' | 'bambu' }) {
   const [data, fallback] = useServiceOr(face, title, face === 'klipper' ? 'Klipper printers' : 'Bambu Lab printers');
   if (!data) return fallback;
   const printers: ServiceData[] = data.printers ?? [];
-  if (!printers.length) return <Shell title={title}><Message text="Add a printer in Settings › Services on the PC" /></Shell>;
+  if (!printers.length) return <Shell title={title}><Message text="Add a printer in Connections on the PC" /></Shell>;
   return <Shell title={title}><List>{printers.map((printer) => {
     const raw = printer.job ?? {};
     // The PC sends the time left when it read it; the phone counts down from there.
@@ -420,7 +420,7 @@ function Discord() {
     <Text style={styles.faint}>{member.deafened ? 'deafened' : member.muted ? 'muted' : ''}</Text>
   </View>)}</List>;
   if (style === 'members') return <Shell title={data.channel?.name ?? 'Voice'}>{data.channel ? people : <Message text="Not in a voice channel" />}</Shell>;
-  if (style === 'chat') return <Shell title={data.channel ? `# ${data.channel.name}` : 'Chat'}>{!data.chat ? <Message text="Turn on Chat in Settings › Services › Discord" /> : !data.channel ? <Message text="Join a voice channel to see its chat" /> : <List>
+  if (style === 'chat') return <Shell title={data.channel ? `# ${data.channel.name}` : 'Chat'}>{!data.chat ? <Message text="Turn on Chat in Connections › Discord" /> : !data.channel ? <Message text="Join a voice channel to see its chat" /> : <List>
     {(data.messages ?? []).map((message: ServiceData) => <View key={message.id} style={styles.message}><Text style={styles.rowTitle}>{message.author}{message.bot ? ' · bot' : ''}</Text><Text style={styles.small}>{message.text}</Text></View>)}
   </List>}</Shell>;
   if (style === 'pings') return <Shell title="Pings">
@@ -472,7 +472,7 @@ function Feeds() {
   const [page, next] = usePage(items.length, 8000);
   if (!data) return fallback;
   const open = (item: ServiceData) => (control && data.canOpen && item.openable ? () => sendServiceAction('feeds', 'open', item.id) : undefined);
-  if (!items.length) return <Shell title="Feeds"><Message text={(data.errors ?? [])[0] ?? 'Add feeds in Settings › Services on the PC'} /></Shell>;
+  if (!items.length) return <Shell title="Feeds"><Message text={(data.errors ?? [])[0] ?? 'Add feeds in Connections on the PC'} /></Shell>;
   if (headline) {
     const item = items[page];
     return <Shell title={item.source}><Pressable style={styles.center} onPress={next} onLongPress={open(item)} accessibilityRole="button" accessibilityHint="Tap for the next story, hold to open it on the PC">
@@ -488,7 +488,7 @@ function Photos() {
   const control = useControl();
   const framed = useStyle('fill') === 'framed';
   const data = useService('photos');
-  if (!data?.image) return <Shell title="Photos"><Message text={data?.error ?? 'Turn on Immich in Settings › Services on the PC'} /></Shell>;
+  if (!data?.image) return <Shell title="Photos"><Message text={data?.error ?? 'Turn on Immich in Connections on the PC'} /></Shell>;
   const image = <Image source={{ uri: data.image }} style={[styles.photo, framed && styles.framed]} resizeMode={framed ? 'contain' : 'cover'} accessibilityLabel="Photo from Immich" />;
   return control ? <Pressable style={{ flex: 1 }} onPress={() => { haptic.select(); sendServiceAction('photos', 'next'); }} accessibilityRole="button" accessibilityHint="Shows the next photo">{image}</Pressable> : <View style={{ flex: 1 }}>{image}</View>;
 }
@@ -499,7 +499,7 @@ function Cameras() {
   const [data, fallback] = useServiceOr('camera', 'Camera', 'Cameras');
   if (!data) return fallback;
   const cameras: ServiceData[] = (data.cameras ?? []).slice(0, grid ? 4 : 1);
-  if (!cameras.length) return <Shell title="Camera"><Message text="Add a camera in Settings › Services on the PC" /></Shell>;
+  if (!cameras.length) return <Shell title="Camera"><Message text="Add a camera in Connections on the PC" /></Shell>;
   const stateText: Record<string, string> = { connecting: 'Connecting…', unreachable: 'Camera unreachable', auth: 'The camera refused the login', noFfmpeg: 'Install ffmpeg on the PC for RTSP cameras', badPicture: 'The camera sent no picture' };
   return <View style={[styles.cameraGrid, grid && cameras.length > 1 && styles.tiles]}>{cameras.map((camera) => <View key={camera.name} style={grid && cameras.length > 1 ? styles.cameraCell : styles.photo}>
     {camera.image ? <Image source={{ uri: camera.image }} style={styles.photo} resizeMode="cover" accessibilityLabel={camera.name} /> : <Message text={stateText[camera.state] ?? camera.state} />}
@@ -523,7 +523,7 @@ function Notifications() {
   }
   return <Shell title="Notifications">
     {notes.length ? <View style={styles.buttons}><Pressable style={styles.button} onPress={() => { haptic.select(); clearNotes(); }} accessibilityRole="button"><Text style={styles.buttonText}>Clear</Text></Pressable></View> : null}
-    {!notes.length ? <Message text="Scripts on the PC send notes here (Settings › Services › Notifications)" /> : <List>{notes.map((note, index) => <Row key={`${note.at}-${index}`} title={note.title || note.text} detail={`${note.title ? `${note.text} · ` : ''}${ago(note.at, now)}`} dot={tone(note.level)} />)}</List>}
+    {!notes.length ? <Message text="Scripts on the PC send notes here (Connections › Notifications)" /> : <List>{notes.map((note, index) => <Row key={`${note.at}-${index}`} title={note.title || note.text} detail={`${note.title ? `${note.text} · ` : ''}${ago(note.at, now)}`} dot={tone(note.level)} />)}</List>}
   </Shell>;
 }
 

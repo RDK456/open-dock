@@ -20,7 +20,7 @@ export const INFO_ENTRIES: [string, string, string][] = [
   ['hackernews', 'Hacker News', 'Top stories, tap to read'],
   ['exchange', 'Exchange rates', 'ECB rates for the currencies you pick'],
   ['crypto', 'Crypto prices', 'Coin prices with a week’s chart'],
-  ['github', 'GitHub', 'Pull requests, reviews and workflows (Settings › Services)'],
+  ['github', 'GitHub', 'Pull requests, reviews and workflows (Connections)'],
   ['github_stars', 'GitHub stars', 'Star counts and today’s change'],
   ['docker', 'Docker', 'Containers, start and stop'],
   ['home_assistant', 'Home Assistant', 'Entity states and toggles'],

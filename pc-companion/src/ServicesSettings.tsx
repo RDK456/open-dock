@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 
-// Settings › Services: the PC-side integrations behind the phone's service tiles. Each is off until turned on here;
+// Connections: the PC-side integrations behind the phone's service tiles. Each is off until turned on here;
 // keys and passwords are saved on this PC (services.json) and only sent to the service they belong to.
 
 type Value = string | number | boolean | Value[] | { [key: string]: Value };
@@ -34,6 +34,9 @@ const ITEMS: Record<string, Record<string, Settings>> = {
   feeds: { feeds: { name: '', url: '', category: '' } },
   cameras: { cameras: { name: '', url: '' } },
 };
+
+/** Services whose key or app is made on an official page, with that button's words. */
+const PAGES: Record<string, string> = { github: 'Get GitHub CLI', docker: 'Get Docker', steam: 'Get Web API key', discord: 'Create Discord app', slack: 'Create Slack app', homeAssistant: 'Get access token' };
 
 const SECRET = /token|secret|password|apikey|accesscode/i;
 const label = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, (first) => first.toUpperCase()).replace(/\bUrl\b/, 'URL').replace(/\bId\b/, 'ID').replace(/\bApi\b/, 'API');
@@ -71,6 +74,9 @@ export function ServicesSettings() {
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [key, setKey] = useState('');
+  const [found, setFound] = useState<Record<string, string>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  useEffect(() => { void invoke<{ service: string; note: string }[]>('detect_services').then((list) => setFound(Object.fromEntries(list.map((item) => [item.service, item.note])))).catch(() => {}); }, []);
   useEffect(() => { void invoke<Config>('get_services_config').then(setConfig).catch((failure) => setError(String(failure))); }, []);
   useEffect(() => { if (open === 'notify' && !key) void invoke<string | null>('notify_key').then((value) => setKey(value ?? '')).catch(() => {}); }, [open, key]);
   if (!config) return error ? <p className="setting-error" role="alert">{error}</p> : null;
@@ -80,15 +86,36 @@ export function ServicesSettings() {
     setError('');
     try { await invoke('set_services_config', { config: next }); } catch (failure) { setError(String(failure)); }
   };
+  /** Takes this PC's sign-in for each service, one after the other so their saves don't cross. */
+  const connect = async (services: string[]) => {
+    setError('');
+    for (const service of services) {
+      try {
+        const note = await invoke<string>('connect_service', { service });
+        setNotes((before) => ({ ...before, [service]: note }));
+      } catch (failure) { setError(String(failure)); }
+    }
+    await invoke<Config>('get_services_config').then(setConfig).catch((failure) => setError(String(failure)));
+  };
+  const waiting = Object.keys(found).filter((service) => config[service]?.enabled !== true);
   return <>
+    {waiting.length ? <section className="device-navigation-setting">
+      <div className="device-navigation-copy"><h2>Found on this PC</h2><p>{waiting.map((service) => SERVICES.find(([id]) => id === service)?.[1]).join(', ')}. Connects with the sign-ins already here.</p></div>
+      <button type="button" className="primary-button" onClick={() => void connect(waiting)}>Connect all</button>
+    </section> : null}
     {SERVICES.map(([service, title, about]) => {
       const settings = config[service] ?? { enabled: false };
       const enabled = settings.enabled === true;
       const hasFields = Object.keys(settings).some((name) => name !== 'enabled');
-      return <section key={service} className="device-navigation-setting">
-        <div className="device-navigation-copy"><h2>{title}</h2><p>{about}</p></div>
-        <button className={`setting-switch ${enabled ? 'enabled' : ''}`} type="button" role="switch" aria-checked={enabled} aria-label={title} onClick={() => void save(service, { ...settings, enabled: !enabled })}><span /></button>
-        {hasFields || service === 'notify' ? <button type="button" className="secondary-button" aria-expanded={open === service} onClick={() => setOpen(open === service ? null : service)}>{open === service ? 'Done' : 'Set up'}</button> : null}
+      return <section key={service} className="device-navigation-setting service-row">
+        <div className="device-navigation-copy"><h2>{title}</h2><p>{about}</p>{notes[service] || found[service] ? <p role="status"><strong>{notes[service] ?? found[service]}</strong></p> : null}</div>
+        <div className="service-actions">
+          {found[service] && !enabled ? <button type="button" className="primary-button" onClick={() => void connect([service])}>Connect</button> : null}
+          {PAGES[service] && !found[service] ? <button type="button" className="secondary-button" onClick={() => void invoke('open_setup_page', { service }).catch((failure) => setError(String(failure)))}>{PAGES[service]}</button> : null}
+          {service === 'steam' && found.steam && !settings.apiKey ? <button type="button" className="secondary-button" onClick={() => void invoke('open_setup_page', { service }).catch((failure) => setError(String(failure)))}>{PAGES.steam}</button> : null}
+          {hasFields || service === 'notify' ? <button type="button" className="secondary-button" aria-expanded={open === service} onClick={() => setOpen(open === service ? null : service)}>{open === service ? 'Done' : 'Set up'}</button> : null}
+          <button className={`setting-switch ${enabled ? 'enabled' : ''}`} type="button" role="switch" aria-checked={enabled} aria-label={title} onClick={() => void save(service, { ...settings, enabled: !enabled })}><span /></button>
+        </div>
         {open === service ? <div className="service-fields">
           <Fields service={service} settings={settings} onChange={(next) => void save(service, next)} />
           {service === 'notify' && key ? <p className="panel-note">From this PC: <code>{`curl -X POST http://127.0.0.1:39421/notify -H "Authorization: Bearer ${key}" -H "Content-Type: application/json" -d "{\\"title\\":\\"Build\\",\\"text\\":\\"Done\\",\\"level\\":\\"success\\"}"`}</code> Keep the key private.</p> : null}

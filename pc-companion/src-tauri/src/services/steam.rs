@@ -166,8 +166,13 @@ async fn steam_registry(name: &str) -> Option<String> {
     Some(value.to_owned())
 }
 
+/// Steam's folder: the registry's SteamPath, else the usual place.
+pub async fn root() -> PathBuf {
+    steam_registry("SteamPath").await.map(|path| PathBuf::from(path.replace('/', "\\"))).unwrap_or_else(|| PathBuf::from(r"C:\Program Files (x86)\Steam"))
+}
+
 async fn library() -> Value {
-    let root = steam_registry("SteamPath").await.map(|path| PathBuf::from(path.replace('/', "\\"))).unwrap_or_else(|| PathBuf::from(r"C:\Program Files (x86)\Steam"));
+    let root = root().await;
     let running = steam_registry("RunningAppID").await.and_then(|id| i64::from_str_radix(id.trim_start_matches("0x"), 16).ok()).filter(|id| *id > 0);
     let root_for_scan = root.clone();
     let games = tokio::task::spawn_blocking(move || {
@@ -281,7 +286,7 @@ pub async fn run(mut ctx: Ctx) {
         if tiles.iter().any(|tile| tile.face == "steam") && now - friends_at >= 60_000 {
             friends_at = now;
             let out = if settings.api_key.trim().is_empty() {
-                json!({ "connected": false, "error": "Add your Steam Web API key in Settings › Services" })
+                json!({ "connected": false, "error": "Add your Steam Web API key in Connections" })
             } else {
                 if steam_id.is_none() {
                     steam_id = resolve(&settings).await.ok();

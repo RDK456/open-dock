@@ -48,7 +48,7 @@ pub async fn run(mut ctx: Ctx) {
     let settings = ctx.config.immich.clone();
     let key = settings.api_key.trim().to_owned();
     let Some(base) = server(&settings.url).filter(|_| !key.is_empty() && key.chars().all(|c| c.is_ascii_graphic())) else {
-        publish("photos", json!({ "error": "Set up Immich in Settings › Services" }));
+        publish("photos", json!({ "error": "Set up Immich in Connections" }));
         return std::future::pending().await;
     };
     let album = settings.album.trim().to_owned();

@@ -86,7 +86,7 @@ pub async fn run(mut ctx: Ctx) {
     let settings = ctx.config.slack.clone();
     let token = settings.token.trim().to_owned();
     if !token.starts_with("xox") {
-        publish("slack", json!({ "connected": false, "error": "Add a Slack user token in Settings › Services" }));
+        publish("slack", json!({ "connected": false, "error": "Add a Slack user token in Connections" }));
         return std::future::pending().await;
     }
     let mut me: Option<(String, String)> = None;
