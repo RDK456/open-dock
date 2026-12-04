@@ -1343,34 +1343,42 @@ html:has(.app-shell.glass-window), body:has(.app-shell.glass-window) { backgroun
 
 /* The widget shelf under the grid: a searchable, grouped catalogue. Each group has its own hue (--cat), mixed into
    the look's own colours so it reads in every look, light or dark. */
-.widget-shelf { flex: none; display: flex; flex-direction: column; min-height: 0; max-height: 248px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); overflow: hidden; }
-.widget-shelf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px 8px; border-bottom: 1px solid var(--border); }
+.widget-shelf { flex: none; display: flex; flex-direction: column; height: clamp(260px, 34vh, 400px); border: 1px solid var(--border); border-radius: 12px; background: var(--card); overflow: hidden; container-type: inline-size; }
+.widget-shelf-bar { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--border); }
 .widget-shelf-bar h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--foreground); display: flex; align-items: baseline; gap: 6px; }
 .widget-shelf-bar h3 span { font-size: 11px; font-weight: 500; color: var(--subtle); font-variant-numeric: tabular-nums; }
-.widget-shelf-search { flex: 0 1 220px; min-width: 140px; height: 30px; margin-left: auto; padding: 0 9px; display: flex; align-items: center; gap: 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--subtle); }
+.widget-shelf-bar p svg { vertical-align: -1px; }
+.widget-shelf-bar p { margin: 0; font-size: 11.5px; color: var(--subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.widget-shelf-search { flex: 0 1 240px; min-width: 140px; height: 32px; margin-left: auto; padding: 0 10px; display: flex; align-items: center; gap: 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--subtle); }
 .widget-shelf-search:focus-within { border-color: var(--accent); }
-.widget-shelf-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--foreground); font-size: 12.5px; }
-.widget-shelf-tabs { flex-basis: 100%; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 0 24px 2px 0; mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); }
-.widget-shelf-tabs::-webkit-scrollbar { display: none; }
-.widget-shelf-tabs button { flex: none; height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; transition: background 140ms ease, color 140ms ease, border-color 140ms ease; }
+.widget-shelf-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--foreground); font-size: 12.5px; caret-color: var(--accent); }
+.widget-shelf-body { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(152px, 24%, 172px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.widget-shelf-tabs { display: flex; flex-direction: column; gap: 2px; padding: 8px; overflow-y: auto; border-right: 1px solid var(--border); scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.widget-shelf-tabs button { flex: none; min-height: 28px; padding: 0 8px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12px; text-align: left; white-space: nowrap; cursor: pointer; transition: background 140ms ease, color 140ms ease; }
 .widget-shelf-tabs button:hover { color: var(--foreground); background: var(--card-raised); }
-.widget-shelf-tabs button[aria-selected="true"] { color: var(--foreground); border-color: color-mix(in oklch, var(--cat, var(--accent)) 55%, var(--border)); background: color-mix(in oklch, var(--cat, var(--accent)) 14%, var(--card)); }
-.widget-shelf-tabs button i { width: 7px; height: 7px; border-radius: 50%; background: var(--cat); }
-.widget-shelf-tabs button span { font-size: 10.5px; color: var(--subtle); font-variant-numeric: tabular-nums; }
-.widget-shelf-grid { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 6px; align-content: start; scrollbar-color: var(--border) transparent; }
-.widget-card.deck-library-item { position: relative; min-height: 50px; padding: 8px 10px; gap: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); }
-.widget-card.deck-library-item:hover:not(:disabled) { border-color: color-mix(in oklch, var(--cat) 60%, var(--border)); background: color-mix(in oklch, var(--cat) 7%, var(--background)); }
-.widget-card.deck-library-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.widget-card-icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; color: color-mix(in oklch, var(--cat) 70%, var(--foreground)); background: color-mix(in oklch, var(--cat) 16%, var(--card)); }
-.widget-card-text { min-width: 0; display: grid; gap: 1px; }
+.widget-shelf-tabs button[aria-selected="true"] { color: var(--foreground); font-weight: 600; background: color-mix(in oklch, var(--cat, var(--accent)) 16%, var(--card)); }
+.widget-shelf-tabs button i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--cat, var(--accent)); }
+.widget-shelf-tabs button span { margin-left: auto; font-size: 10.5px; font-weight: 500; color: var(--subtle); font-variant-numeric: tabular-nums; }
+.widget-shelf-grid { min-height: 0; overflow-y: auto; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 2px 8px; align-content: start; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.widget-shelf-grid > .widget-card:first-child { margin-top: 8px; }
+.widget-shelf-grid > .widget-card:first-child + .widget-card { margin-top: 8px; }
+.widget-card.deck-library-item { min-height: 52px; padding: 8px; gap: 10px; align-items: center; border: 1px solid transparent; border-radius: 10px; background: transparent; }
+.widget-card.deck-library-item:hover:not(:disabled) { border-color: var(--border); background: var(--card-raised); }
+.widget-card.deck-library-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.widget-card-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 9px; color: color-mix(in oklch, var(--cat) 62%, var(--foreground)); background: color-mix(in oklch, var(--cat) 16%, var(--card)); }
+.widget-card-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .widget-card-text strong { font-size: 12.5px; font-weight: 600; color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.widget-card-text small { font-size: 11px; line-height: 1.35; color: var(--subtle); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.widget-card-setup { position: absolute; top: 6px; right: 7px; padding: 0 5px; border-radius: 4px; font-size: 9.5px; font-weight: 600; letter-spacing: .02em; color: var(--muted); background: var(--card-raised); }
-.widget-card.deck-library-item:has(.widget-card-setup) .widget-card-text { padding-right: 36px; }
-.widget-shelf-heading { grid-column: 1 / -1; margin: 6px 2px 0; display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); }
-.widget-shelf-heading:first-child { margin-top: 0; }
-.widget-shelf-heading i { width: 7px; height: 7px; border-radius: 50%; background: var(--cat); }
+.widget-card-text small { font-size: 11px; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.widget-card-setup { flex: none; align-self: flex-start; margin-top: 2px; color: var(--subtle); }
+.widget-shelf-heading { grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; margin: 0; padding: 12px 8px 6px; font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--card); }
+.widget-shelf-heading i { display: none; }
 .widget-shelf-empty { margin: 0; padding: 18px 14px; color: var(--subtle); font-size: 12px; }
+@container (max-width: 460px) {
+  .widget-shelf-bar p { display: none; }
+  .widget-shelf-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .widget-shelf-tabs { flex-direction: row; flex-wrap: wrap; max-height: 74px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .widget-shelf-tabs button span { margin-left: 0; }
+}
 @media (prefers-reduced-motion: reduce) { .widget-shelf-tabs button { transition: none; } }
 
 /* Studio, Atelier and Signal are whole designs, not just colors: each moves the navigation, draws icons its own way

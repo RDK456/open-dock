@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PRODUCTIVITY_ENTRIES } from './info/productivity';
-import { AppWindow, Bot, Clock, Disc3, Volume2, ClipboardList, File, FolderClosed, FolderOpen, Gauge, Globe, Image as ImageIcon, Info, Keyboard, Layers, Layers2, ListOrdered, MicVocal, Music, Package, Play, Search, SlidersHorizontal, Terminal, TextCursorInput } from 'lucide-react';
+import { AppWindow, Bot, Clock, Disc3, Volume2, ClipboardList, File, FolderClosed, FolderOpen, Gauge, Globe, Image as ImageIcon, Info, Keyboard, Layers, Layers2, ListOrdered, MicVocal, Music, Package, Play, Search, Settings2, SlidersHorizontal, Terminal, TextCursorInput } from 'lucide-react';
 import { WIDGET_DESIGNS } from './SliderSettings';
 import { WIDGET_CATEGORIES, widgetMeta, type WidgetCategory } from './widget-catalog';
 
@@ -140,13 +140,15 @@ function WidgetShelf({ widgets, busy, drag, onKeyPick }: { widgets: Entry[]; bus
   return <section className="widget-shelf" aria-label="Widgets">
     <div className="widget-shelf-bar">
       <h3>Widgets <span>{found.length}</span></h3>
+      <p>Drag onto the grid · <Settings2 size={11} aria-hidden /> needs setup</p>
       <label className="widget-shelf-search"><Search size={14} aria-hidden /><input value={query} placeholder="Search widgets" aria-label="Search widgets" onChange={(event) => setQuery(event.target.value)} /></label>
-      <div className="widget-shelf-tabs" role="tablist" aria-label="Widget groups">
-        <button type="button" role="tab" aria-selected={category === 'all'} onClick={() => setCategory('all')}>All</button>
-        {WIDGET_CATEGORIES.filter((group) => counts.has(group.id)).map((group) => <button key={group.id} type="button" role="tab" aria-selected={category === group.id} style={{ '--cat': group.hue } as React.CSSProperties} onClick={() => setCategory(group.id)}>
-          <i aria-hidden />{group.label}<span>{counts.get(group.id)}</span>
-        </button>)}
-      </div>
+    </div>
+    <div className="widget-shelf-body">
+    <div className="widget-shelf-tabs" role="tablist" aria-label="Widget groups" aria-orientation="vertical">
+      <button type="button" role="tab" aria-selected={category === 'all'} onClick={() => setCategory('all')}><i aria-hidden />All<span>{found.length}</span></button>
+      {WIDGET_CATEGORIES.filter((group) => counts.has(group.id)).map((group) => <button key={group.id} type="button" role="tab" aria-selected={category === group.id} style={{ '--cat': group.hue } as React.CSSProperties} onClick={() => setCategory(group.id)}>
+        <i aria-hidden />{group.label}<span>{counts.get(group.id)}</span>
+      </button>)}
     </div>
     {shown.length ? <div className="widget-shelf-grid">
       {shown.map(({ entry, meta }, index) => {
@@ -160,9 +162,10 @@ function WidgetShelf({ widgets, busy, drag, onKeyPick }: { widgets: Entry[]; bus
           onClick={(event) => { if (event.detail === 0) onKeyPick(entry.choice); }}>
           <span className="widget-card-icon"><Icon size={17} strokeWidth={1.8} aria-hidden /></span>
           <span className="widget-card-text"><strong>{entry.title}</strong><small>{entry.disabled ?? entry.detail}</small></span>
-          {meta.setup ? <span className="widget-card-setup" aria-hidden>Setup</span> : null}
+          {meta.setup ? <Settings2 className="widget-card-setup" size={13} aria-hidden /> : null}
         </button>];
       })}
     </div> : <p className="widget-shelf-empty">No widget matches “{query}”. Try a shorter word.</p>}
+    </div>
   </section>;
 }
