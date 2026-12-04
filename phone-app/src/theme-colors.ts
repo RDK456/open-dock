@@ -377,3 +377,64 @@ export const wallpaperGlows: Record<'aurora' | 'ember' | 'ocean' | 'forest', [st
   ocean: [['#2563eb', 0.2, 0.25], ['#14b8a6', 0.8, 0.6], ['#6366f1', 0.4, 0.95]],
   forest: [['#16a34a', 0.2, 0.2], ['#84cc16', 0.85, 0.5], ['#0d9488', 0.3, 0.9]],
 };
+
+// A widget's "finish": the colours and surface it is drawn with, on top of any design. lib.rs WIDGET_FINISHES lists the same ids.
+
+/** id, name. "default" follows the deck's look and is not saved. */
+export const WIDGET_FINISHES: [id: string, name: string][] = [
+  ['default', 'Deck look'], ['midnight', 'Midnight'], ['paper', 'Paper'], ['black', 'Pure black'], ['accent', 'Accent'],
+  ['tint', 'Tinted'], ['outline', 'Outline'], ['glass', 'Glass'], ['neon', 'Neon'], ['terminal', 'Terminal'],
+  ['sunset', 'Sunset'], ['ocean', 'Ocean'], ['forest', 'Forest'],
+];
+
+/** `a` moved `amount` (0–1) of the way to `b`; both #rrggbb, anything else is returned as it is. */
+function mix(a: string, b: string, amount: number) {
+  if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(b)) return a;
+  const [x, y] = [parseInt(a.slice(1), 16), parseInt(b.slice(1), 16)];
+  return `#${[16, 8, 0].map((shift) => Math.round(((x >> shift) & 255) * (1 - amount) + ((y >> shift) & 255) * amount).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** A whole palette from a surface, its ink and an accent; status colours come from the matching light or dark set. */
+function palette(base: Colors, panel: string, text: string, accent: string, onAccent: string): Colors {
+  const step = (amount: number) => mix(panel, text, amount);
+  const muted = mix(text, panel, 0.2);
+  return {
+    ...base,
+    bg: panel, panel, panelRaised: step(0.07), pressed: step(0.16),
+    border: step(0.16), borderStrong: step(0.28), borderActive: step(0.4), borderFocus: accent,
+    text, muted, faint: mix(text, panel, 0.32), accent, onAccent, blue: accent,
+  };
+}
+
+const FIXED: Record<string, [dark: boolean, panel: string, text: string, accent: string, onAccent: string]> = {
+  midnight: [true, '#0f1424', '#eef1fb', '#8ea2ff', '#0b1020'],
+  paper: [false, '#f6efe0', '#2b2418', '#8a3b12', '#fff8ec'],
+  black: [true, '#000000', '#f4f4f5', '#e4e4e7', '#09090b'],
+  neon: [true, '#0a0612', '#f6efff', '#ff4fd8', '#1a0214'],
+  terminal: [true, '#03100a', '#7dffa8', '#c8ff5a', '#03100a'],
+  sunset: [true, '#2a1020', '#ffeadc', '#ff9a62', '#2a1020'],
+  ocean: [true, '#06202e', '#e2f6ff', '#4fd1e8', '#052029'],
+  forest: [true, '#0d2016', '#e9f5e6', '#9bd97a', '#0d2016'],
+};
+
+/** The colours a widget with this finish draws with; `colors` is the deck's own palette. */
+export function finishColors(finish: string | undefined, colors: Colors): Colors {
+  const fixed = finish ? FIXED[finish] : undefined;
+  if (fixed) {
+    const [dark, panel, text, accent, onAccent] = fixed;
+    return palette(dark ? darkColors : lightColors, panel, text, accent, onAccent);
+  }
+  if (finish === 'accent') return palette(colors, colors.accent, colors.onAccent, colors.onAccent, colors.accent);
+  if (finish === 'tint') return palette(colors, mix(colors.panel, colors.accent, 0.14), colors.text, colors.accent, colors.onAccent);
+  return colors;
+}
+
+/** What the tile itself is drawn with, over the deck's usual key surface; null leaves that alone. */
+export function finishTile(finish: string | undefined, colors: Colors) {
+  if (!finish || finish === 'default') return null;
+  const c = finishColors(finish, colors);
+  if (finish === 'outline') return { backgroundColor: 'transparent', borderWidth: 2, borderColor: c.accent, boxShadow: 'none' };
+  if (finish === 'glass') return { backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassBorder, boxShadow: 'none' };
+  if (finish === 'neon') return { backgroundColor: c.panel, borderWidth: 1, borderColor: c.accent, boxShadow: `0px 0px 12px 0px ${c.accent}` };
+  return { backgroundColor: c.panel, borderWidth: 1, borderColor: c.border, boxShadow: 'none' };
+}

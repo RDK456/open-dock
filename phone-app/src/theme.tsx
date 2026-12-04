@@ -1,7 +1,7 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { createContext, useContext, useMemo, useSyncExternalStore } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
-import { darkColors, headingLook, keyLook, lightColors, LOOK_THEMES, parseLook, parseMode, surfaceLook, type Colors, type HeadingLook, type KeyLook, type Look, type Scheme, type SurfaceLook, type ThemeMode } from './theme-colors';
+import { darkColors, finishColors, headingLook, keyLook, lightColors, LOOK_THEMES, parseLook, parseMode, surfaceLook, type Colors, type HeadingLook, type KeyLook, type Look, type Scheme, type SurfaceLook, type ThemeMode } from './theme-colors';
 
 export { LOOKS, type Colors, type HeadingLook, type KeyLook, type Look, type Scheme, type SurfaceLook, type ThemeMode } from './theme-colors';
 
@@ -104,6 +104,9 @@ const round = (radius: number, k: number) => (radius >= 100 ? radius : Math.roun
 export const useThemeMode = (): ThemeMode => useSyncExternalStore(subscribe, () => mode);
 export const useLook = (): Look => useSyncExternalStore(subscribe, () => look);
 
+/** The finish of the widget being drawn (widget-finishes.ts), so everything inside it takes its colours. */
+export const WidgetFinish = createContext<string | undefined>(undefined);
+
 /** The look in use now: its colors, whether it is light or dark (never system), how deck keys, titles, cards and the media rail are drawn. */
 export function useTheme(): { colors: Colors; scheme: Scheme; mode: ThemeMode; look: Look; key: KeyLook; heading: HeadingLook; surface: SurfaceLook } {
   const chosen = useThemeMode();
@@ -113,19 +116,21 @@ export function useTheme(): { colors: Colors; scheme: Scheme; mode: ThemeMode; l
   const fromPc = usePcAccent();
   const wallpaperScheme = usePcScheme();
   const shape = useCorners();
+  const finish = useContext(WidgetFinish);
   return useMemo(() => {
     const scheme: Scheme = wallpaperScheme ?? (chosen === 'system' ? (system === 'light' ? 'light' : 'dark') : chosen);
     const base = current === 'classic' ? (scheme === 'light' ? lightColors : darkColors) : LOOK_THEMES[current][scheme];
     const tinted = tint ? { ...base, accent: tint, onAccent: inkOn(tint), borderFocus: tint } : base;
     // Matching the PC's wallpaper washes the surfaces with its colour too, lightly so text keeps its contrast.
-    const colors = fromPc ? { ...tinted, bg: mix(tinted.bg, fromPc, 0.1), panel: mix(tinted.panel, fromPc, 0.08), panelRaised: mix(tinted.panelRaised, fromPc, 0.08) } : tinted;
+    const deck = fromPc ? { ...tinted, bg: mix(tinted.bg, fromPc, 0.1), panel: mix(tinted.panel, fromPc, 0.08), panelRaised: mix(tinted.panelRaised, fromPc, 0.08) } : tinted;
+    const colors = finishColors(finish, deck);
     const k = SCALE[shape];
     const key0 = keyLook(current, colors, scheme);
     const surf = surfaceLook(current);
     const key = k === 1 ? key0 : { ...key0, radius: round(key0.radius, k) };
     const surface = k === 1 ? surf : { ...surf, radius: round(surf.radius, k), chipRadius: round(surf.chipRadius, k), railRadius: round(surf.railRadius, k), puck: Math.min(0.5, surf.puck * k) };
     return { colors, scheme, mode: chosen, look: current, key, heading: headingLook(current), surface };
-  }, [chosen, current, system, tint, fromPc, wallpaperScheme, shape]);
+  }, [chosen, current, system, tint, fromPc, wallpaperScheme, shape, finish]);
 }
 
 /** Styles built from the current colors: `const styles = useStyles(makeStyles)`, with `makeStyles = (colors) => StyleSheet.create({...})`. */

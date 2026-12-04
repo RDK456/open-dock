@@ -2,20 +2,17 @@ import { ColorField } from '../clock-faces/ClockSettings';
 import { DEFAULT_CLOCK_COLOR } from '../clock-faces';
 import { DeckSelect } from '../DeckSelect';
 import { PanelSection } from '../SettingsPanel';
-import { ClipboardPreview } from './ClipboardPreview';
 import { CLIPBOARD_FACES, CLIPBOARD_SCROLLS, DEFAULT_CLIPBOARD_FACE, DEFAULT_CLIPBOARD_SCROLL } from '.';
 
-type Block = { width: number; height: number };
 type Patch = { face?: string; scroll?: string; color?: string };
 
 // Sidebar settings for a selected Clipboard widget: a preview, the look, how it scrolls, and the highlight colour.
-export function ClipboardSettings({ face, scroll, color, block, busy, onChange }: { face?: string; scroll?: string; color?: string; block: Block; busy: boolean; onChange: (patch: Patch) => void }) {
+export function ClipboardSettings({ face, scroll, color, busy, onChange }: { face?: string; scroll?: string; color?: string; busy: boolean; onChange: (patch: Patch) => void }) {
   const look = face ?? DEFAULT_CLIPBOARD_FACE;
   const motion = scroll ?? DEFAULT_CLIPBOARD_SCROLL;
   const lookInfo = CLIPBOARD_FACES.find(([id]) => id === look) ?? CLIPBOARD_FACES[0];
   const scrollInfo = CLIPBOARD_SCROLLS.find(([id]) => id === motion) ?? CLIPBOARD_SCROLLS[0];
   return <>
-    <div className="panel-preview"><ClipboardPreview face={look} scroll={motion} color={color} width={block.width} height={block.height} /></div>
     <PanelSection title="Appearance">
       <div className="panel-field"><span className="clock-settings-label">Look</span>
         <DeckSelect value={look} disabled={busy} options={CLIPBOARD_FACES.map(([id, name]) => ({ value: id, label: name }))} onChange={(value) => onChange({ face: value })} />

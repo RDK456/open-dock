@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { PRODUCTIVITY_ENTRIES } from './info/productivity';
 import { AppWindow, Bot, Clock, Disc3, Volume2, ClipboardList, File, FolderClosed, FolderOpen, Gauge, Globe, Image as ImageIcon, Info, Keyboard, Layers, Layers2, ListOrdered, MicVocal, Music, Package, Play, Search, SlidersHorizontal, Terminal, TextCursorInput } from 'lucide-react';
 import { WIDGET_DESIGNS } from './SliderSettings';
+import { WIDGET_CATEGORIES, widgetMeta, type WidgetCategory } from './widget-catalog';
 
 /** Info widgets the phone fills in on its own: face, name, what it shows. */
 export const INFO_ENTRIES: [string, string, string][] = [
@@ -107,7 +108,7 @@ export function DeckLibrary({ shelf = false, pluginActions, pluginWidgets, targe
       </button>)}
     </div>;
   };
-  if (shelf) return <section className="deck-library deck-widget-shelf" aria-label="Widgets">{group('Widgets', widgets)}</section>;
+  if (shelf) return <WidgetShelf widgets={widgets} busy={busy} drag={drag} onKeyPick={onKeyPick} />;
   const groups = [group('Buttons', buttons)].filter(Boolean);
   return <div className="deck-library">
     <div className="properties-heading"><div><h2>Add to {inFolder ? 'folder' : 'page'}</h2><p>{targetLabel ? `Placing in ${targetLabel}` : 'Drag an item onto a cell, or click it to use the first free cell. Widgets are under the grid.'}</p></div>{targetLabel ? <button type="button" className="secondary-button" onClick={onClearTarget}>Clear</button> : null}</div>
@@ -116,4 +117,52 @@ export function DeckLibrary({ shelf = false, pluginActions, pluginWidgets, targe
       {groups.length ? groups : <p className="deck-library-empty">Nothing matches “{query}”.</p>}
     </div>
   </div>;
+}
+
+type Drag = Parameters<typeof DeckLibrary>[0]['drag'];
+
+/**
+ * The widget shelf under the grid: every widget with its own icon and what it shows, grouped, searchable, and marked
+ * when it needs turning on in Settings first. Drag one onto the grid, or press Enter on it to use the first free cell.
+ */
+function WidgetShelf({ widgets, busy, drag, onKeyPick }: { widgets: Entry[]; busy: boolean; drag: Drag; onKeyPick: (choice: LibraryChoice) => void }) {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<WidgetCategory | 'all'>('all');
+  const items = widgets.map((entry) => ({ entry, meta: widgetMeta(entry.key) }));
+  const needle = query.trim().toLowerCase();
+  const found = items.filter(({ entry, meta }) => !needle || `${entry.title} ${entry.detail} ${meta.category}`.toLowerCase().includes(needle));
+  const counts = new Map<string, number>();
+  for (const { meta } of found) counts.set(meta.category, (counts.get(meta.category) ?? 0) + 1);
+  const shown = category === 'all' ? found : found.filter(({ meta }) => meta.category === category);
+  const order = WIDGET_CATEGORIES.map((group) => group.id as string);
+  shown.sort((a, b) => order.indexOf(a.meta.category) - order.indexOf(b.meta.category));
+  const hue = (id: string) => WIDGET_CATEGORIES.find((group) => group.id === id)?.hue;
+  return <section className="widget-shelf" aria-label="Widgets">
+    <div className="widget-shelf-bar">
+      <h3>Widgets <span>{found.length}</span></h3>
+      <label className="widget-shelf-search"><Search size={14} aria-hidden /><input value={query} placeholder="Search widgets" aria-label="Search widgets" onChange={(event) => setQuery(event.target.value)} /></label>
+      <div className="widget-shelf-tabs" role="tablist" aria-label="Widget groups">
+        <button type="button" role="tab" aria-selected={category === 'all'} onClick={() => setCategory('all')}>All</button>
+        {WIDGET_CATEGORIES.filter((group) => counts.has(group.id)).map((group) => <button key={group.id} type="button" role="tab" aria-selected={category === group.id} style={{ '--cat': group.hue } as React.CSSProperties} onClick={() => setCategory(group.id)}>
+          <i aria-hidden />{group.label}<span>{counts.get(group.id)}</span>
+        </button>)}
+      </div>
+    </div>
+    {shown.length ? <div className="widget-shelf-grid">
+      {shown.map(({ entry, meta }, index) => {
+        const Icon = meta.icon;
+        // In All, each group starts with its name so the long list stays scannable.
+        const heading = category === 'all' && meta.category !== shown[index - 1]?.meta.category
+          ? <h4 key={`h-${meta.category}`} className="widget-shelf-heading" style={{ '--cat': hue(meta.category) } as React.CSSProperties}><i aria-hidden />{WIDGET_CATEGORIES.find((group) => group.id === meta.category)?.label}</h4> : null;
+        return [heading, <button key={entry.key} type="button" className="widget-card deck-library-item" style={{ '--cat': hue(meta.category) } as React.CSSProperties} disabled={busy || Boolean(entry.disabled)}
+          title={[entry.disabled ?? entry.detail, meta.setup].filter(Boolean).join(' · ')} aria-description={meta.setup}
+          onPointerDown={(event) => drag.start(event, entry.choice, entry.title)} onPointerMove={drag.move} onPointerUp={drag.end} onPointerCancel={drag.cancel}
+          onClick={(event) => { if (event.detail === 0) onKeyPick(entry.choice); }}>
+          <span className="widget-card-icon"><Icon size={17} strokeWidth={1.8} aria-hidden /></span>
+          <span className="widget-card-text"><strong>{entry.title}</strong><small>{entry.disabled ?? entry.detail}</small></span>
+          {meta.setup ? <span className="widget-card-setup" aria-hidden>Setup</span> : null}
+        </button>];
+      })}
+    </div> : <p className="widget-shelf-empty">No widget matches “{query}”. Try a shorter word.</p>}
+  </section>;
 }

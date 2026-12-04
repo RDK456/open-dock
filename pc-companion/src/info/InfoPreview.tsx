@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useElementSize } from '../useElementSize';
 import { INFO_LEAGUES, infoStyles, type InfoOptions } from '.';
 import { PRODUCTIVITY_ENTRIES } from './productivity';
+import { SampleBody } from '../WidgetSample';
 
 type Props = { face?: string; info?: InfoOptions; width: number; height: number };
 
@@ -79,10 +80,10 @@ function sample(face: string, style: string, info: InfoOptions, height: number):
       if (style === 'list') return { title: 'Coming up', body: [['Team stand-up', 'In 25 min'], ['Lunch with Sam', '1:00 PM'], ['Design review', 'Tue 10:30 AM']].map(([what, at]) => <div key={what} style={{ ...row, display: 'block' }}><div>{what}</div><div style={muted}>{at}</div></div>) };
       return { title: 'Next meeting', body: <div style={center}><div style={{ fontSize: 20, fontWeight: 600 }}>Team stand-up</div><div style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)' }}>In 25 min</div><div style={muted}>Room 2</div></div> };
     default: {
-      const entry = PRODUCTIVITY_ENTRIES.find(([id]) => id === face);
-      if (entry) return { title: entry[1], body: <div style={center}><div style={{ fontSize: 15 }}>{entry[2]}</div><div style={muted}>Live on the phone</div></div> };
-      // Service and web tiles show live data the phone fetches; the preview names the design.
-      if (face !== 'quote') return { title: face.replace(/_/g, ' ').replace(/^./, (first) => first.toUpperCase()), body: <div style={center}><div style={{ fontSize: 14, fontWeight: 600 }}>{infoStyles(face).find(([id]) => id === style)?.[1]}</div><div style={muted}>{infoStyles(face).find(([id]) => id === style)?.[2]}</div><div style={muted}>Live on the phone</div></div> };
+      if (face !== 'quote') {
+        const title = PRODUCTIVITY_ENTRIES.find(([id]) => id === face)?.[1] ?? face.replace(/_/g, ' ').replace(/^./, (first) => first.toUpperCase());
+        return { title, body: <SampleBody face={face} style={style} /> };
+      }
     }
       if (style === 'bold') return { title: '', body: <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6, borderLeft: '4px solid currentColor', paddingLeft: 12 }}><div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>Simplicity is the ultimate sophistication.</div><div style={muted}>Leonardo da Vinci</div></div> };
       if (style === 'minimal') return { title: '', body: <div style={center}><div style={{ fontSize: 12, fontStyle: 'italic', opacity: 0.8 }}>“Simplicity is the ultimate sophistication.”</div><div style={{ ...muted, fontSize: 10 }}>Leonardo da Vinci</div></div> };

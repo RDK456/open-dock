@@ -55,4 +55,5 @@ jobs:
       - run: node scripts/check-prayer-times.ts
       - run: node scripts/check-pairing-link.ts
       - run: node scripts/check-theme.ts
+      - run: node scripts/check-finishes.ts
       - run: node scripts/check-web-feeds.ts

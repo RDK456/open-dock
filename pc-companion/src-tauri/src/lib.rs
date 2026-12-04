@@ -363,6 +363,9 @@ struct DeckWidget {
     /// How solid the widget's own background is, 0 to 100 (missing means 100). Clock, PC stats and pet widgets.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     opacity: Option<u8>,
+    /// Colours and surface the widget is drawn with; one of WIDGET_FINISHES. Missing means the deck's look.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    finish: Option<String>,
     /// How a clipboard widget scrolls; one of CLIPBOARD_SCROLL. Missing means free swiping.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     scroll: Option<String>,
@@ -461,6 +464,8 @@ const INFO_FACES: &[&str] = &[
     "photos", "camera", "notifications",
 ];
 /// What a slider widget controls.
+/// Widget finishes (phone-app/src/theme-colors.ts).
+const WIDGET_FINISHES: &[&str] = &["midnight", "paper", "black", "accent", "tint", "outline", "glass", "neon", "terminal", "sunset", "ocean", "forest"];
 const SLIDER_FACES: &[&str] = &["volume", "brightness", "app", "mic"];
 const SLIDER_LOOKS: &[&str] = &["bar", "pill", "vertical", "ring", "notch"];
 /// Window switcher designs: icon grid, a list with titles, or a dock bar.
@@ -1060,6 +1065,12 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
             || matches!(widget.kind, DeckWidgetType::Plugin)
     }) {
         return Err("Widget opacity must be 0 to 100, on a built-in widget".into());
+    }
+    if widget.finish.as_deref().is_some_and(|finish| {
+        !WIDGET_FINISHES.contains(&finish)
+            || matches!(widget.kind, DeckWidgetType::Plugin | DeckWidgetType::Clock | DeckWidgetType::PcStats | DeckWidgetType::Pet)
+    }) {
+        return Err("Unknown widget finish".into());
     }
     if widget.scroll.as_deref().is_some_and(|scroll| widget.kind != DeckWidgetType::Clipboard || !CLIPBOARD_SCROLL.contains(&scroll)) {
         return Err("Unknown clipboard scroll style".into());
