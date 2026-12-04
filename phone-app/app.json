@@ -3,7 +3,7 @@
     "name": "Open Dock",
     "slug": "open-dock-phone",
     "scheme": "opendock",
-    "version": "0.0.19",
+    "version": "0.0.20",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "backgroundColor": "#09090b",
@@ -26,7 +26,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 19,
+      "versionCode": 20,
       "permissions": [
         "REQUEST_INSTALL_PACKAGES"
       ]
