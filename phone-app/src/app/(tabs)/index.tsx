@@ -757,11 +757,16 @@ export default function DeckScreen() {
     </View>;
   };
 
-  // Nothing to add to without a PC, a profile, or a free page slot.
-  const addTemplatePage = connected && activeProfile && activeProfile.pages.length < 8
-    ? async (template: string) => {
-      const { pageId, error } = await addTemplate(activeProfile.id, template);
-      if (pageId) void selectPage(pageId);
+  const showPage = (profileId: string, pageId: string) => {
+    if (profileId !== activeProfile?.id) void selectProfile(profileId);
+    void selectPage(pageId);
+  };
+
+  // Templates need the PC; it builds the page.
+  const addTemplatePage = connected
+    ? async (profileId: string, template: string) => {
+      const { pageId, error } = await addTemplate(profileId, template);
+      if (pageId) showPage(profileId, pageId);
       return error;
     }
     : undefined;
@@ -795,7 +800,7 @@ export default function DeckScreen() {
         <MediaToastView toast={mediaSource.toast} bottom={12} onSwitch={(player) => mediaSource.choose(player.id, player.name)} onDismiss={mediaSource.dismissToast} />
         <PlayerSheet visible={mediaSource.sheetOpen} landscape={wide} state={mediaSource.players} onChoose={mediaSource.choose} onClose={mediaSource.closeSheet} />
       </SafeAreaView>
-      <PageOverview control={pinch} pages={activeProfile?.pages ?? []} activeId={activePage?.id} onPick={(id) => void selectPage(id)} renderPage={renderPage} onTemplate={addTemplatePage} />
+      <PageOverview control={pinch} profiles={deckConfig?.profiles ?? []} profileId={activeProfile?.id} activeId={activePage?.id} onPick={showPage} renderPage={renderPage} onTemplate={addTemplatePage} />
       <PerfOverlay />
       {power.overlay}
     </>;
@@ -862,7 +867,7 @@ export default function DeckScreen() {
       <MediaToastView toast={mediaSource.toast} bottom={bottomClearance} onSwitch={(player) => mediaSource.choose(player.id, player.name)} onDismiss={mediaSource.dismissToast} />
       {editTarget ? <ButtonEditor key={editTarget.button?.id ?? `${editTarget.placement.row}-${editTarget.placement.column}`} target={editTarget} onClose={() => setEditTarget(null)} /> : null}
       <PlayerSheet visible={mediaSource.sheetOpen} landscape={wide} state={mediaSource.players} onChoose={mediaSource.choose} onClose={mediaSource.closeSheet} />
-      <PageOverview control={pinch} pages={activeProfile?.pages ?? []} activeId={activePage?.id} onPick={(id) => void selectPage(id)} bottom={bottomClearance} renderPage={renderPage} onTemplate={addTemplatePage} />
+      <PageOverview control={pinch} profiles={deckConfig?.profiles ?? []} profileId={activeProfile?.id} activeId={activePage?.id} onPick={showPage} bottom={bottomClearance} renderPage={renderPage} onTemplate={addTemplatePage} />
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuAway} onPress={() => setMenuOpen(false)} accessibilityRole="button" accessibilityLabel="Close menu">
           <View style={styles.menu}>

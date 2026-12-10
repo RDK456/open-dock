@@ -7125,8 +7125,14 @@ mod deck_layout_tests {
     fn every_template_adds_a_valid_page() {
         let mut config = default_deck_config();
         let profile = config.profiles[0].id.clone();
-        for (at, template) in ["music", "meeting", "work", "monitor", "music"].iter().enumerate() {
-            add_template_page(&mut config, &profile, template, &format!("page-{at}")).unwrap();
+        let listed: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../src/deck-templates.json")).unwrap();
+        // A profile holds 8 pages, so each template gets a fresh one.
+        for template in &listed {
+            let mut fresh = default_deck_config();
+            add_template_page(&mut fresh, &profile, template["id"].as_str().unwrap(), "page-new").unwrap();
+        }
+        for at in 0..2 {
+            add_template_page(&mut config, &profile, "music", &format!("page-{at}")).unwrap();
         }
         assert!(config.profiles[0].pages.iter().any(|page| page.name == "Music 2"));
         assert!(add_template_page(&mut config, &profile, "nope", "page-x").is_err());

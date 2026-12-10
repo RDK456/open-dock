@@ -383,5 +383,664 @@
       }
     ],
     "buttons": []
+  },
+  {
+    "id": "browser",
+    "name": "Browser",
+    "hint": "Tabs, back and forward, reload, find",
+    "rows": 2,
+    "columns": 4,
+    "widgets": [],
+    "buttons": [
+      {
+        "id": "back",
+        "label": "Back",
+        "icon": "app-window",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "ALT",
+            "LEFT"
+          ]
+        }
+      },
+      {
+        "id": "fwd",
+        "label": "Forward",
+        "icon": "app-window",
+        "placement": {
+          "row": 0,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "ALT",
+            "RIGHT"
+          ]
+        }
+      },
+      {
+        "id": "reload",
+        "label": "Reload",
+        "icon": "app-window",
+        "placement": {
+          "row": 0,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "R"
+          ]
+        }
+      },
+      {
+        "id": "find",
+        "label": "Find",
+        "icon": "command",
+        "placement": {
+          "row": 0,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "F"
+          ]
+        }
+      },
+      {
+        "id": "new",
+        "label": "New tab",
+        "icon": "app-window",
+        "placement": {
+          "row": 1,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "T"
+          ]
+        }
+      },
+      {
+        "id": "close",
+        "label": "Close tab",
+        "icon": "app-window",
+        "placement": {
+          "row": 1,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "W"
+          ]
+        }
+      },
+      {
+        "id": "reopen",
+        "label": "Reopen",
+        "icon": "app-window",
+        "placement": {
+          "row": 1,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "SHIFT",
+            "T"
+          ]
+        }
+      },
+      {
+        "id": "address",
+        "label": "Address",
+        "icon": "command",
+        "placement": {
+          "row": 1,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "L"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "coding",
+    "name": "Coding",
+    "hint": "Editor shortcuts: commands, files, search, comment",
+    "rows": 2,
+    "columns": 4,
+    "widgets": [],
+    "buttons": [
+      {
+        "id": "palette",
+        "label": "Commands",
+        "icon": "command",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "SHIFT",
+            "P"
+          ]
+        }
+      },
+      {
+        "id": "file",
+        "label": "Open file",
+        "icon": "command",
+        "placement": {
+          "row": 0,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "P"
+          ]
+        }
+      },
+      {
+        "id": "search",
+        "label": "Search",
+        "icon": "command",
+        "placement": {
+          "row": 0,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "SHIFT",
+            "F"
+          ]
+        }
+      },
+      {
+        "id": "side",
+        "label": "Sidebar",
+        "icon": "app-window",
+        "placement": {
+          "row": 0,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "B"
+          ]
+        }
+      },
+      {
+        "id": "save",
+        "label": "Save",
+        "icon": "command",
+        "placement": {
+          "row": 1,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "S"
+          ]
+        }
+      },
+      {
+        "id": "undo",
+        "label": "Undo",
+        "icon": "command",
+        "placement": {
+          "row": 1,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "Z"
+          ]
+        }
+      },
+      {
+        "id": "redo",
+        "label": "Redo",
+        "icon": "command",
+        "placement": {
+          "row": 1,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "Y"
+          ]
+        }
+      },
+      {
+        "id": "all",
+        "label": "Select all",
+        "icon": "command",
+        "placement": {
+          "row": 1,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "A"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "windows",
+    "name": "Windows",
+    "hint": "Snap windows, show desktop, Explorer",
+    "rows": 2,
+    "columns": 4,
+    "widgets": [],
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Snap left",
+        "icon": "app-window",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "META",
+            "LEFT"
+          ]
+        }
+      },
+      {
+        "id": "up",
+        "label": "Maximise",
+        "icon": "app-window",
+        "placement": {
+          "row": 0,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "META",
+            "UP"
+          ]
+        }
+      },
+      {
+        "id": "down",
+        "label": "Minimise",
+        "icon": "app-window",
+        "placement": {
+          "row": 0,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "META",
+            "DOWN"
+          ]
+        }
+      },
+      {
+        "id": "right",
+        "label": "Snap right",
+        "icon": "app-window",
+        "placement": {
+          "row": 0,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "META",
+            "RIGHT"
+          ]
+        }
+      },
+      {
+        "id": "desk",
+        "label": "Desktop",
+        "icon": "monitor",
+        "placement": {
+          "row": 1,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "META",
+            "D"
+          ]
+        }
+      },
+      {
+        "id": "tasks",
+        "label": "Task view",
+        "icon": "monitor",
+        "placement": {
+          "row": 1,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "META",
+            "TAB"
+          ]
+        }
+      },
+      {
+        "id": "files",
+        "label": "Explorer",
+        "icon": "command",
+        "placement": {
+          "row": 1,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "META",
+            "E"
+          ]
+        }
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "icon": "command",
+        "placement": {
+          "row": 1,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "META",
+            "I"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "gaming",
+    "name": "Gaming",
+    "hint": "FPS and temperatures, volume, mic mute",
+    "rows": 3,
+    "columns": 4,
+    "widgets": [
+      {
+        "id": "fps",
+        "type": "pc_stats",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 2
+        },
+        "metric": "fps"
+      },
+      {
+        "id": "gputemp",
+        "type": "pc_stats",
+        "placement": {
+          "row": 0,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "metric": "gputemp"
+      },
+      {
+        "id": "cputemp",
+        "type": "pc_stats",
+        "placement": {
+          "row": 0,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "metric": "cputemp"
+      },
+      {
+        "id": "vol",
+        "type": "slider",
+        "placement": {
+          "row": 1,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 4
+        },
+        "face": "volume"
+      }
+    ],
+    "buttons": [
+      {
+        "id": "micmute",
+        "label": "Mic",
+        "icon": "mic",
+        "placement": {
+          "row": 2,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 2
+        },
+        "action": {
+          "type": "system",
+          "command": "mic_mute"
+        }
+      },
+      {
+        "id": "shot",
+        "label": "Screenshot",
+        "icon": "monitor",
+        "placement": {
+          "row": 2,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "system",
+          "command": "screenshot"
+        }
+      },
+      {
+        "id": "output",
+        "label": "Output",
+        "icon": "headphones",
+        "placement": {
+          "row": 2,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "system",
+          "command": "next_audio_output"
+        }
+      }
+    ]
+  },
+  {
+    "id": "desk",
+    "name": "Desk clock",
+    "hint": "A big clock with what is playing",
+    "rows": 3,
+    "columns": 4,
+    "widgets": [
+      {
+        "id": "clock",
+        "type": "clock",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 2,
+          "columnSpan": 4
+        },
+        "face": "flip"
+      },
+      {
+        "id": "now",
+        "type": "now_playing",
+        "placement": {
+          "row": 2,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 4
+        }
+      }
+    ],
+    "buttons": []
+  },
+  {
+    "id": "night",
+    "name": "Night",
+    "hint": "Brightness, volume, lock and sleep",
+    "rows": 3,
+    "columns": 4,
+    "widgets": [
+      {
+        "id": "bright",
+        "type": "slider",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 4
+        },
+        "face": "brightness"
+      },
+      {
+        "id": "vol",
+        "type": "slider",
+        "placement": {
+          "row": 1,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 4
+        },
+        "face": "volume"
+      }
+    ],
+    "buttons": [
+      {
+        "id": "lock",
+        "label": "Lock",
+        "icon": "command",
+        "placement": {
+          "row": 2,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 2
+        },
+        "action": {
+          "type": "system",
+          "command": "lock"
+        }
+      },
+      {
+        "id": "sleep",
+        "label": "Sleep",
+        "icon": "monitor",
+        "placement": {
+          "row": 2,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 2
+        },
+        "action": {
+          "type": "system",
+          "command": "sleep"
+        }
+      }
+    ]
   }
 ]
