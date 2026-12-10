@@ -19,7 +19,7 @@ const ORIENTATIONS: Option<string>[] = [['auto', 'Auto'], ['portrait', 'Portrait
 const BORDERS: Option<boolean>[] = [[true, 'Bordered'], [false, 'Borderless']];
 const ICON_STYLES: Option<string>[] = [['plain', 'Plain'], ['badge', 'Badge'], ['ring', 'Ring'], ['glow', 'Glow']];
 // The phone's own defaults, shown until the phone has shared its settings.
-const DEFAULTS: Required<PhoneLook> = { look: 'classic', mode: 'system', accent: '', corners: 'default', wallpaper: 'aurora', motion: true, keyOpacity: 0.55, imageOpacity: 1, orientation: 'auto', gradient: 0.5, gradientFrom: '', gradientTo: '', keyBorders: true, widgetBorders: true, iconStyle: 'plain' };
+const DEFAULTS: Required<PhoneLook> = { look: 'faceplate', mode: 'system', accent: '', corners: 'default', wallpaper: 'aurora', motion: true, keyOpacity: 0.55, imageOpacity: 1, orientation: 'auto', gradient: 0.5, gradientFrom: '', gradientTo: '', keyBorders: true, widgetBorders: true, iconStyle: 'plain' };
 
 function Row<T extends string | number | boolean>({ title, note, options, value, onChange }: { title: string; note?: string; options: Option<T>[]; value: T; onChange: (value: T) => void }) {
   return <section className="device-navigation-setting appearance-setting">
@@ -50,7 +50,7 @@ export function PhoneLookSetting() {
     <div className="setting-group">
     <section className="device-navigation-setting appearance-setting">
       <div className="device-navigation-copy"><h2>Design</h2><p>How the deck looks on your phone.</p></div>
-      <LookGallery value={now.look ?? 'classic'} scheme={now.mode === 'light' ? 'light' : 'dark'} onChange={(value) => set({ look: value })} />
+      <LookGallery value={now.look ?? 'faceplate'} scheme={now.mode === 'light' ? 'light' : 'dark'} onChange={(value) => set({ look: value })} />
     </section>
     <Row title="Orientation" note="Auto turns with the phone." options={ORIENTATIONS} value={now.orientation} onChange={(value) => set({ orientation: value })} />
     <Row title="Light or dark" note="System follows the phone's own setting." options={MODES} value={now.mode} onChange={(value) => set({ mode: value })} />

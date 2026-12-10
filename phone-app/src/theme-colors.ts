@@ -125,16 +125,16 @@ export function parseMode(value: unknown): ThemeMode {
  * The deck's look. Classic is the plain design above. The others are complete designs with their own palette and
  * key shape. Every look comes in light and dark and follows the light/dark choice.
  */
-export type NewLook = 'control' | 'lumi' | 'neo' | 'brutal' | 'candy' | 'mosaic' | 'terminal' | 'oled';
+export type NewLook = 'faceplate' | 'control' | 'lumi' | 'neo' | 'brutal' | 'candy' | 'mosaic' | 'terminal' | 'oled';
 export type Look = 'classic' | 'studio' | 'atelier' | 'signal' | 'glass' | 'funk' | 'dock' | NewLook;
-export const LOOKS: [Look, string][] = [['classic', 'Classic'], ['studio', 'Studio'], ['atelier', 'Atelier'], ['signal', 'Signal'], ['glass', 'Glass'], ['funk', 'Funk'], ['dock', 'Dock'], ['control', 'Control'], ['lumi', 'Lumi'], ['neo', 'Soft'], ['brutal', 'Brutal'], ['candy', 'Candy'], ['mosaic', 'Mosaic'], ['terminal', 'Terminal'], ['oled', 'OLED']];
+export const LOOKS: [Look, string][] = [['faceplate', 'Console'], ['classic', 'Classic'], ['studio', 'Studio'], ['atelier', 'Atelier'], ['signal', 'Signal'], ['glass', 'Glass'], ['funk', 'Funk'], ['dock', 'Dock'], ['control', 'Control'], ['lumi', 'Lumi'], ['neo', 'Soft'], ['brutal', 'Brutal'], ['candy', 'Candy'], ['mosaic', 'Mosaic'], ['terminal', 'Terminal'], ['oled', 'OLED']];
 
 // Looks that were retired move to the nearest design that replaced them.
 const RETIRED: Record<string, Look> = { console: 'signal', bento: 'studio', desk: 'atelier' };
 
 export function parseLook(value: unknown): Look {
   if (typeof value === 'string' && value in RETIRED) return RETIRED[value];
-  return LOOKS.find(([id]) => id === value)?.[0] ?? 'classic';
+  return LOOKS.find(([id]) => id === value)?.[0] ?? 'faceplate';
 }
 
 /** How a deck key is drawn in a look. */
@@ -162,6 +162,8 @@ export type KeyLook = {
   touchLight?: string;
   /** Bare, larger icons with no label, as in a phone's dock. */
   iconOnly?: boolean;
+  /** Fill and ink of a key whose switch is on (muted). */
+  lit?: [string, string];
 };
 
 // Studio: a precise dark tool. Near-black with a cool tint, hairlines, one violet accent.
@@ -278,8 +280,11 @@ const dockLight: Colors = {
 // The newer designs, each described by a few colours per light/dark and the shape of its keys.
 // Seed: background, panel, raised, pressed, text, accent, ink on accent, then the backdrop's two ends and its light.
 type Seed = [bg: string, panel: string, raised: string, pressed: string, text: string, accent: string, onAccent: string, from: string, to: string, glow: string];
-type Design = { hint: string; dark: Seed; light: Seed; radius: number; borderWidth: number; labelWeight: KeyLook['labelWeight']; font?: string; caps?: boolean; edge?: 'ink'; lift?: 'soft' | 'hard' | 'neo' | 'glow'; frost?: boolean; tiles?: [string, string][] };
+type Design = { hint: string; dark: Seed; light: Seed; radius: number; borderWidth: number; labelWeight: KeyLook['labelWeight']; font?: string; caps?: boolean; edge?: 'ink'; lift?: 'soft' | 'hard' | 'neo' | 'glow'; frost?: boolean; tiles?: [string, string][]; lit?: [string, string] };
 export const DESIGNS: Record<NewLook, Design> = {
+  faceplate: { hint: 'Black widgets on a hardware faceplate, orange when on.', radius: 20, borderWidth: 0, labelWeight: '600', tiles: [['#121211', '#f4f4f2']], lit: ['#ff6a2b', '#140500'],
+    dark: ['#262625', '#2e2e2c', '#383836', '#464643', '#f4f4f2', '#ff7a3d', '#140500', '#262625', '#262625', '#262625'],
+    light: ['#d6d6d2', '#e2e2de', '#eeeeea', '#c6c6c1', '#121211', '#8f3304', '#ffffff', '#d6d6d2', '#d6d6d2', '#d6d6d2'] },
   control: { hint: 'Frosted control-centre tiles, big and round, on a deep blue.', radius: 28, borderWidth: 0, labelWeight: '600', frost: true,
     dark: ['#0b0f17', '#151b28', '#1e2636', '#2a3447', '#f4f7ff', '#8ec5ff', '#061423', '#0b1220', '#2a3a5c', '#3b82f6'],
     light: ['#e9edf5', '#f6f8fc', '#ffffff', '#dbe2ee', '#10141f', '#1e3a8a', '#ffffff', '#dfe7f5', '#f6f3fb', '#7fb0ff'] },
@@ -318,8 +323,8 @@ function designColors(design: Design, scheme: Scheme): Colors {
     ...(dark
       ? { muted: '#b6b6c2', faint: '#9494a2', mint: '#4ade80', goodBg: panel, red: '#ff8a8a' }
       : { muted: '#41414b', faint: '#50505b', mint: '#11632f', goodBg: '#ffffff', red: '#a31515', warn: '#744403', star: '#b45309' }),
-    bg, panel, panelRaised, pressed, text, accent, onAccent, border: pressed, borderStrong: veil(0.22), borderActive: veil(0.34), borderFocus: accent,
-    float: panelRaised, floatSoft: panel, glass: design.frost ? (dark ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.72)') : panel, glassBorder: veil(0.1), glow: `${glow}33`,
+    bg, panel, panelRaised, pressed, text, accent, onAccent, ...(design.lit && !dark ? { blue: '#1c56b0' } : {}), border: pressed, borderStrong: veil(0.22), borderActive: veil(0.34), borderFocus: accent,
+    float: panelRaised, floatSoft: panel, glass: design.frost ? (dark ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.72)') : panel, glassBorder: veil(0.1), glow: `${design.lit ? accent : glow}33`,
   };
 }
 
@@ -329,7 +334,7 @@ function designKey(design: Design, colors: Colors, scheme: Scheme): KeyLook {
     : design.lift === 'neo' ? (light ? '6px 6px 14px rgba(120,130,150,0.35), -6px -6px 14px rgba(255,255,255,0.95)' : '6px 6px 14px rgba(0,0,0,0.45), -5px -5px 12px rgba(255,255,255,0.05)')
     : design.lift === 'glow' ? `0px 8px 22px ${design[scheme][9]}38`
     : design.lift === 'soft' ? '0px 6px 16px rgba(0,0,0,0.18)' : undefined;
-  return { radius: design.radius, borderWidth: design.borderWidth, bg: colors.glass, border: design.edge === 'ink' ? (light ? colors.text : colors.borderActive) : colors.glassBorder, shadow, ink: colors.text, labelSize: design.font ? 11 : 13, labelWeight: design.labelWeight, font: design.font, caps: design.caps, tracking: design.caps ? 1 : undefined, iconStroke: design.labelWeight === '800' ? 2.2 : 1.7, motion: design.caps ? 'step' : 'spring', tiles: design.tiles };
+  return { radius: design.radius, borderWidth: design.borderWidth, bg: colors.glass, border: design.edge === 'ink' ? (light ? colors.text : colors.borderActive) : colors.glassBorder, shadow, ink: colors.text, labelSize: design.font ? 11 : 13, labelWeight: design.labelWeight, font: design.font, caps: design.caps, tracking: design.caps ? 1 : undefined, iconStroke: design.labelWeight === '800' ? 2.2 : 1.7, motion: design.caps ? 'step' : 'spring', tiles: design.tiles, lit: design.lit };
 }
 
 export const LOOK_THEMES: Record<Exclude<Look, 'classic'>, Record<Scheme, Colors>> = {
@@ -482,6 +487,8 @@ function palette(base: Colors, panel: string, text: string, accent: string, onAc
 }
 
 const FIXED: Record<string, [dark: boolean, panel: string, text: string, accent: string, onAccent: string]> = {
+  // The Console design's own widget surface; not offered in the finish list.
+  tile: [true, '#121211', '#f4f4f2', '#ff6a2b', '#140500'],
   midnight: [true, '#0f1424', '#eef1fb', '#8ea2ff', '#0b1020'],
   paper: [false, '#f6efe0', '#2b2418', '#8a3b12', '#fff8ec'],
   black: [true, '#000000', '#f4f4f5', '#e4e4e7', '#09090b'],
@@ -498,6 +505,9 @@ const FIXED: Record<string, [dark: boolean, panel: string, text: string, accent:
   blueprint: [true, '#0b3d7a', '#eef6ff', '#a8dcff', '#04213f'],
   crt: [true, '#07140c', '#a9ffc4', '#ffd166', '#1a1200'],
 };
+
+/** The finish a widget draws with: its own, else the Console design's black tile. */
+export const lookFinish = (look: Look, finish: string | undefined) => finish ?? (look === 'faceplate' ? 'tile' : undefined);
 
 /** The colours a widget with this finish draws with; `colors` is the deck's own palette. */
 export function finishColors(finish: string | undefined, colors: Colors): Colors {

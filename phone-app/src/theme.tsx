@@ -15,7 +15,7 @@ function readMode(): ThemeMode {
   try { return parseMode(Storage.getItemSync(KEY)); } catch { return 'system'; }
 }
 function readLook(): Look {
-  try { return parseLook(Storage.getItemSync(LOOK_KEY)); } catch { return 'classic'; }
+  try { return parseLook(Storage.getItemSync(LOOK_KEY)); } catch { return 'faceplate'; }
 }
 
 let mode: ThemeMode = readMode();

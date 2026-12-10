@@ -140,6 +140,77 @@
 /* Designed looks. Each sits on the light or dark base the user chose and replaces what differs.
    The --key-* tokens draw the deck's keys; tiled looks deal --tile-N blocks out to the keys in turn. The phone has
    the same looks in phone-app/src/theme-colors.ts. */
+:root[data-look="faceplate"] {
+  --background: #262625;
+  --sidebar: #2e2e2c;
+  --card: #2e2e2c;
+  --card-raised: #383836;
+  --border: #464643;
+  --foreground: #f4f4f2;
+  --muted: #bcbcb8;
+  --subtle: #a2a29e;
+  --z850: #383836;
+  --z950: #2e2e2c;
+  --rail: #2e2e2c;
+  --rail-text: #f4f4f2;
+  --rail-muted: #bcbcb8;
+  --rail-hover: #383836;
+  --rail-selected: #121211;
+  --rail-selected-text: #ff7a3d;
+  --accent: #ff7a3d;
+  --accent-hover: #ff7a3d;
+  --accent-text: #140500;
+  --red: #ff8a8a;
+  --key-bg: #121211;
+  --key-border: rgb(255 255 255 / 8%);
+  --key-border-width: 1px;
+  --key-radius: 18px;
+  --key-shadow: 0 3px 8px rgb(0 0 0 / 25%);
+  --key-shadow-hover: 0 0 0 2px #ff6a2b;
+  --key-ink: #f4f4f2;
+  --key-label-size: 13px;
+  --key-label-weight: 600;
+  --look-glow: rgb(0 0 0 / 0%);
+  --look-from: #262625;
+  --look-to: #262625;
+}
+:root[data-look="faceplate"][data-theme="light"] {
+  --background: #d6d6d2;
+  --sidebar: #e2e2de;
+  --card: #e2e2de;
+  --card-raised: #eeeeea;
+  --border: #bfbfba;
+  --foreground: #121211;
+  --muted: #3b3b38;
+  --subtle: #4a4a46;
+  --z850: #eeeeea;
+  --z950: #e2e2de;
+  --rail: #e2e2de;
+  --rail-text: #121211;
+  --rail-muted: #3b3b38;
+  --rail-hover: #eeeeea;
+  --rail-selected: #121211;
+  --rail-selected-text: #ff7a3d;
+  --accent: #8f3304;
+  --accent-hover: #8f3304;
+  --accent-text: #ffffff;
+  --red: #8f1111;
+  --warn-text: #5c3700;
+  --key-bg: #121211;
+  --key-border: rgb(255 255 255 / 8%);
+  --key-border-width: 1px;
+  --key-radius: 18px;
+  --key-shadow: 0 3px 8px rgb(0 0 0 / 25%);
+  --key-shadow-hover: 0 0 0 2px #ff6a2b;
+  --key-ink: #f4f4f2;
+  --key-label-size: 13px;
+  --key-label-weight: 600;
+  --look-glow: rgb(0 0 0 / 0%);
+  --look-from: #d6d6d2;
+  --look-to: #d6d6d2;
+  --green: #0f7a38;
+  --star: #946700;
+}
 :root[data-look="studio"] {
   --background: #08090a;
   --sidebar: #08090a;
@@ -1914,6 +1985,7 @@ html:has(.app-shell.glass-window), body:has(.app-shell.glass-window) { backgroun
 [data-look="funk"] .deck-canvas > .deck-button:nth-child(5n+5) { --key-bg: var(--tile-5); --key-ink: var(--tile-ink-5); }
 [data-look="glass"] body { background: radial-gradient(60% 50% at 15% 10%, var(--aurora-1), transparent 70%) fixed, radial-gradient(50% 50% at 85% 35%, var(--aurora-2), transparent 70%) fixed, radial-gradient(60% 60% at 50% 100%, var(--aurora-3), transparent 70%) fixed, var(--background); }
 [data-look="glass"] .deck-canvas-wrap { background: var(--key-bg); }
+[data-look="faceplate"] .deck-canvas-wrap { background: transparent; border-color: var(--border); box-shadow: none; }
 [data-look="glass"] .deck-canvas-wrap, [data-look="glass"] .deck-button:not(.deck-slot):not(.clock-widget) { backdrop-filter: blur(18px) saturate(1.4); }
 [data-look="dock"] body { background: radial-gradient(70% 55% at 12% 0%, var(--look-glow), transparent 70%) fixed, linear-gradient(135deg, var(--background), var(--z900)) fixed; }
 [data-look="dock"] .deck-canvas-wrap { border-color: transparent; box-shadow: none; background: transparent; }

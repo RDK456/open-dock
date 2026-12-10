@@ -13,9 +13,9 @@
           var saved = localStorage.getItem("opendock.appearance");
           light = saved === "light" || (saved !== "dark" && window.matchMedia("(prefers-color-scheme: light)").matches);
           // Every look comes in light and dark (theme.tsx).
-          var look = localStorage.getItem("opendock.look");
+          var look = localStorage.getItem("opendock.look") || "faceplate";
           look = { console: "signal", bento: "studio", desk: "atelier" }[look] || look;
-          if (/^(studio|atelier|signal|glass|funk|dock|control|lumi|neo|brutal|candy|mosaic|terminal|oled)$/.test(look)) document.documentElement.setAttribute("data-look", look);
+          if (/^(faceplate|studio|atelier|signal|glass|funk|dock|control|lumi|neo|brutal|candy|mosaic|terminal|oled)$/.test(look)) document.documentElement.setAttribute("data-look", look);
         } catch (e) {
           try { light = window.matchMedia("(prefers-color-scheme: light)").matches; } catch (e2) { /* dark */ }
         }

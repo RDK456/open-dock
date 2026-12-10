@@ -25,7 +25,7 @@ const RETIRED: Record<string, Look> = { console: 'signal', bento: 'studio', desk
 
 export function parseLook(value: unknown): Look {
   if (typeof value === 'string' && value in RETIRED) return RETIRED[value];
-  return LOOKS.find(([id]) => id === value)?.[0] ?? 'classic';
+  return LOOKS.find(([id]) => id === value)?.[0] ?? 'faceplate';
 }
 
 const systemIsLight = () => window.matchMedia('(prefers-color-scheme: light)').matches;
@@ -35,7 +35,7 @@ function readMode(): ThemeMode {
   try { return parseMode(localStorage.getItem(KEY)); } catch { return 'system'; }
 }
 function readLook(): Look {
-  try { return parseLook(localStorage.getItem(LOOK_KEY)); } catch { return 'classic'; }
+  try { return parseLook(localStorage.getItem(LOOK_KEY)); } catch { return 'faceplate'; }
 }
 
 // Motion is this app's own switch (on unless turned off); the PC's reduce-motion setting is not consulted.

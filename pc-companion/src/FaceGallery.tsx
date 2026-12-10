@@ -1,20 +1,21 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, LayoutGrid, Search, X } from 'lucide-react';
-import { darkColors, finishColors, finishTile, lightColors, WIDGET_FINISHES } from './phone-colors';
+import { darkColors, finishColors, finishTile, lightColors, lookFinish, WIDGET_FINISHES } from './phone-colors';
 import { PanelSection } from './SettingsPanel';
-import { useTheme } from './theme';
+import { useLook, useTheme } from './theme';
 
 export type Design = [id: string, name: string, detail: string];
 
 /** Draws its children in a finish's colours, the way the phone's tile would. Without a finish it adds nothing. */
 export function FinishFrame({ finish, children }: { finish?: string; children: ReactNode }) {
   const base = useTheme() === 'light' ? lightColors : darkColors;
-  const tile = finishTile(finish, base);
+  const worn = lookFinish(useLook(), finish);
+  const tile = finishTile(worn, base);
   if (!tile) return <>{children}</>;
-  const c = finishColors(finish, base);
+  const c = finishColors(worn, base);
   const style = { ...tile, borderStyle: 'solid', color: c.text, '--foreground': c.text, '--muted': c.muted, '--subtle': c.faint, '--accent': c.accent, '--card': c.panel, '--card-raised': c.panelRaised, '--border': c.border, '--z700': c.borderStrong, '--z800': c.pressed, '--z850': c.panelRaised, '--z900': c.panelRaised, '--z940': c.panel, '--z955': c.panel } as unknown as CSSProperties;
-  return <div className="finish-frame" data-finish={finish} style={style}>{children}</div>;
+  return <div className="finish-frame" data-finish={worn} style={style}>{children}</div>;
 }
 
 type Props = {
