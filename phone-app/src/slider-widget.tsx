@@ -147,7 +147,8 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
   const shown = scrub ?? (held ?? value ?? 0) / 100;
   const percent = value === undefined && scrub === null && held === null ? '—' : `${Math.round(shown * 100)}%`;
   const accent = muted ? colors.muted : color ?? colors.blue;
-  const unit = Math.max(22, Math.min(vertical ? size.width / 2 : size.height, (vertical ? size.height : size.width) / 4) || 40);
+  // Rows cap the icon and number so the track keeps most of the width.
+  const unit = Math.max(22, Math.min(vertical ? size.width / 2 : Math.min(52, size.height), (vertical ? size.height : size.width) / 4) || 40);
   const Icon = brightness ? Sun : mic ? muted ? MicOff : Mic : muted ? VolumeX : perApp ? AppWindow : Volume2;
   const name = perApp ? app ?? focusedApp ?? 'App in focus' : null;
   const label = brightness ? 'PC brightness' : mic ? 'Microphone' : perApp ? `${name} volume` : 'PC volume';

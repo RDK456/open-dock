@@ -14,7 +14,7 @@ const TABS = [
   { name: 'touch', href: '/touch', label: 'Touch' },
   { name: 'voice', href: '/voice', label: 'Voice' },
   { name: 'camera', href: '/camera', label: 'Camera' },
-  { name: 'connect', href: '/connect', label: 'Connect' },
+  { name: 'connect', href: '/connect', label: 'Settings' },
 ] as const;
 type TabName = (typeof TABS)[number]['name'];
 
@@ -50,7 +50,7 @@ function Icon({ name, color, stroke, size = 22 }: { name: TabName; color: string
       </> : name === 'camera' ? <>
         <Path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" {...line} /><Circle cx={12} cy={13} r={3.5} {...line} />
       </> : <>
-        <Path d="M12 20h.01"{...line} /><Path d="M2 8.82a15 15 0 0 1 20 0" {...line} /><Path d="M5 12.86a10 10 0 0 1 14 0" {...line} /><Path d="M8.5 16.43a5 5 0 0 1 7 0" {...line} />
+        <Path d="M21 6h-8M7 6H3M21 12h-4M11 12H3M21 18h-8M7 18H3" {...line} /><Circle cx={10} cy={6} r={2.5} {...line} /><Circle cx={14} cy={12} r={2.5} {...line} /><Circle cx={10} cy={18} r={2.5} {...line} />
       </>}
     </Svg>
   );
@@ -87,9 +87,12 @@ const Item = forwardRef<ViewType, ItemProps>(function Item({ tab, look, badge, r
     case 'signal':
       body = <Text style={[styles.signalLabel, { color: ink }]}>{tab.label.toUpperCase()}</Text>;
       break;
-    default:
+    case 'funk':
       // When narrow only the current tab keeps its name (every tab still has its accessibility label).
-      body = <><Icon name={tab.name} color={ink} stroke={key.iconStroke} size={20} />{compact && !isFocused ? null : <Text style={[look === 'funk' ? styles.funkLabel : styles.dockLabel, { color: ink }]}>{tab.label}</Text>}</>;
+      body = <><Icon name={tab.name} color={ink} stroke={key.iconStroke} size={20} />{compact && !isFocused ? null : <Text style={[styles.funkLabel, { color: ink }]}>{tab.label}</Text>}</>;
+      break;
+    default:
+      body = <View style={styles.stacked}><Icon name={tab.name} color={ink} stroke={key.iconStroke} size={22} /><Text style={[styles.dockLabel, { color: ink }]}>{tab.label}</Text></View>;
   }
   return (
     <Pressable ref={ref} {...(press as PressableProps)} onPressIn={(event) => { squash(0.88); (press as PressableProps).onPressIn?.(event); }} onPressOut={(event) => { squash(1); (press as PressableProps).onPressOut?.(event); }} style={s.item} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected: !!isFocused }}>
@@ -124,7 +127,7 @@ function itemStyles(look: Look, colors: Colors, on: boolean, rail: boolean, comp
     case 'funk':
       return { ink: on ? colors.onAccent : colors.text, item: [styles.funkItem, compact && !on && styles.itemIconOnly, { borderColor: colors.glassBorder, backgroundColor: on ? colors.accent : colors.panelRaised }] };
     default:
-      return { ink: on ? colors.text : colors.muted, item: [styles.dockItem, compact && !on && styles.itemIconOnly, on && { backgroundColor: look === 'glass' ? colors.glass : colors.pressed, borderColor: colors.glassBorder }] };
+      return { ink: on ? colors.text : colors.muted, item: [styles.dockItem, on && { backgroundColor: look === 'glass' ? colors.glass : colors.pressed, borderColor: colors.glassBorder }] };
   }
 }
 
@@ -242,8 +245,9 @@ const styles = StyleSheet.create({
   signalItem: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
   signalLabel: { fontFamily: 'monospace', fontSize: 11, fontWeight: '500', letterSpacing: 1.6 },
   softDock: { borderRadius: 28, padding: 6, gap: 4, shadowOpacity: 0.4, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
-  dockItem: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 22, borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 16, paddingVertical: 10 },
-  dockLabel: { fontSize: 13, fontWeight: '600' },
+  dockItem: { width: 66, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 22, borderWidth: 1, borderColor: 'transparent' },
+  stacked: { alignItems: 'center', gap: 3 },
+  dockLabel: { fontSize: 11, fontWeight: '600' },
 
   funkDock: { borderRadius: 20, padding: 6, gap: 8, borderWidth: 3, borderBottomWidth: 7 },
   funkItem: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 14, borderWidth: 3 },

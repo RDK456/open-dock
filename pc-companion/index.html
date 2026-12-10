@@ -15,7 +15,7 @@
           // Every look comes in light and dark (theme.tsx).
           var look = localStorage.getItem("opendock.look");
           look = { console: "signal", bento: "studio", desk: "atelier" }[look] || look;
-          if (/^(studio|atelier|signal|glass|funk)$/.test(look)) document.documentElement.setAttribute("data-look", look);
+          if (/^(studio|atelier|signal|glass|funk|dock|control|lumi|neo|brutal|candy|mosaic|terminal|oled)$/.test(look)) document.documentElement.setAttribute("data-look", look);
         } catch (e) {
           try { light = window.matchMedia("(prefers-color-scheme: light)").matches; } catch (e2) { /* dark */ }
         }

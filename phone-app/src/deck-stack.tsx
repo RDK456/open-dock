@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
 import { haptic, motionOn } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
@@ -8,15 +8,12 @@ const STYLES = ['Fling', 'Slide', 'Flip', 'Zoom'] as const;
 type SwipeStyle = (typeof STYLES)[number];
 
 /**
- * Pages drawn as a stack of glass cards: the page on top, the next ones peeking out behind it by name.
- * Swipe the top card sideways to deal the next page, in one of four styles (tap the style chip to change it).
- * Any other page change, like opening a folder, zooms the new card in.
+ * The deck's pages: named chips on top, the page under them. Swipe sideways to deal the next page, in one of four
+ * styles (long-press a chip to change it). Any other page change, like opening a folder, zooms the new page in.
  */
-export function DeckStack({ pages, index, onChange, peek = 12, children }: { pages: { id: string; name: string }[]; index: number; onChange: (next: number) => void; peek?: number; children: ReactNode }) {
+export function DeckStack({ pages, index, onChange, children }: { pages: { id: string; name: string }[]; index: number; onChange: (next: number) => void; children: ReactNode }) {
   const styles = useStyles(makeStyles);
   const { surface } = useTheme();
-  // The look's corners and edges; Funk's thick bottom edge stands in for a hard shadow.
-  const edge = { borderRadius: surface.radius, borderWidth: surface.border, borderBottomWidth: surface.base ?? surface.border };
   const [x] = useState(() => new Animated.Value(0));
   const [rise] = useState(() => new Animated.Value(1));
   const [enterFrom] = useState(() => new Animated.Value(0));
@@ -81,8 +78,6 @@ export function DeckStack({ pages, index, onChange, peek = 12, children }: { pag
     onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(),
   }));
 
-  // The cards stacked behind are the next pages round the loop.
-  const behind = pages.length > 1 ? [1, 2].filter((step) => step < pages.length).map((step) => pages[(index + step) % pages.length]) : [];
   const span = Math.max(1, cardWidth);
   const leaving = x.interpolate({ inputRange: [-span, 0, span], outputRange: [1, 0, 1], extrapolate: 'clamp' });
   const zoomScale = zoomIn.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] });
@@ -91,7 +86,7 @@ export function DeckStack({ pages, index, onChange, peek = 12, children }: { pag
     Fling: [
       { translateX: x },
       { rotate: x.interpolate({ inputRange: [-400, 0, 400], outputRange: ['-7deg', '0deg', '7deg'], extrapolate: 'clamp' }) },
-      { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [peek * 2, 0] }) },
+      { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
       { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.93, 1] }) },
     ],
     Slide: [{ translateX: Animated.add(x, Animated.multiply(Animated.subtract(1, rise), enterFrom)) }],
@@ -109,21 +104,14 @@ export function DeckStack({ pages, index, onChange, peek = 12, children }: { pag
   const fade = swipe === 'Zoom' || swipe === 'Flip' ? Animated.multiply(leaving.interpolate({ inputRange: [0, 1], outputRange: [1, 0.2] }), rise.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] })) : 1;
 
   return (
-    <View style={[styles.wrap, { paddingTop: peek * behind.length + 4 }]} onLayout={(event) => { width.current = event.nativeEvent.layout.width; setCardWidth(width.current); }}>
-      {behind.map((page, depth) => <View key={page.id} pointerEvents="none" style={[styles.card, edge, styles.ghost, { top: peek * (behind.length - 1 - depth), transform: [{ scale: 1 - 0.035 * (depth + 1) }], opacity: 0.55 - depth * 0.18 }]}>
-        <Text style={styles.ghostName} numberOfLines={1}>{page.name}</Text>
-      </View>).reverse()}
-      <Animated.View style={[styles.card, edge, styles.top, !surface.lift && styles.flat, { opacity: Animated.multiply(fade, zoomIn), transform: [...motion[swipe], { scale: zoomScale }] as never }]} {...responder.panHandlers}>
-        <View style={styles.cardHead}>
-          <Text style={[styles.pageName, surface.title]} numberOfLines={1}>{pages[index]?.name}</Text>
-          {pages.length > 1 ? <Pressable style={[styles.styleChip, { borderRadius: surface.chipRadius }]} onPress={cycle} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Swipe animation: ${swipe}. Tap to change.`}>
-            <Text style={styles.styleChipText}>{swipe}</Text>
-          </Pressable> : null}
-          {pages.length > 1 ? <View style={styles.pips} accessibilityLabel={`Page ${index + 1} of ${pages.length}`}>
-            {pages.map((page, at) => <View key={page.id} style={[styles.pip, at === index && styles.pipOn, { height: surface.pip.size, width: at === index ? surface.pip.on : surface.pip.size, borderRadius: surface.pip.radius }]} />)}
-          </View> : null}
-        </View>
-        <View style={styles.body}>{children}</View>
+    <View style={styles.wrap} onLayout={(event) => { width.current = event.nativeEvent.layout.width; setCardWidth(width.current); }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
+        {pages.map((page, at) => <Pressable key={page.id} style={[styles.chip, { borderRadius: surface.chipRadius >= 100 ? 999 : surface.chipRadius + 7 }, at === index && styles.chipOn]} onPress={() => { if (at !== index) { haptic.select(); onChange(at); } }} onLongPress={cycle} accessibilityRole="tab" accessibilityLabel={`${page.name}, page ${at + 1} of ${pages.length}. Long press to change the swipe animation, now ${swipe}.`} accessibilityState={{ selected: at === index }}>
+          <Text style={[styles.chipText, at === index && styles.chipTextOn]} numberOfLines={1}>{page.name}</Text>
+        </Pressable>)}
+      </ScrollView>
+      <Animated.View style={[styles.body, { opacity: Animated.multiply(fade, zoomIn), transform: [...motion[swipe], { scale: zoomScale }] as never }]} {...responder.panHandlers}>
+        {children}
       </Animated.View>
     </View>
   );
@@ -131,17 +119,11 @@ export function DeckStack({ pages, index, onChange, peek = 12, children }: { pag
 
 const makeStyles = (colors: Colors) => StyleSheet.create({
   wrap: { flex: 1 },
-  card: { borderRadius: 28, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.glass },
-  ghost: { position: 'absolute', left: 0, right: 0, height: 80, paddingHorizontal: 18, paddingTop: 2 },
-  ghostName: { color: colors.muted, fontSize: 11, fontWeight: '600', letterSpacing: 0.3 },
-  top: { flex: 1, padding: 12, backgroundColor: colors.panelRaised, shadowColor: colors.text, shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, paddingBottom: 10, gap: 12 },
-  pageName: { flex: 1, color: colors.text, fontSize: 17, fontWeight: '700' },
-  styleChip: { paddingHorizontal: 9, height: 22, borderRadius: 11, justifyContent: 'center', borderWidth: 1, borderColor: colors.glassBorder },
-  styleChipText: { color: colors.muted, fontSize: 11, fontWeight: '600' },
-  pips: { flexDirection: 'row', gap: 5 },
-  pip: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.borderStrong },
-  pipOn: { width: 18, backgroundColor: colors.accent },
-  flat: { shadowOpacity: 0, elevation: 0 },
+  chipScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 12 },
+  chips: { flexDirection: 'row', gap: 8 },
+  chip: { minHeight: 36, maxWidth: 180, justifyContent: 'center', paddingHorizontal: 16, backgroundColor: colors.glass },
+  chipOn: { backgroundColor: colors.accent },
+  chipText: { color: colors.muted, fontSize: 14, fontWeight: '600' },
+  chipTextOn: { color: colors.onAccent },
   body: { flex: 1 },
 });

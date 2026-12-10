@@ -1,3 +1,4 @@
+import { LookGallery } from './LookGallery';
 import { useCallback, useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 
@@ -6,7 +7,6 @@ import { invoke } from '@tauri-apps/api/core';
 type PhoneLook = { look?: string; mode?: string; accent?: string; corners?: string; wallpaper?: string; motion?: boolean; keyOpacity?: number; imageOpacity?: number; gradient?: number; orientation?: string; gradientFrom?: string; gradientTo?: string; keyBorders?: boolean; widgetBorders?: boolean; iconStyle?: string };
 type Option<T> = [T, string];
 
-const LOOKS: Option<string>[] = [['classic', 'Classic'], ['studio', 'Studio'], ['atelier', 'Atelier'], ['signal', 'Signal'], ['glass', 'Glass'], ['funk', 'Funk'], ['dock', 'Dock']];
 const MODES: Option<string>[] = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
 const ACCENTS: Option<string>[] = [['', 'Look'], ['#7c84f5', 'Violet'], ['#38bdf8', 'Sky'], ['#34d399', 'Mint'], ['#fb923c', 'Orange'], ['#f472b6', 'Pink']];
 const CORNERS: Option<string>[] = [['sharp', 'Sharp'], ['default', 'Default'], ['round', 'Round']];
@@ -48,7 +48,10 @@ export function PhoneLookSetting() {
   return <>
     {look ? null : <p className="panel-note">Connect your phone once to load its current settings.</p>}
     <div className="setting-group">
-    <Row title="Look" note="The phone's design. Each comes in light and dark." options={LOOKS} value={now.look} onChange={(value) => set({ look: value })} />
+    <section className="device-navigation-setting appearance-setting">
+      <div className="device-navigation-copy"><h2>Design</h2><p>How the deck looks on your phone.</p></div>
+      <LookGallery value={now.look ?? 'classic'} scheme={now.mode === 'light' ? 'light' : 'dark'} onChange={(value) => set({ look: value })} />
+    </section>
     <Row title="Orientation" note="Auto turns with the phone." options={ORIENTATIONS} value={now.orientation} onChange={(value) => set({ orientation: value })} />
     <Row title="Light or dark" note="System follows the phone's own setting." options={MODES} value={now.mode} onChange={(value) => set({ mode: value })} />
     <Row title="Accent colour" note="Match PC wallpaper, when on, uses the wallpaper's colour instead." options={accents} value={now.accent} onChange={(value) => set({ accent: value })} />

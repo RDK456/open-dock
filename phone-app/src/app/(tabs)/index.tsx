@@ -757,16 +757,15 @@ export default function DeckScreen() {
       <Wallpaper />
       <View style={[styles.screen, { paddingBottom: bottomClearance + 6 }]}>
         <View style={styles.header}>
-          <View style={styles.brand}><Image source={appIcon} style={styles.brandIcon} accessibilityIgnoresInvertColors /><Text style={styles.brandName}>Open Dock</Text></View>
-          <View style={styles.headerActions}>
-          {connected && activePage ? <Pressable style={[styles.immersiveToggle, editing && styles.editToggleOn]} hitSlop={5} onPress={() => setEditing((on) => !on)} accessibilityRole="button" accessibilityLabel={editing ? 'Done editing' : 'Edit deck'}>{editing ? <Check size={17} color={colors.onAccent} /> : <Pencil size={16} color={colors.muted} />}</Pressable> : null}
-          <Pressable style={styles.immersiveToggle} hitSlop={5} onPress={() => setAppearanceOpen(true)} accessibilityRole="button" accessibilityLabel="Theme and appearance"><Palette size={17} color={colors.muted} /></Pressable>
-          <Pressable style={styles.immersiveToggle} hitSlop={5} onPress={enterImmersive} accessibilityRole="button" accessibilityLabel="Enter full-screen deck"><Maximize2 size={17} color={colors.muted} /></Pressable>
           <Pressable style={styles.connectionPill} onPress={() => router.push('/connect')} accessibilityRole="button" accessibilityLabel={`PC ${connected ? 'connected' : 'disconnected'}. Open connection settings`}>
             <View style={[styles.dot, connected ? styles.dotOnline : styles.dotOffline]} />
             <Text style={styles.connectionText} numberOfLines={1}>{connected ? (connection?.deviceName ?? 'Connected') : 'Connect PC'}</Text>
             <ChevronRight size={14} color={colors.faint} />
           </Pressable>
+          <View style={styles.headerActions}>
+          {connected && activePage ? <Pressable style={[styles.immersiveToggle, editing && styles.editToggleOn]} hitSlop={5} onPress={() => setEditing((on) => !on)} accessibilityRole="button" accessibilityLabel={editing ? 'Done editing' : 'Edit deck'}>{editing ? <Check size={17} color={colors.onAccent} /> : <Pencil size={17} color={colors.text} />}</Pressable> : null}
+          <Pressable style={styles.immersiveToggle} hitSlop={5} onPress={() => setAppearanceOpen(true)} accessibilityRole="button" accessibilityLabel="Theme and appearance"><Palette size={18} color={colors.text} /></Pressable>
+          <Pressable style={styles.immersiveToggle} hitSlop={5} onPress={enterImmersive} accessibilityRole="button" accessibilityLabel="Enter full-screen deck"><Maximize2 size={18} color={colors.text} /></Pressable>
           </View>
         </View>
 
@@ -783,7 +782,7 @@ export default function DeckScreen() {
         {editing ? <Text style={styles.editHint}>Tap a key to change it, + to add one, long-press to pin it to the rail.</Text> : null}
         <View style={[styles.deckRow, wide && styles.deckRowWide]}>
         <Animated.View style={[styles.stackArea, pinch.deckStyle]} {...pinch.handlers}>
-          {surface ? <DeckStack peek={wide ? 5 : 12} pages={(folder ? [{ id: folder.id, name: folder.name }] : activeProfile?.pages ?? [])} index={folder ? 0 : Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile?.pages[at]; if (page && !folder) void selectPage(page.id); }}>
+          {surface ? <DeckStack pages={(folder ? [{ id: folder.id, name: folder.name }] : activeProfile?.pages ?? [])} index={folder ? 0 : Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile?.pages[at]; if (page && !folder) void selectPage(page.id); }}>
             <ScrollView scrollEnabled={fitCellHeight < 54} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }} onLayout={(event) => {
               const height = event.nativeEvent.layout.height;
               setRegularGridHeight((current) => Math.abs(current - height) < 0.5 ? current : height);
@@ -798,13 +797,14 @@ export default function DeckScreen() {
             </ScrollView>
           </DeckStack> : <View style={styles.emptyDeck}><Command size={20} color={colors.faint} /><Text style={styles.emptyDeckText}>{connected ? 'The desktop has no active deck page.' : 'Connect to a PC to load its deck.'}</Text></View>}
         </Animated.View>
-        <View style={[styles.railRow, wide && styles.railSide]}>
+        {/* A Now Playing widget already has these controls; keep the rail only for pinned keys or without one. */}
+        {pinnedButtons.length === 0 && surface?.widgets.some((widget) => widget.type === 'now_playing') ? null : <View style={[styles.railRow, wide && styles.railSide]}>
           <PuckRail vertical={wide} pinned={pinnedButtons} playing={isPlaying} connected={connected} sendMedia={(command) => { sendMediaCommand(command); }} onPress={(button) => press(button, button.label)}
             renderIcon={(button, size) => { const Icon = controlIcon(button, playbackState, muted, micMuted); return button.appIconData ? <Image source={{ uri: button.appIconData }} style={{ width: size, height: size }} resizeMode="contain" /> : <Icon size={size} color={colors.text} strokeWidth={1.8} />; }} />
+        </View>}
         </View>
-        </View>
-        {wide ? null : <View style={[styles.feedbackRow, styles.feedbackCompact]}>
-          {actionError ? <><Wifi size={13} color={colors.faint} /><Text style={styles.feedbackText}>{actionErrorText}</Text></> : feedback ? <><View style={styles.feedbackDot} /><Text style={styles.feedbackText}>{feedback}</Text></> : <><Wifi size={13} color={colors.faint} /><Text style={styles.feedbackText}>{connected ? 'Ready to send controls' : 'Connect to enable controls'}</Text></>}
+        {wide || !(actionError || feedback) ? null : <View style={[styles.feedbackRow, styles.feedbackCompact]}>
+          {actionError ? <><Wifi size={13} color={colors.faint} /><Text style={styles.feedbackText}>{actionErrorText}</Text></> : <><View style={styles.feedbackDot} /><Text style={styles.feedbackText}>{feedback}</Text></>}
         </View>}
       </View>
       <MediaToastView toast={mediaSource.toast} bottom={bottomClearance} onSwitch={(player) => mediaSource.choose(player.id, player.name)} onDismiss={mediaSource.dismissToast} />
@@ -882,17 +882,14 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   immersivePageButton: { height: 30, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 5 },
   immersiveExit: { width: 34, height: 34, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border },
   content: { flexGrow: 1, paddingHorizontal: 18, paddingBottom: 24 },
-  header: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  headerActions: { flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  immersiveToggle: { flexShrink: 0, width: 34, height: 34, borderWidth: 1, borderColor: colors.border, borderRadius: 6, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
-  brandIcon: { width: 22, height: 22 },
-  brand: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandName: { color: colors.text, fontWeight: '600', fontSize: 14 },
-  connectionPill: { flexShrink: 1, minWidth: 0, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, borderRadius: 6, paddingHorizontal: 9, minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  dot: { width: 7, height: 7, borderRadius: 5 },
+  header: { minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  headerActions: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  immersiveToggle: { flexShrink: 0, width: 40, height: 40, borderRadius: 20, backgroundColor: colors.glass, alignItems: 'center', justifyContent: 'center' },
+  connectionPill: { flexShrink: 1, minWidth: 0, backgroundColor: colors.glass, borderRadius: 20, paddingHorizontal: 14, minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   dotOnline: { backgroundColor: colors.mint },
   dotOffline: { backgroundColor: colors.faint },
-  connectionText: { flexShrink: 1, minWidth: 0, fontSize: 13, color: colors.muted, fontWeight: '500' },
+  connectionText: { flexShrink: 1, minWidth: 0, fontSize: 15, color: colors.text, fontWeight: '600' },
   titleRow: { marginTop: 18, marginBottom: 15 },
   title: { color: colors.text, fontWeight: '600', fontSize: 23, letterSpacing: -0.3 },
   subtitle: { color: colors.muted, fontSize: 14, marginTop: 5 },
@@ -914,7 +911,7 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   backButton: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4, paddingRight: 8 },
   backText: { flexShrink: 1, maxWidth: 140, color: colors.muted, fontSize: 14 },
   grid: { position: 'relative' },
-  key: { borderRadius: 16, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.glass, padding: 11, justifyContent: 'space-between' },
+  key: { borderRadius: 20, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.glass, padding: 8, alignItems: 'center', justifyContent: 'center', gap: 8 },
   sheetAway: { flex: 1 },
   sheet: { height: '58%', backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   sheetContent: { paddingHorizontal: 14, paddingBottom: 12 },

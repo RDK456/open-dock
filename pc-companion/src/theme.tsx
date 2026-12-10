@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { DESIGNS, isNewLook, LOOKS, type Look } from './phone-colors';
+import { LookGallery } from './LookGallery';
 
 // Light, dark, or whatever this PC is set to, and the deck's look. Both are kept here (for the page's colors, read
 // again by the inline script in index.html before the first paint) and the light/dark result by the app (for the
@@ -8,7 +10,7 @@ import { invoke } from '@tauri-apps/api/core';
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type Theme = 'light' | 'dark';
 /** Classic is the plain design. The others are complete designs. Every look comes in light and dark. */
-export type Look = 'classic' | 'studio' | 'atelier' | 'signal' | 'glass' | 'funk' | 'dock';
+export type { Look } from './phone-colors';
 
 const KEY = 'opendock.appearance';
 const LOOK_KEY = 'opendock.look';
@@ -23,7 +25,7 @@ const RETIRED: Record<string, Look> = { console: 'signal', bento: 'studio', desk
 
 export function parseLook(value: unknown): Look {
   if (typeof value === 'string' && value in RETIRED) return RETIRED[value];
-  return value === 'studio' || value === 'atelier' || value === 'signal' || value === 'glass' || value === 'funk' || value === 'dock' ? value : 'classic';
+  return LOOKS.find(([id]) => id === value)?.[0] ?? 'classic';
 }
 
 const systemIsLight = () => window.matchMedia('(prefers-color-scheme: light)').matches;
@@ -102,30 +104,29 @@ export const motionOn = (): boolean => motion;
 export const useTheme = (): Theme => useSyncExternalStore(subscribe, themeNow);
 
 const CHOICES: [ThemeMode, string][] = [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']];
-const LOOKS: [Look, string, string][] = [
-  ['classic', 'Classic', 'Plain keys in light or dark.'],
-  ['studio', 'Studio', 'A precise tool: an icon rail, hairlines, one violet accent and quick, quiet motion.'],
-  ['atelier', 'Atelier', 'Editorial and warm: navigation across the top, serif headings, wide margins and slow fades.'],
-  ['signal', 'Signal', 'Monochrome like a device: a floating dock, monospace capitals, a dot grid and one red dot.'],
-  ['glass', 'Glass', 'Frosted glass over an aurora.'],
-  ['funk', 'Funk', 'Neon keys with thick outlines and a hard shadow.'],
-  ['dock', 'Dock', 'Bare icons with no key boxes, on a deep gradient, like a phone dock.'],
-];
+const HINTS: Partial<Record<Look, string>> = {
+  classic: 'Plain keys in light or dark.',
+  studio: 'A precise tool: an icon rail, hairlines, one violet accent and quick, quiet motion.',
+  atelier: 'Editorial and warm: navigation across the top, serif headings, wide margins and slow fades.',
+  signal: 'Monochrome like a device: a floating dock, monospace capitals, a dot grid and one red dot.',
+  glass: 'Frosted glass over an aurora.',
+  funk: 'Neon keys with thick outlines and a hard shadow.',
+  dock: 'Bare icons with no key boxes, on a deep gradient, like a phone dock.',
+};
 
 export function AppearanceSetting() {
   const current = useThemeMode();
   const currentLook = useLook();
   const moving = useMotion();
+  const shown = useTheme();
   return <>
     <section className="device-navigation-setting">
       <div className="device-navigation-copy"><h2>Motion</h2><p>Page transitions, fades and previews that move. Turn off for a still, quieter app.</p></div>
       <button className={`setting-switch ${moving ? 'enabled' : ''}`} type="button" role="switch" aria-checked={moving} aria-label="Motion" onClick={() => setMotion(!moving)}><span /></button>
     </section>
     <section className="device-navigation-setting appearance-setting">
-      <div className="device-navigation-copy"><h2>Look</h2><p>{LOOKS.find(([value]) => value === currentLook)?.[2]} Your phone has its own setting on its Connect tab.</p></div>
-      <div className="transport-tabs" role="radiogroup" aria-label="Look">
-        {LOOKS.map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={currentLook === value} className={currentLook === value ? 'transport-tab selected' : 'transport-tab'} onClick={() => setLook(value)}>{label}</button>)}
-      </div>
+      <div className="device-navigation-copy"><h2>Design</h2><p>{isNewLook(currentLook) ? DESIGNS[currentLook].hint : HINTS[currentLook]} Your phone picks its own.</p></div>
+      <LookGallery value={currentLook} scheme={shown} onChange={setLook} />
     </section>
     <section className="device-navigation-setting appearance-setting">
       <div className="device-navigation-copy"><h2>Appearance</h2><p>Light, dark, or match this PC.</p></div>

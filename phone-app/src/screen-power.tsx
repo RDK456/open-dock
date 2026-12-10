@@ -7,14 +7,15 @@ import * as Brightness from 'expo-brightness';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { setAppLock, useAppLockEnabled } from './app-lock';
 import { setPrefs, usePrefs } from './prefs';
+import { darkColors, DESIGNS, isNewLook, keyLook, lightColors, LOOK_THEMES, type NewLook } from './theme-colors';
 import { ACCENTS, CORNERS, LOOKS, setAccent, setCorners, setLook, setThemeMode, useAccent, useCorners, useLook, useStyles, useThemeMode, useTheme, type Colors, type Look, type ThemeMode } from './theme';
-import { clearWallpaperImage, GRADIENTS, ICON_STYLES, isHex, ORIENTATIONS, pickWallpaperImage, setWallpaperSettings, useWallpaperSettings, WALLPAPERS } from './wallpaper';
+import { clearWallpaperImage, GRADIENTS, ICON_STYLES, isHex, ORIENTATIONS, pickWallpaperImage, setWallpaperSettings, SWATCHES, useWallpaperSettings, WALLPAPERS } from './wallpaper';
 import { sendWallpaperMatch, useDesktopWallpapers } from './desktop-wallpaper-feed';
 import { usePcConnection } from './connection';
 import { shareLook } from './phone-look-sync';
 import { AmbientView } from './ambient';
 
-const LOOK_HINTS: Record<Look, string> = {
+const LOOK_HINTS: Record<Exclude<Look, NewLook>, string> = {
   classic: 'Plain keys in light or dark, with a wallpaper of your choice.',
   studio: 'A precise dark tool: hairline keys, one violet accent and quick, quiet motion.',
   atelier: 'Editorial and warm: paper and ink, serif labels and slow fades.',
@@ -122,7 +123,24 @@ function Choice<T extends string | number | boolean>({ options, value, onChange 
 }
 
 // Colours for the two ends of a gradient: a tap picks one, or type any #rrggbb.
-const SWATCHES = ['#000000', '#0f172a', '#1e1b4b', '#4c1d95', '#be123c', '#db2777', '#ea580c', '#facc15', '#16a34a', '#0d9488', '#0369a1', '#2563eb', '#64748b', '#ffffff'];
+/** Every design as a small picture of itself: its background and three of its keys. */
+function LookGallery({ value, onChange }: { value: Look; onChange: (look: Look) => void }) {
+  const styles = useStyles(makeStyles);
+  const { scheme, colors } = useTheme();
+  return <View style={styles.swatches} accessibilityRole="radiogroup">
+    {LOOKS.map(([id, name]) => {
+      const own = id === 'classic' ? (scheme === 'light' ? lightColors : darkColors) : LOOK_THEMES[id][scheme];
+      const key = keyLook(id, own, scheme);
+      return <Pressable key={id} onPress={() => onChange(id)} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ selected: value === id }} style={styles.lookCard}>
+        <View style={[styles.lookShot, { backgroundColor: own.bg }, value === id && { borderColor: colors.accent }]}>
+          {[0, 1, 2].map((order) => <View key={order} style={{ width: 20, height: 20, borderRadius: Math.min(10, key.radius / 2.4), borderWidth: Math.min(2, key.borderWidth), borderColor: key.border, backgroundColor: key.iconOnly ? own.accent : key.tiles?.[order][0] ?? key.bg, boxShadow: key.shadow }} />)}
+        </View>
+        <Text style={[styles.lookName, value === id && { color: colors.text }]} numberOfLines={1}>{name}</Text>
+      </Pressable>;
+    })}
+  </View>;
+}
+
 function ColorPick({ label, value, onPick }: { label: string; value: string; onPick: (color: string) => void }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
@@ -152,8 +170,8 @@ export function AppearanceSection() {
   return <View style={styles.card}>
     <Text style={styles.title}>Appearance</Text>
     <Text style={styles.label}>Look</Text>
-    <Choice options={LOOKS} value={look} onChange={(value) => { setLook(value); shareLook({ look: value }); }} />
-    <Text style={styles.hint}>{LOOK_HINTS[look]}</Text>
+    <LookGallery value={look} onChange={(value) => { setLook(value); shareLook({ look: value }); }} />
+    <Text style={styles.hint}>{isNewLook(look) ? DESIGNS[look].hint : LOOK_HINTS[look]}</Text>
     <Text style={styles.label}>Accent colour</Text>
     <Choice options={ACCENTS} value={accent} onChange={(value) => { unmatch(); setAccent(value); shareLook({ accent: value }); }} />
     <Text style={styles.label}>Corners</Text>
@@ -277,5 +295,8 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   swatch: { width: 56, height: 40, borderRadius: 8, overflow: 'hidden', borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: colors.border },
   swatchOn: { borderColor: colors.accent, borderWidth: 3 },
+  lookCard: { width: 94, gap: 5 },
+  lookShot: { height: 56, borderRadius: 12, borderWidth: 3, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  lookName: { color: colors.muted, fontSize: 12, fontWeight: '600', textAlign: 'center' },
   hex: { minWidth: 92, height: 34, paddingHorizontal: 10, paddingVertical: 0, borderRadius: 8, borderWidth: 1, borderColor: colors.borderStrong, color: colors.text, fontSize: 13 },
 });

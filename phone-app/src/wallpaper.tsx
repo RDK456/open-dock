@@ -7,7 +7,8 @@ import Svg, { Circle, Defs, LinearGradient, Pattern, RadialGradient, Rect, Stop 
 import Storage from 'expo-sqlite/kv-store';
 import { usePrefs } from './prefs';
 import { useTheme } from './theme';
-import { backdrops, wallpaperGlows } from './theme-colors';
+import { backdrops, DESIGNS, isNewLook, wallpaperGlows } from './theme-colors';
+export { GRADIENTS, SWATCHES } from './theme-colors';
 
 // Soft light behind the Deck and Touch screens, under glass panels. Kept on this phone only, like the theme.
 export type WallpaperId = 'none' | 'aurora' | 'ember' | 'ocean' | 'forest';
@@ -16,8 +17,6 @@ export type WallpaperId = 'none' | 'aurora' | 'ember' | 'ocean' | 'forest';
 export type Orientation = 'auto' | 'portrait' | 'landscape';
 export type IconStyle = 'plain' | 'badge' | 'ring' | 'glow';
 export const ICON_STYLES: [IconStyle, string][] = [['plain', 'Plain'], ['badge', 'Badge'], ['ring', 'Ring'], ['glow', 'Glow']];
-/** Ready-made gradients as [from, to, name]; '' is the look's own background. */
-export const GRADIENTS: [string, string, string][] = [['', '', 'Look'], ['#0f172a', '#4c1d95', 'Violet night'], ['#042f2e', '#0369a1', 'Lagoon'], ['#431407', '#be123c', 'Sunset'], ['#052e16', '#365314', 'Moss'], ['#1e1b4b', '#db2777', 'Neon'], ['#111827', '#374151', 'Graphite'], ['#fde68a', '#fca5a5', 'Peach'], ['#bae6fd', '#ddd6fe', 'Haze']];
 export type WallpaperSettings = {
   gradientFrom: string; gradientTo: string; keyBorders: boolean; widgetBorders: boolean; iconStyle: IconStyle; wallpaper: WallpaperId; motion: boolean; image: string | null; imageOpacity: number; gradient: number; keyOpacity: number; ownImage: string | null; orientation: Orientation };
 
@@ -134,7 +133,7 @@ export function Wallpaper() {
   // changes size (the tab bar hiding, rotation) so the light reaches the bottom edge.
   const [size, setSize] = useState('');
 
-  if (look === 'dock' || ((settings.image || settings.gradientFrom) && look !== 'signal')) return <DockBackdrop />;
+  if (look === 'dock' || isNewLook(look) || ((settings.image || settings.gradientFrom) && look !== 'signal')) return <DockBackdrop />;
   if (look === 'signal') return <DotBackdrop key={size} onSize={setSize} dot={backdrops.signalDot[scheme]} />;
   if (wallpaper === 'none') return null;
   const glows = wallpaperGlows[wallpaper];
@@ -162,12 +161,15 @@ export function Wallpaper() {
 
 /** Immersive mode's backdrop: a deep gradient with a soft green light in one corner, so bare icons stand out. */
 export function DockBackdrop() {
-  const { scheme } = useTheme();
+  const { scheme, look } = useTheme();
   const [size, setSize] = useState('');
   const { image, imageOpacity, gradient, gradientFrom, gradientTo } = useWallpaperSettings();
-  const [base, end, glow] = backdrops.dock[scheme];
+  const seed = isNewLook(look) ? DESIGNS[look][scheme] : null;
+  const [base, end, glow] = seed ? [seed[7], seed[8], seed[9]] : backdrops.dock[scheme];
   // Colours you picked are shown as they are: no lights or dots over them.
   const own = !!gradientFrom;
+  // A flat design (same colour at both ends) has no corner light either.
+  const lit = !own && !(seed && glow === base);
   const from = gradientFrom || base;
   const to = gradientFrom ? gradientTo || gradientFrom : end;
   // With a picture, the gradient and glows become a veil over it; the level sets how strong.
@@ -193,8 +195,8 @@ export function DockBackdrop() {
         </Pattern>
       </Defs>
       <Rect width="100%" height="100%" fill="url(#dockBase)" />
-      {own ? null : <>
-        <Rect width="100%" height="100%" fill="url(#dockGlow)" />
+      {lit ? <Rect width="100%" height="100%" fill="url(#dockGlow)" /> : null}
+      {own || seed ? null : <>
         <Rect width="100%" height="100%" fill="url(#dockGlow2)" />
         <Rect width="100%" height="100%" fill="url(#dockGrid)" />
       </>}

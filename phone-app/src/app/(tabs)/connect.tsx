@@ -36,6 +36,8 @@ function decodePairingCode(data: string): PcConnection | null {
   }
 }
 
+const SECTIONS = [['pc', 'My PC'], ['design', 'Design'], ['phone', 'This phone']] as const;
+
 export default function ConnectScreen() {
   const { colors, heading } = useTheme();
   const styles = useStyles(makeStyles);
@@ -46,6 +48,7 @@ export default function ConnectScreen() {
   const [error, setError] = useState('');
   const [scanning, setScanning] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
+  const [section, setSection] = useState<(typeof SECTIONS)[number][0]>('pc');
   const scanLock = useRef(false);
   const [searching, setSearching] = useState(false);
   const [found, setFound] = useState<FoundPc[] | null>(null);
@@ -162,9 +165,13 @@ export default function ConnectScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomClearance }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Entrance>
-            <Text style={[styles.title, heading]}>Connect</Text>
-            <Text style={styles.description}>Pair this phone with the Open Dock app running on your PC.</Text>
+            <Text style={[styles.title, heading]}>Settings</Text>
           </Entrance>
+          <View style={styles.sections} accessibilityRole="tablist">
+            {SECTIONS.map(([id, name]) => <Pressable key={id} style={[styles.section, section === id && styles.sectionOn]} onPress={() => setSection(id)} accessibilityRole="tab" accessibilityState={{ selected: section === id }}><Text style={[styles.sectionText, section === id && styles.sectionTextOn]}>{name}</Text></Pressable>)}
+          </View>
+
+          {section === 'pc' ? <>
 
           <Entrance index={1}><View style={[styles.statusCard, connected ? styles.statusGood : connecting ? styles.statusPending : styles.statusIdle]}>
             <Monitor size={17} color={connected ? colors.mint : colors.muted} />
@@ -262,22 +269,27 @@ export default function ConnectScreen() {
             })}
           </View></Entrance>
 
-          <Text style={styles.group}>This phone</Text>
+          </> : null}
+          {section === 'design' ? <>
+          <Entrance index={1}><AppearanceSection /></Entrance>
+          <Entrance index={2}><MatchPcSection /></Entrance>
+          </> : null}
+          {section === 'phone' ? <>
           <Entrance index={7}><View style={styles.manualCard}>
             <Text style={styles.label}>Phone name</Text>
             <TextInput value={phoneName} onChangeText={setPhoneNameDraft} onSubmitEditing={() => void savePhoneName()} onBlur={() => void savePhoneName()} maxLength={40} placeholder="My phone" placeholderTextColor={colors.faint} autoCapitalize="words" returnKeyType="done" style={styles.input} accessibilityLabel="This phone's name" />
             <Text style={styles.portHint}>The PC lists this phone by this name.</Text>
           </View></Entrance>
-          <Entrance index={8}><AppearanceSection /></Entrance>
-          <Entrance index={8}><MatchPcSection /></Entrance>
           <Entrance index={8}><FeelSection /></Entrance>
           <Entrance index={9}><PrivacySection /></Entrance>
           <Entrance index={8}><ScreenSettingsSection /></Entrance>
           <Text style={styles.group}>About</Text>
           <Entrance index={8}><AppUpdatesSection /></Entrance>
 
+          </> : null}
+
           <View style={styles.localNote}><ShieldCheck size={15} color={colors.muted} /><Text style={styles.localNoteText}>{connection?.transport === 'usb' ? 'Direct Android USB connection through authorized USB debugging.' : 'Direct connection over your local Wi-Fi. Use a trusted network.'}</Text></View>
-          {!permission?.granted && !scanning && <View style={styles.permissionNote}><Camera size={14} color={colors.faint} /><Text style={styles.permissionText}>Camera access is only used to scan the pairing code.</Text></View>}
+          {section === 'pc' && !permission?.granted && !scanning && <View style={styles.permissionNote}><Camera size={14} color={colors.faint} /><Text style={styles.permissionText}>Camera access is only used to scan the pairing code.</Text></View>}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -285,6 +297,11 @@ export default function ConnectScreen() {
 }
 
 const makeStyles = (colors: Colors) => StyleSheet.create({
+  sections: { flexDirection: 'row', gap: 4, padding: 4, marginVertical: 14, borderRadius: 999, backgroundColor: colors.panel },
+  section: { flex: 1, minHeight: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  sectionOn: { backgroundColor: colors.accent },
+  sectionText: { color: colors.muted, fontSize: 14, fontWeight: '600' },
+  sectionTextOn: { color: colors.onAccent },
   safe: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   content: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28 },

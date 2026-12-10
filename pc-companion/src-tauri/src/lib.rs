@@ -264,7 +264,7 @@ impl PhoneLook {
             key_borders: self.key_borders,
             widget_borders: self.widget_borders,
             icon_style: one_of(self.icon_style, &["plain", "badge", "ring", "glow"]),
-            look: one_of(self.look, &["classic", "studio", "atelier", "signal", "glass", "funk", "dock"]),
+            look: one_of(self.look, &["classic", "studio", "atelier", "signal", "glass", "funk", "dock", "control", "lumi", "neo", "brutal", "candy", "mosaic", "terminal", "oled"]),
             mode: one_of(self.mode, &["light", "dark", "system"]),
             accent: colour(self.accent),
             corners: one_of(self.corners, &["sharp", "default", "round"]),

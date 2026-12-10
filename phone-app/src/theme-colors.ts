@@ -125,15 +125,16 @@ export function parseMode(value: unknown): ThemeMode {
  * The deck's look. Classic is the plain design above. The others are complete designs with their own palette and
  * key shape. Every look comes in light and dark and follows the light/dark choice.
  */
-export type Look = 'classic' | 'studio' | 'atelier' | 'signal' | 'glass' | 'funk' | 'dock';
-export const LOOKS: [Look, string][] = [['classic', 'Classic'], ['studio', 'Studio'], ['atelier', 'Atelier'], ['signal', 'Signal'], ['glass', 'Glass'], ['funk', 'Funk'], ['dock', 'Dock']];
+export type NewLook = 'control' | 'lumi' | 'neo' | 'brutal' | 'candy' | 'mosaic' | 'terminal' | 'oled';
+export type Look = 'classic' | 'studio' | 'atelier' | 'signal' | 'glass' | 'funk' | 'dock' | NewLook;
+export const LOOKS: [Look, string][] = [['classic', 'Classic'], ['studio', 'Studio'], ['atelier', 'Atelier'], ['signal', 'Signal'], ['glass', 'Glass'], ['funk', 'Funk'], ['dock', 'Dock'], ['control', 'Control'], ['lumi', 'Lumi'], ['neo', 'Soft'], ['brutal', 'Brutal'], ['candy', 'Candy'], ['mosaic', 'Mosaic'], ['terminal', 'Terminal'], ['oled', 'OLED']];
 
 // Looks that were retired move to the nearest design that replaced them.
 const RETIRED: Record<string, Look> = { console: 'signal', bento: 'studio', desk: 'atelier' };
 
 export function parseLook(value: unknown): Look {
   if (typeof value === 'string' && value in RETIRED) return RETIRED[value];
-  return value === 'studio' || value === 'atelier' || value === 'signal' || value === 'glass' || value === 'funk' || value === 'dock' ? value : 'classic';
+  return LOOKS.find(([id]) => id === value)?.[0] ?? 'classic';
 }
 
 /** How a deck key is drawn in a look. */
@@ -274,7 +275,65 @@ const dockLight: Colors = {
 };
 
 /** Each designed look's palette in light and in dark. */
+// The newer designs, each described by a few colours per light/dark and the shape of its keys.
+// Seed: background, panel, raised, pressed, text, accent, ink on accent, then the backdrop's two ends and its light.
+type Seed = [bg: string, panel: string, raised: string, pressed: string, text: string, accent: string, onAccent: string, from: string, to: string, glow: string];
+type Design = { hint: string; dark: Seed; light: Seed; radius: number; borderWidth: number; labelWeight: KeyLook['labelWeight']; font?: string; caps?: boolean; edge?: 'ink'; lift?: 'soft' | 'hard' | 'neo' | 'glow'; frost?: boolean; tiles?: [string, string][] };
+export const DESIGNS: Record<NewLook, Design> = {
+  control: { hint: 'Frosted control-centre tiles, big and round, on a deep blue.', radius: 28, borderWidth: 0, labelWeight: '600', frost: true,
+    dark: ['#0b0f17', '#151b28', '#1e2636', '#2a3447', '#f4f7ff', '#8ec5ff', '#061423', '#0b1220', '#2a3a5c', '#3b82f6'],
+    light: ['#e9edf5', '#f6f8fc', '#ffffff', '#dbe2ee', '#10141f', '#1e3a8a', '#ffffff', '#dfe7f5', '#f6f3fb', '#7fb0ff'] },
+  lumi: { hint: 'A smart-home night: indigo cards with a violet glow.', radius: 22, borderWidth: 1, labelWeight: '600', lift: 'glow',
+    dark: ['#0c0a1a', '#15122a', '#1d1938', '#2a2450', '#f4f2ff', '#b7a6ff', '#14102e', '#0c0a1a', '#2a1b52', '#8b5cf6'],
+    light: ['#f3f1fb', '#fbfaff', '#ffffff', '#e5e0f7', '#17122b', '#3b2290', '#ffffff', '#efeaff', '#fbf3ff', '#a78bfa'] },
+  neo: { hint: 'Soft keys that rise out of the background.', radius: 24, borderWidth: 0, labelWeight: '600', lift: 'neo',
+    dark: ['#24272e', '#272b33', '#2b2f37', '#1f2228', '#f1f3f7', '#7dd3c0', '#06221c', '#24272e', '#24272e', '#24272e'],
+    light: ['#e6e9ef', '#e9ecf2', '#eef1f6', '#dadee7', '#171a21', '#0b4a40', '#ffffff', '#e6e9ef', '#e6e9ef', '#e6e9ef'] },
+  brutal: { hint: 'Thick ink outlines and hard shadows.', radius: 10, borderWidth: 3, labelWeight: '800', edge: 'ink', lift: 'hard',
+    dark: ['#121212', '#1b1b1b', '#222222', '#303030', '#fdfaf0', '#ffe14d', '#141200', '#121212', '#121212', '#121212'],
+    light: ['#f6f1e3', '#fffaf0', '#ffffff', '#ece4cc', '#141414', '#141414', '#ffe14d', '#f6f1e3', '#f6f1e3', '#f6f1e3'] },
+  candy: { hint: 'Pastel blocks, one colour per key.', radius: 26, borderWidth: 0, labelWeight: '700', lift: 'soft',
+    tiles: [['#ffc9de', '#3d0a20'], ['#ffe3a8', '#3a2400'], ['#c8f0d8', '#06301a'], ['#cfe0ff', '#0a1f4d'], ['#e6d4ff', '#25104d']],
+    dark: ['#1c1219', '#261a23', '#30222c', '#412f3b', '#fff3f8', '#ffb3d1', '#3d0a20', '#1c1219', '#2e1a38', '#f472b6'],
+    light: ['#fff3f6', '#fffafb', '#ffffff', '#fbe2ea', '#2b121c', '#7a1240', '#ffffff', '#ffeef3', '#eef2ff', '#f9a8d4'] },
+  mosaic: { hint: 'Solid colour tiles, like a start screen.', radius: 16, borderWidth: 0, labelWeight: '700',
+    tiles: [['#2563eb', '#ffffff'], ['#15803d', '#ffffff'], ['#b45309', '#ffffff'], ['#be123c', '#ffffff'], ['#6d28d9', '#ffffff']],
+    dark: ['#0e0e11', '#17171c', '#1f1f26', '#2c2c35', '#f7f7fa', '#f7f7fa', '#131318', '#0e0e11', '#0e0e11', '#0e0e11'],
+    light: ['#f3f3f6', '#fbfbfd', '#ffffff', '#e4e4ea', '#17171c', '#17171c', '#ffffff', '#f3f3f6', '#f3f3f6', '#f3f3f6'] },
+  terminal: { hint: 'Green phosphor and monospace capitals.', radius: 4, borderWidth: 1, labelWeight: '500', font: 'monospace', caps: true,
+    dark: ['#020a04', '#06130a', '#0a1c0f', '#10301a', '#d6ffe0', '#4ade80', '#03200e', '#020a04', '#06190c', '#16a34a'],
+    light: ['#eff7ef', '#f8fcf8', '#ffffff', '#d9ecdb', '#0b2e14', '#0f3d20', '#ffffff', '#eff7ef', '#e4f2e6', '#86efac'] },
+  oled: { hint: 'True black, no outlines, nothing but your keys.', radius: 24, borderWidth: 0, labelWeight: '500',
+    dark: ['#000000', '#0a0a0a', '#121212', '#1e1e1e', '#ffffff', '#ffffff', '#000000', '#000000', '#000000', '#000000'],
+    light: ['#ffffff', '#f7f7f7', '#f1f1f1', '#e4e4e4', '#0a0a0a', '#0a0a0a', '#ffffff', '#ffffff', '#ffffff', '#ffffff'] },
+};
+export const isNewLook = (look: Look): look is NewLook => look in DESIGNS;
+
+function designColors(design: Design, scheme: Scheme): Colors {
+  const [bg, panel, panelRaised, pressed, text, accent, onAccent, , , glow] = design[scheme];
+  const dark = scheme === 'dark';
+  const veil = (alpha: number) => (dark ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha})`);
+  return {
+    ...(dark ? darkColors : lightColors),
+    ...(dark
+      ? { muted: '#b6b6c2', faint: '#9494a2', mint: '#4ade80', goodBg: panel, red: '#ff8a8a' }
+      : { muted: '#41414b', faint: '#50505b', mint: '#11632f', goodBg: '#ffffff', red: '#a31515', warn: '#744403', star: '#b45309' }),
+    bg, panel, panelRaised, pressed, text, accent, onAccent, border: pressed, borderStrong: veil(0.22), borderActive: veil(0.34), borderFocus: accent,
+    float: panelRaised, floatSoft: panel, glass: design.frost ? (dark ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.72)') : panel, glassBorder: veil(0.1), glow: `${glow}33`,
+  };
+}
+
+function designKey(design: Design, colors: Colors, scheme: Scheme): KeyLook {
+  const light = scheme === 'light';
+  const shadow = design.lift === 'hard' ? `4px 4px 0px ${light ? '#141414' : '#000000'}`
+    : design.lift === 'neo' ? (light ? '6px 6px 14px rgba(120,130,150,0.35), -6px -6px 14px rgba(255,255,255,0.95)' : '6px 6px 14px rgba(0,0,0,0.45), -5px -5px 12px rgba(255,255,255,0.05)')
+    : design.lift === 'glow' ? `0px 8px 22px ${design[scheme][9]}38`
+    : design.lift === 'soft' ? '0px 6px 16px rgba(0,0,0,0.18)' : undefined;
+  return { radius: design.radius, borderWidth: design.borderWidth, bg: colors.glass, border: design.edge === 'ink' ? (light ? colors.text : colors.borderActive) : colors.glassBorder, shadow, ink: colors.text, labelSize: design.font ? 11 : 13, labelWeight: design.labelWeight, font: design.font, caps: design.caps, tracking: design.caps ? 1 : undefined, iconStroke: design.labelWeight === '800' ? 2.2 : 1.7, motion: design.caps ? 'step' : 'spring', tiles: design.tiles };
+}
+
 export const LOOK_THEMES: Record<Exclude<Look, 'classic'>, Record<Scheme, Colors>> = {
+  ...Object.fromEntries((Object.keys(DESIGNS) as NewLook[]).map((id) => [id, { dark: designColors(DESIGNS[id], 'dark'), light: designColors(DESIGNS[id], 'light') }])) as Record<NewLook, Record<Scheme, Colors>>,
   dock: { dark: dockColors, light: dockLight },
   studio: { dark: studioColors, light: studioLight },
   atelier: { dark: atelierDark, light: atelierColors },
@@ -285,6 +344,7 @@ export const LOOK_THEMES: Record<Exclude<Look, 'classic'>, Record<Scheme, Colors
 
 export function keyLook(look: Look, colors: Colors, scheme: Scheme): KeyLook {
   const light = scheme === 'light';
+  if (isNewLook(look)) return designKey(DESIGNS[look], colors, scheme);
   switch (look) {
     case 'studio':
       return { radius: 12, borderWidth: 1, bg: colors.panel, border: light ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.08)', shadow: light ? '0px 1px 2px rgba(0,0,0,0.06)' : 'inset 0px 1px 0px rgba(255,255,255,0.05)', ink: colors.text, labelSize: 13, labelWeight: '500', iconStroke: 1.5, motion: 'glide' };
@@ -324,6 +384,10 @@ export type SurfaceLook = {
 };
 
 export function surfaceLook(look: Look): SurfaceLook {
+  if (isNewLook(look)) {
+    const { radius, borderWidth, caps, font } = DESIGNS[look];
+    return { radius, border: borderWidth, lift: false, title: { fontFamily: font, fontSize: 16, fontWeight: '700', letterSpacing: 0, textTransform: caps ? 'uppercase' : undefined }, chipRadius: Math.max(2, radius - 12), pip: { size: 6, on: 18, radius: 3 }, railRadius: radius, puck: 0.4 };
+  }
   switch (look) {
     case 'studio':
       return { radius: 14, border: 1, lift: false, title: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2 }, chipRadius: 6, pip: { size: 5, on: 14, radius: 3 }, railRadius: 14, puck: 0.26 };
@@ -438,3 +502,8 @@ export function finishTile(finish: string | undefined, colors: Colors) {
   if (finish === 'neon') return { backgroundColor: c.panel, borderWidth: 1, borderColor: c.accent, boxShadow: `0px 0px 12px 0px ${c.accent}` };
   return { backgroundColor: c.panel, borderWidth: 1, borderColor: c.border, boxShadow: 'none' };
 }
+
+/** Ready-made gradients as [from, to, name]; '' is the look's own background. */
+export const GRADIENTS: [string, string, string][] = [['', '', 'Look'], ['#0f172a', '#4c1d95', 'Violet night'], ['#042f2e', '#0369a1', 'Lagoon'], ['#431407', '#be123c', 'Sunset'], ['#052e16', '#365314', 'Moss'], ['#1e1b4b', '#db2777', 'Neon'], ['#111827', '#374151', 'Graphite'], ['#fde68a', '#fca5a5', 'Peach'], ['#bae6fd', '#ddd6fe', 'Haze']];
+/** Colours offered for the two ends of a gradient. */
+export const SWATCHES = ['#000000', '#0f172a', '#1e1b4b', '#4c1d95', '#be123c', '#db2777', '#ea580c', '#facc15', '#16a34a', '#0d9488', '#0369a1', '#2563eb', '#64748b', '#ffffff'];

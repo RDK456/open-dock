@@ -22,21 +22,21 @@ let mode: ThemeMode = readMode();
 let look: Look = readLook();
 // Every look follows the light/dark choice.
 const nativeScheme = () => (mode === 'system' ? 'unspecified' : mode);
-Appearance.setColorScheme(nativeScheme());
+Appearance.setColorScheme?.(nativeScheme());
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 
 export function setThemeMode(next: ThemeMode) {
   mode = next;
   try { Storage.setItemSync(KEY, next); } catch { /* the choice lasts until the app closes */ }
-  Appearance.setColorScheme(pcScheme ?? nativeScheme());
+  Appearance.setColorScheme?.(pcScheme ?? nativeScheme());
   listeners.forEach((listener) => listener());
 }
 
 export function setLook(next: Look) {
   look = next;
   try { Storage.setItemSync(LOOK_KEY, next); } catch { /* the choice lasts until the app closes */ }
-  Appearance.setColorScheme(pcScheme ?? nativeScheme());
+  Appearance.setColorScheme?.(pcScheme ?? nativeScheme());
   listeners.forEach((listener) => listener());
 }
 
@@ -82,7 +82,7 @@ let pcScheme: Scheme | null = null;
 export function setPcScheme(next: Scheme | null) {
   if (next === pcScheme) return;
   pcScheme = next;
-  Appearance.setColorScheme(pcScheme ?? nativeScheme());
+  Appearance.setColorScheme?.(pcScheme ?? nativeScheme());
   listeners.forEach((listener) => listener());
 }
 const usePcScheme = (): Scheme | null => useSyncExternalStore(subscribe, () => pcScheme);
