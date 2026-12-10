@@ -7,7 +7,7 @@ import * as Brightness from 'expo-brightness';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { setAppLock, useAppLockEnabled } from './app-lock';
 import { setPrefs, usePrefs } from './prefs';
-import { darkColors, DESIGNS, isNewLook, keyLook, lightColors, LOOK_THEMES, type NewLook } from './theme-colors';
+import { darkColors, DESIGNS, isNewLook, keyLook, lightColors, LOOK_THEMES, type NewLook, tileAt } from './theme-colors';
 import { typedHex } from './look-pending';
 import { ACCENTS, CORNERS, LOOKS, setAccent, setCorners, setLook, setThemeMode, useAccent, useCorners, useLook, useStyles, useThemeMode, useTheme, type Colors, type Look, type ThemeMode } from './theme';
 import { clearWallpaperImage, GRADIENTS, ICON_STYLES, ORIENTATIONS, pickWallpaperImage, setWallpaperSettings, SWATCHES, useWallpaperSettings, WALLPAPERS } from './wallpaper';
@@ -134,7 +134,7 @@ function LookGallery({ value, onChange }: { value: Look; onChange: (look: Look) 
       const key = keyLook(id, own, scheme);
       return <Pressable key={id} onPress={() => onChange(id)} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ selected: value === id }} style={styles.lookCard}>
         <View style={[styles.lookShot, { backgroundColor: own.bg }, value === id && { borderColor: colors.accent }]}>
-          {[0, 1, 2].map((order) => <View key={order} style={{ width: 20, height: 20, borderRadius: Math.min(10, key.radius / 2.4), borderWidth: Math.min(2, key.borderWidth), borderColor: key.border, backgroundColor: key.iconOnly ? own.accent : key.tiles?.[order][0] ?? key.bg, boxShadow: key.shadow }} />)}
+          {[0, 1, 2].map((order) => <View key={order} style={{ width: 20, height: 20, borderRadius: Math.min(10, key.radius / 2.4), borderWidth: Math.min(2, key.borderWidth), borderColor: key.border, backgroundColor: key.iconOnly ? own.accent : tileAt(key.tiles, order)?.[0] ?? key.bg, boxShadow: key.shadow }} />)}
         </View>
         <Text style={[styles.lookName, value === id && { color: colors.text }]} numberOfLines={1}>{name}</Text>
       </Pressable>;

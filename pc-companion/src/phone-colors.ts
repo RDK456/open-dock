@@ -137,6 +137,9 @@ export function parseLook(value: unknown): Look {
   return LOOKS.find(([id]) => id === value)?.[0] ?? 'faceplate';
 }
 
+/** The tile the key at `order` gets: a look's tiles repeat, and it may have only one. */
+export const tileAt = (tiles: [string, string][] | undefined, order: number) => tiles?.[order % tiles.length];
+
 /** How a deck key is drawn in a look. */
 export type KeyLook = {
   radius: number;

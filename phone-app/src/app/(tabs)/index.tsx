@@ -32,7 +32,7 @@ import { PuckRail, usePins } from '../../puck-rail';
 import { buttonPlacement, centeringShift, surfaceOccupancy, type SurfaceItem } from '../../deck-layout';
 import { useStyles, useTheme, WidgetFinish, type Colors } from '../../theme';
 import { inkIcon, inkIconAs } from '../../theme-colors';
-import { finishColors, finishTile, lookFinish } from '../../theme-colors';
+import { finishColors, finishTile, lookFinish, tileAt } from '../../theme-colors';
 import { DotTime, Grille } from '../../console-bits';
 import { TabBarHiddenContext } from '../../navigation/tab-bar-context';
 import { useTabBarClearance } from '../../tab-inset';
@@ -422,7 +422,7 @@ export default function DeckScreen() {
   const short = useWindowDimensions().height < 500;
   // A key's surface in the chosen look; Bento deals its saturated blocks out to the keys in turn.
   const keySurface = (order: number, dock = false, plate = false) => {
-    const tile = design.tiles?.[order % design.tiles.length];
+    const tile = tileAt(design.tiles, order);
     // Immersive mode: frosted squircle plates with a lit top edge, an accent LED and a label under the icon.
     if (plate) return { ink: design.ink, style: { borderRadius: 28, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: fade(colors.panel, keyOpacity), boxShadow: `inset 0px 1px 0px ${colors.glassBorder}`, overflow: 'hidden' as const } };
     // The Dock look's own keys are bare icons on the backdrop, no key box.

@@ -36,3 +36,15 @@ assert.notEqual(readableOn('#000000', '#111111', '#ffffff'), '#000000');
   const pages = JSON.parse(readFileSync(new URL('../pc-companion/src/deck-templates.json', import.meta.url), 'utf8')) as { id: string; name: string; hint: string }[];
   assert.deepEqual(DECK_TEMPLATES, pages.map((page) => [page.id, page.name, page.hint]));
 }
+
+{
+  const assert = (await import('node:assert/strict')).default;
+  const { darkColors, keyLook, lightColors, LOOK_THEMES, LOOKS, tileAt } = await import('../phone-app/src/theme-colors.ts');
+  // The design galleries draw three keys of every look: a look with fewer tiles once blanked the whole screen.
+  for (const [id] of LOOKS) {
+    for (const scheme of ['dark', 'light'] as const) {
+      const key = keyLook(id, id === 'classic' ? (scheme === 'light' ? lightColors : darkColors) : LOOK_THEMES[id][scheme], scheme);
+      for (const order of [0, 1, 2, 7]) assert.equal(!!tileAt(key.tiles, order), !!key.tiles, `${id} ${scheme} key ${order}`);
+    }
+  }
+}
