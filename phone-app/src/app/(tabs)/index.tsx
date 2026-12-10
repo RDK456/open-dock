@@ -645,7 +645,9 @@ export default function DeckScreen() {
   };
 
   // Items stay in the middle of the grid when a whole edge row or column is empty; editing keeps the real grid.
-  const shift = surface && !editing ? centeringShift(surface) : { rows: 0, columns: 0 };
+  const centred = surface && !editing ? centeringShift(surface) : { rows: 0, columns: 0 };
+  // A page too tall to fit scrolls, so centring it would only push keys below the fold.
+  const shift = !immersive && fitCellHeight < 54 ? { ...centred, rows: 0 } : centred;
   const cellFrame = (row: number, column: number, rowSpan = 1, columnSpan = 1, cellWidth = regularCellWidth, cellHeight = regularCellHeight, gap = regularGap, inset = 0, offsetY = 0) => ({
     position: 'absolute' as const,
     left: inset + (column + shift.columns) * (cellWidth + gap),
@@ -915,7 +917,7 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   pageTabActive: { backgroundColor: colors.pressed, borderColor: colors.borderActive },
   pageTabText: { color: colors.muted, fontSize: 13, fontWeight: '500' },
   pageTabTextActive: { color: colors.text },
-  connectBanner: { minHeight: 57, borderRadius: 16, paddingHorizontal: 12, marginBottom: 20, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassBorder, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  connectBanner: { minHeight: 57, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 12, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassBorder, flexDirection: 'row', alignItems: 'center', gap: 11 },
   bannerCopy: { flex: 1 },
   bannerTitle: { color: colors.text, fontSize: 14, fontWeight: '600' },
   bannerSub: { color: colors.muted, fontSize: 12, marginTop: 4 },
