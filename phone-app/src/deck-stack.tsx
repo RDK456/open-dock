@@ -1,8 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
 import { haptic, motionOn } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
+
+type Page = { id: string; name: string };
+
+/** The pages by name; tap one to show it. */
+export function PageChips({ pages, index, onChange, onLongPress, style }: { pages: Page[]; index: number; onChange: (next: number) => void; onLongPress?: () => void; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles(makeStyles);
+  const { surface } = useTheme();
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.chipScroll, style]} contentContainerStyle={styles.chips}>
+    {pages.map((page, at) => <Pressable key={page.id} style={[styles.chip, { borderRadius: surface.chipRadius >= 100 ? 999 : surface.chipRadius + 7 }, at === index && styles.chipOn]} onPress={() => { if (at !== index) { haptic.select(); onChange(at); } }} onLongPress={onLongPress} accessibilityRole="tab" accessibilityLabel={`${page.name}, page ${at + 1} of ${pages.length}`} accessibilityState={{ selected: at === index }}>
+      <Text style={[styles.chipText, at === index && styles.chipTextOn]} numberOfLines={1}>{page.name}</Text>
+    </Pressable>)}
+  </ScrollView>;
+}
 
 const STYLES = ['Fling', 'Slide', 'Flip', 'Zoom'] as const;
 type SwipeStyle = (typeof STYLES)[number];
@@ -11,9 +24,8 @@ type SwipeStyle = (typeof STYLES)[number];
  * The deck's pages: named chips on top, the page under them. Swipe sideways to deal the next page, in one of four
  * styles (long-press a chip to change it). Any other page change, like opening a folder, zooms the new page in.
  */
-export function DeckStack({ pages, index, onChange, children }: { pages: { id: string; name: string }[]; index: number; onChange: (next: number) => void; children: ReactNode }) {
+export function DeckStack({ pages, index, onChange, hideChips, children }: { pages: Page[]; index: number; onChange: (next: number) => void; hideChips?: boolean; children: ReactNode }) {
   const styles = useStyles(makeStyles);
-  const { surface } = useTheme();
   const [x] = useState(() => new Animated.Value(0));
   const [rise] = useState(() => new Animated.Value(1));
   const [enterFrom] = useState(() => new Animated.Value(0));
@@ -105,11 +117,7 @@ export function DeckStack({ pages, index, onChange, children }: { pages: { id: s
 
   return (
     <View style={styles.wrap} onLayout={(event) => { width.current = event.nativeEvent.layout.width; setCardWidth(width.current); }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
-        {pages.map((page, at) => <Pressable key={page.id} style={[styles.chip, { borderRadius: surface.chipRadius >= 100 ? 999 : surface.chipRadius + 7 }, at === index && styles.chipOn]} onPress={() => { if (at !== index) { haptic.select(); onChange(at); } }} onLongPress={cycle} accessibilityRole="tab" accessibilityLabel={`${page.name}, page ${at + 1} of ${pages.length}. Long press to change the swipe animation, now ${swipe}.`} accessibilityState={{ selected: at === index }}>
-          <Text style={[styles.chipText, at === index && styles.chipTextOn]} numberOfLines={1}>{page.name}</Text>
-        </Pressable>)}
-      </ScrollView>
+      {hideChips ? null : <PageChips pages={pages} index={index} onChange={onChange} onLongPress={cycle} style={styles.chipRow} />}
       <Animated.View style={[styles.body, { opacity: Animated.multiply(fade, zoomIn), transform: [...motion[swipe], { scale: zoomScale }] as never }]} {...responder.panHandlers}>
         {children}
       </Animated.View>
@@ -119,7 +127,8 @@ export function DeckStack({ pages, index, onChange, children }: { pages: { id: s
 
 const makeStyles = (colors: Colors) => StyleSheet.create({
   wrap: { flex: 1 },
-  chipScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 12 },
+  chipScroll: { flexGrow: 0, flexShrink: 0 },
+  chipRow: { marginBottom: 12 },
   chips: { flexDirection: 'row', gap: 8 },
   chip: { minHeight: 36, maxWidth: 180, justifyContent: 'center', paddingHorizontal: 16, backgroundColor: colors.glass },
   chipOn: { backgroundColor: colors.accent },

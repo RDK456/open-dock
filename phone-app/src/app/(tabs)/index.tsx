@@ -25,7 +25,7 @@ import { countRender, PerfOverlay } from '../../perf-overlay';
 import { AppearanceSection, useDeckScreenPower } from '../../screen-power';
 import { DockBackdrop, fade, lockOrientation, useWallpaperSettings, Wallpaper } from '../../wallpaper';
 import { ButtonEditor, type EditTarget } from '../../button-editor';
-import { DeckStack } from '../../deck-stack';
+import { DeckStack, PageChips } from '../../deck-stack';
 import { PuckRail, usePins } from '../../puck-rail';
 import { buttonPlacement, centeringShift, surfaceOccupancy, type SurfaceItem } from '../../deck-layout';
 import { useStyles, useTheme, WidgetFinish, type Colors } from '../../theme';
@@ -414,6 +414,7 @@ export default function DeckScreen() {
   const { colors, scheme, look, key: design } = useTheme();
   const { keyOpacity, keyBorders, widgetBorders, iconStyle } = useWallpaperSettings();
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const short = useWindowDimensions().height < 500;
   // A key's surface in the chosen look; Bento deals its saturated blocks out to the keys in turn.
   const keySurface = (order: number, dock = false, plate = false) => {
     const tile = design.tiles?.[order % design.tiles.length];
@@ -756,12 +757,14 @@ export default function DeckScreen() {
       <StatusBar style="auto" />
       <Wallpaper />
       <View style={[styles.screen, { paddingBottom: bottomClearance + 6 }]}>
-        <View style={styles.header}>
+        <View style={[styles.header, short && styles.headerShort]}>
           <Pressable style={styles.connectionPill} onPress={() => router.push('/connect')} accessibilityRole="button" accessibilityLabel={`PC ${connected ? 'connected' : 'disconnected'}. Open connection settings`}>
             <View style={[styles.dot, connected ? styles.dotOnline : styles.dotOffline]} />
             <Text style={styles.connectionText} numberOfLines={1}>{connected ? (connection?.deviceName ?? 'Connected') : 'Connect PC'}</Text>
             <ChevronRight size={14} color={colors.faint} />
           </Pressable>
+          {/* Sideways on a phone there is no height to spare: the pages move up into this row. */}
+          {short && !folder && activeProfile ? <PageChips pages={activeProfile.pages} index={Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile.pages[at]; if (page) void selectPage(page.id); }} style={styles.headerPages} /> : null}
           <View style={styles.headerActions}>
           {connected && activePage ? <Pressable style={[styles.immersiveToggle, editing && styles.editToggleOn]} hitSlop={5} onPress={() => setEditing((on) => !on)} accessibilityRole="button" accessibilityLabel={editing ? 'Done editing' : 'Edit deck'}>{editing ? <Check size={17} color={colors.onAccent} /> : <Pencil size={17} color={colors.text} />}</Pressable> : null}
           <Pressable style={styles.immersiveToggle} hitSlop={5} onPress={() => setAppearanceOpen(true)} accessibilityRole="button" accessibilityLabel="Theme and appearance"><Palette size={18} color={colors.text} /></Pressable>
@@ -782,7 +785,7 @@ export default function DeckScreen() {
         {editing ? <Text style={styles.editHint}>Tap a key to change it, + to add one, long-press to pin it to the rail.</Text> : null}
         <View style={[styles.deckRow, wide && styles.deckRowWide]}>
         <Animated.View style={[styles.stackArea, pinch.deckStyle]} {...pinch.handlers}>
-          {surface ? <DeckStack pages={(folder ? [{ id: folder.id, name: folder.name }] : activeProfile?.pages ?? [])} index={folder ? 0 : Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile?.pages[at]; if (page && !folder) void selectPage(page.id); }}>
+          {surface ? <DeckStack hideChips={short} pages={(folder ? [{ id: folder.id, name: folder.name }] : activeProfile?.pages ?? [])} index={folder ? 0 : Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile?.pages[at]; if (page && !folder) void selectPage(page.id); }}>
             <ScrollView scrollEnabled={fitCellHeight < 54} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }} onLayout={(event) => {
               const height = event.nativeEvent.layout.height;
               setRegularGridHeight((current) => Math.abs(current - height) < 0.5 ? current : height);
@@ -883,6 +886,8 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   immersiveExit: { width: 34, height: 34, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border },
   content: { flexGrow: 1, paddingHorizontal: 18, paddingBottom: 24 },
   header: { minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  headerShort: { minHeight: 52 },
+  headerPages: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   headerActions: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   immersiveToggle: { flexShrink: 0, width: 40, height: 40, borderRadius: 20, backgroundColor: colors.glass, alignItems: 'center', justifyContent: 'center' },
   connectionPill: { flexShrink: 1, minWidth: 0, backgroundColor: colors.glass, borderRadius: 20, paddingHorizontal: 14, minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8 },

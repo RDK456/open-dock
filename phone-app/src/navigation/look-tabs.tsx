@@ -5,6 +5,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { usePathname, useRouter } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import { useTheme, type Colors, type Look } from '../theme';
+import { isNewLook } from '../theme-colors';
+import { Wallpaper } from '../wallpaper';
 
 // Each look's own navigation, floating over the screens as on the PC: Studio's icon rail, Atelier's serif tabs,
 // Signal's mono pill, Glass's frosted dock, Funk's chunky tiles, Classic's plain dock. Sideways, where height is
@@ -64,6 +66,8 @@ const Item = forwardRef<ViewType, ItemProps>(function Item({ tab, look, badge, r
   const { width } = useWindowDimensions();
   const compact = !rail && width < NARROW;
   const s = itemStyles(look, colors, !!isFocused, rail, compact);
+  // Five stacked tabs share a narrow phone's width instead of spilling off it.
+  const fit = !rail && (look === 'classic' || look === 'glass' || look === 'dock' || isNewLook(look)) ? { width: Math.min(66, Math.floor((width - 48) / TABS.length)) } : null;
   const ink = s.ink;
   // A tab springs when pressed and pops when it becomes the current one.
   const [scale] = useState(() => new Animated.Value(1));
@@ -95,7 +99,7 @@ const Item = forwardRef<ViewType, ItemProps>(function Item({ tab, look, badge, r
       body = <View style={styles.stacked}><Icon name={tab.name} color={ink} stroke={key.iconStroke} size={22} /><Text style={[styles.dockLabel, { color: ink }]}>{tab.label}</Text></View>;
   }
   return (
-    <Pressable ref={ref} {...(press as PressableProps)} onPressIn={(event) => { squash(0.88); (press as PressableProps).onPressIn?.(event); }} onPressOut={(event) => { squash(1); (press as PressableProps).onPressOut?.(event); }} style={s.item} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected: !!isFocused }}>
+    <Pressable ref={ref} {...(press as PressableProps)} onPressIn={(event) => { squash(0.88); (press as PressableProps).onPressIn?.(event); }} onPressOut={(event) => { squash(1); (press as PressableProps).onPressOut?.(event); }} style={[s.item, fit]} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected: !!isFocused }}>
       <Animated.View style={[styles.itemInner, { transform: [{ scale }] }]}>{body}</Animated.View>
       {badge ? <View style={[styles.badge, { backgroundColor: colors.red }]} /> : null}
     </Pressable>
@@ -199,6 +203,8 @@ export function LookTabs({ hidden, badge }: { hidden: boolean; badge: boolean })
 
   return (
     <Tabs style={[styles.fill, { backgroundColor: colors.bg }]}>
+      {/* The rail's lane shows the wallpaper too, not a bare strip. */}
+      {lane ? <Wallpaper /> : null}
       {/* TabSlot ignores padding, so the lane is a View around it. */}
       <View style={[styles.fill, lane]} {...swipe.panHandlers}>
         <Animated.View style={[styles.fill, {
