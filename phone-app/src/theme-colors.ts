@@ -282,8 +282,8 @@ const dockLight: Colors = {
 type Seed = [bg: string, panel: string, raised: string, pressed: string, text: string, accent: string, onAccent: string, from: string, to: string, glow: string];
 type Design = { hint: string; dark: Seed; light: Seed; radius: number; borderWidth: number; labelWeight: KeyLook['labelWeight']; font?: string; caps?: boolean; edge?: 'ink'; lift?: 'soft' | 'hard' | 'neo' | 'glow'; frost?: boolean; tiles?: [string, string][]; lit?: [string, string] };
 export const DESIGNS: Record<NewLook, Design> = {
-  faceplate: { hint: 'Black widgets on a hardware faceplate, orange when on.', radius: 20, borderWidth: 0, labelWeight: '600', tiles: [['#121211', '#f4f4f2']], lit: ['#ff6a2b', '#140500'],
-    dark: ['#262625', '#2e2e2c', '#383836', '#464643', '#f4f4f2', '#ff7a3d', '#140500', '#262625', '#262625', '#262625'],
+  faceplate: { hint: 'Pure AMOLED black, orange when on.', radius: 20, borderWidth: 0, labelWeight: '600', tiles: [['#121211', '#f4f4f2']], lit: ['#ff6a2b', '#140500'],
+    dark: ['#000000', '#0a0a0a', '#141414', '#262626', '#f4f4f2', '#ff7a3d', '#140500', '#000000', '#000000', '#000000'],
     light: ['#d6d6d2', '#e2e2de', '#eeeeea', '#c6c6c1', '#121211', '#8f3304', '#ffffff', '#d6d6d2', '#d6d6d2', '#d6d6d2'] },
   control: { hint: 'Frosted control-centre tiles, big and round, on a deep blue.', radius: 28, borderWidth: 0, labelWeight: '600', frost: true,
     dark: ['#0b0f17', '#151b28', '#1e2636', '#2a3447', '#f4f7ff', '#8ec5ff', '#061423', '#0b1220', '#2a3a5c', '#3b82f6'],

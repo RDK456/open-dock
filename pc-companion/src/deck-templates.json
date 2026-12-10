@@ -33,7 +33,7 @@
       {
         "id": "prev",
         "label": "Back",
-        "icon": "headphones",
+        "icon": "auto",
         "placement": {
           "row": 2,
           "column": 0,
@@ -63,7 +63,7 @@
       {
         "id": "next",
         "label": "Next",
-        "icon": "monitor",
+        "icon": "auto",
         "placement": {
           "row": 2,
           "column": 2,
@@ -542,7 +542,7 @@
   {
     "id": "coding",
     "name": "Coding",
-    "hint": "Editor shortcuts: commands, files, search, comment",
+    "hint": "Editor shortcuts: commands, files, search, save",
     "rows": 2,
     "columns": 4,
     "widgets": [],

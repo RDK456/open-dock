@@ -141,21 +141,21 @@
    The --key-* tokens draw the deck's keys; tiled looks deal --tile-N blocks out to the keys in turn. The phone has
    the same looks in phone-app/src/theme-colors.ts. */
 :root[data-look="faceplate"] {
-  --background: #262625;
-  --sidebar: #2e2e2c;
-  --card: #2e2e2c;
-  --card-raised: #383836;
-  --border: #464643;
+  --background: #000000;
+  --sidebar: #0a0a0a;
+  --card: #0a0a0a;
+  --card-raised: #141414;
+  --border: #262626;
   --foreground: #f4f4f2;
   --muted: #bcbcb8;
   --subtle: #a2a29e;
-  --z850: #383836;
-  --z950: #2e2e2c;
-  --rail: #2e2e2c;
+  --z850: #141414;
+  --z950: #0a0a0a;
+  --rail: #000000;
   --rail-text: #f4f4f2;
   --rail-muted: #bcbcb8;
-  --rail-hover: #383836;
-  --rail-selected: #121211;
+  --rail-hover: #1c1c1c;
+  --rail-selected: #242424;
   --rail-selected-text: #ff7a3d;
   --accent: #ff7a3d;
   --accent-hover: #ff7a3d;
@@ -171,8 +171,8 @@
   --key-label-size: 13px;
   --key-label-weight: 600;
   --look-glow: rgb(0 0 0 / 0%);
-  --look-from: #262625;
-  --look-to: #262625;
+  --look-from: #000000;
+  --look-to: #000000;
 }
 :root[data-look="faceplate"][data-theme="light"] {
   --background: #d6d6d2;

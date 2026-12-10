@@ -764,11 +764,7 @@ export default function DeckScreen() {
 
   // Templates need the PC; it builds the page.
   const addTemplatePage = connected
-    ? async (profileId: string, template: string) => {
-      const { pageId, error } = await addTemplate(profileId, template);
-      if (pageId) showPage(profileId, pageId);
-      return error;
-    }
+    ? async (profileId: string, template: string) => (await addTemplate(profileId, template)).error
     : undefined;
 
   if (immersive) {

@@ -5166,7 +5166,11 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                     Err("invalid_request".into())
                 };
                 let reply = match result {
-                    Ok(()) => serde_json::json!({ "type": "edit_result", "requestId": request_id, "ok": true }),
+                    Ok(()) => {
+                        selected_profile_id = profile_id;
+                        selected_page_id = format!("page-{request_id}");
+                        serde_json::json!({ "type": "edit_result", "requestId": request_id, "ok": true })
+                    }
                     Err(error) => serde_json::json!({ "type": "edit_result", "requestId": request_id, "ok": false, "error": error }),
                 };
                 if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
@@ -5527,6 +5531,9 @@ fn add_template_page(config: &mut DeckConfig, profile_id: &str, template: &str, 
         }
     }
     profile.pages.push(serde_json::from_value(page).map_err(|error| error.to_string())?);
+    // The new page is the one shown. The phone cannot ask for it itself: its revision is already out of date.
+    profile.active_page_id = page_id.into();
+    config.active_profile_id = profile_id.into();
     normalize_deck_layout(config);
     validate_deck_config(config)
 }
@@ -7135,8 +7142,17 @@ mod deck_layout_tests {
             add_template_page(&mut config, &profile, "music", &format!("page-{at}")).unwrap();
         }
         assert!(config.profiles[0].pages.iter().any(|page| page.name == "Music 2"));
+        assert_eq!(config.profiles[0].active_page_id, "page-1");
         assert!(add_template_page(&mut config, &profile, "nope", "page-x").is_err());
         assert!(add_template_page(&mut config, "nope", "work", "page-y").is_err());
+        // A repeated request id, an id too long to save, and a ninth page are all refused.
+        assert!(add_template_page(&mut config.clone(), &profile, "work", "page-0").is_err());
+        assert!(add_template_page(&mut config.clone(), &profile, "work", &"x".repeat(80)).is_err());
+        for at in 0..8 {
+            let _ = add_template_page(&mut config, &profile, "night", &format!("page-n{at}"));
+        }
+        assert_eq!(config.profiles[0].pages.len(), 8);
+        assert!(add_template_page(&mut config, &profile, "night", "page-last").is_err());
     }
 
     #[test]

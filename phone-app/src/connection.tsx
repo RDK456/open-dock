@@ -239,7 +239,7 @@ type ConnectionContextValue = {
   /** Adds or replaces `button` and/or removes `removeId` on a page (or a folder in it). Resolves to an error, or null when saved. */
   editButton: (edit: { pageId: string; folderId?: string; button?: DeckButton; removeId?: string }) => Promise<string | null>;
   /** Adds a ready-made page; resolves to its id, or an error. */
-  addTemplate: (profileId: string, template: string) => Promise<{ pageId?: string; error?: string }>;
+  addTemplate: (profileId: string, template: string) => Promise<{ error?: string }>;
   /** Sends a spoken sentence ("open spotify"); resolves with what the PC did, or why it could not. */
   sendVoice: (text: string) => Promise<{ ok: boolean; text: string }>;
   /** Tells the PC the mic is (or stopped) listening for a command, for its voice island. */
@@ -820,7 +820,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
             voiceRepliesRef.current.get(message.requestId)?.({ ok: Boolean(message.ok), text });
           }
           if (message.type === 'edit_result' && message.requestId) {
-            const error = message.ok ? null : message.error === 'stale_revision' ? 'The deck changed on the PC. Try again.' : typeof message.error === 'string' ? message.error : 'The PC could not save that button';
+            const error = message.ok ? null : message.error === 'stale_revision' ? 'The deck changed on the PC. Try again.' : message.error === 'unknown_template' || message.error === 'unknown_profile' ? 'The PC does not have that. Update Open Dock on the PC.' : typeof message.error === 'string' ? message.error : 'The PC could not save that button';
             editRepliesRef.current.get(message.requestId)?.(error);
           }
           if (message.type === 'action_result' && message.requestId && pendingRequestsRef.current.delete(message.requestId)) {
@@ -1193,13 +1193,13 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     }
   }), [deckConfig, status]);
 
-  const addTemplate = useCallback((profileId: string, template: string) => new Promise<{ pageId?: string; error?: string }>((resolve) => {
+  const addTemplate = useCallback((profileId: string, template: string) => new Promise<{ error?: string }>((resolve) => {
     const socket = socketRef.current;
     if (status !== 'connected' || socket?.readyState !== WebSocket.OPEN || !deckConfig) return resolve({ error: 'Connect to your PC first' });
     const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const replies = editRepliesRef.current;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const reply = (error: string | null) => { clearTimeout(timer); replies.delete(requestId); resolve(error ? { error } : { pageId: `page-${requestId}` }); };
+    const reply = (error: string | null) => { clearTimeout(timer); replies.delete(requestId); resolve(error ? { error } : {}); };
     // A PC from before templates ignores the message, so say what would fix that.
     timer = setTimeout(() => reply('No answer. Update Open Dock on the PC'), 10_000);
     replies.set(requestId, reply);
