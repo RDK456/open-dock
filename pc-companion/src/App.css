@@ -2224,3 +2224,22 @@ html[data-match] body { background-image: radial-gradient(120% 80% at 0% 0%, col
 .look-card[aria-checked="true"] .look-shot { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .look-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .appearance-setting:has(.look-gallery) { flex-direction: column; align-items: stretch; }
+
+/* A slim labelled rail instead of a wide sidebar, so the page being edited gets the width. */
+:root:not([data-look="studio"], [data-look="atelier"], [data-look="signal"]) .app-shell:not(.macos-native-sidebar) { grid-template-columns: 96px minmax(0, 1fr); }
+:root:not([data-look="studio"], [data-look="atelier"], [data-look="signal"]) .app-shell:not(.macos-native-sidebar) .sidebar { width: 96px; padding: 14px 8px 12px; align-items: stretch; }
+:root:not([data-look="studio"], [data-look="atelier"], [data-look="signal"]) .app-shell:not(.macos-native-sidebar) :is(.brand span, .nav-heading) { display: none; }
+:root:not([data-look="studio"], [data-look="atelier"], [data-look="signal"]) .app-shell:not(.macos-native-sidebar) .brand { justify-content: center; padding: 0; }
+:root:not([data-look="studio"], [data-look="atelier"], [data-look="signal"]) .app-shell:not(.macos-native-sidebar) .dock-dots { justify-content: center; margin: 8px 0 14px; padding: 0; }
+:root:not([data-look="studio"], [data-look="atelier"], [data-look="signal"]) .app-shell:not(.macos-native-sidebar) .nav-item { width: 100%; height: 56px; flex-direction: column; justify-content: center; gap: 5px; padding: 0 2px; font-size: 11px; text-align: center; border-radius: 16px; }
+:root:not([data-look="studio"], [data-look="atelier"], [data-look="signal"]) .app-shell:not(.macos-native-sidebar) .nav-item span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+:root:not([data-look="studio"], [data-look="atelier"], [data-look="signal"]) .app-shell:not(.macos-native-sidebar) .nav-item::before { display: none; }
+:root:not([data-look="studio"], [data-look="atelier"], [data-look="signal"]) .app-shell:not(.macos-native-sidebar) .nav-item:hover svg { transform: translateY(-1px) scale(1.08); }
+:root:not([data-look="studio"], [data-look="atelier"], [data-look="signal"]) .app-shell:not(.macos-native-sidebar) .sidebar-bottom { flex-direction: column; align-items: center; gap: 6px; }
+:root:not([data-look="studio"], [data-look="atelier"], [data-look="signal"]) .deck-canvas-wrap { border-radius: 24px; }
+.widget-shelf.closed { height: auto; }
+.widget-shelf.closed .widget-shelf-bar { border-bottom: 0; }
+.widget-shelf-toggle { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.widget-shelf-toggle span { opacity: .7; font-variant-numeric: tabular-nums; }
+.widget-shelf-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+@media (max-height: 560px) { .sidebar .nav-item { height: 44px !important; } .sidebar .nav-item span, .dock-dots { display: none !important; } }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PRODUCTIVITY_ENTRIES } from './info/productivity';
-import { AppWindow, Bot, Clock, Disc3, Volume2, ClipboardList, File, FolderClosed, FolderOpen, Gauge, Globe, Image as ImageIcon, Info, Keyboard, Layers, Layers2, ListOrdered, MicVocal, Music, Package, Play, Search, Settings2, SlidersHorizontal, Terminal, TextCursorInput } from 'lucide-react';
+import { ChevronDown, Plus, AppWindow, Bot, Clock, Disc3, Volume2, ClipboardList, File, FolderClosed, FolderOpen, Gauge, Globe, Image as ImageIcon, Info, Keyboard, Layers, Layers2, ListOrdered, MicVocal, Music, Package, Play, Search, Settings2, SlidersHorizontal, Terminal, TextCursorInput } from 'lucide-react';
 import { WIDGET_DESIGNS } from './SliderSettings';
 import { WIDGET_CATEGORIES, widgetMeta, type WidgetCategory } from './widget-catalog';
 
@@ -137,13 +137,16 @@ function WidgetShelf({ widgets, busy, drag, onKeyPick }: { widgets: Entry[]; bus
   const order = WIDGET_CATEGORIES.map((group) => group.id as string);
   shown.sort((a, b) => order.indexOf(a.meta.category) - order.indexOf(b.meta.category));
   const hue = (id: string) => WIDGET_CATEGORIES.find((group) => group.id === id)?.hue;
-  return <section className="widget-shelf" aria-label="Widgets">
+  // Closed it is one bar, so the page being edited has the whole height.
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem('opendock.shelf') === 'open'; } catch { return false; } });
+  const toggle = (next: boolean) => { setOpen(next); try { localStorage.setItem('opendock.shelf', next ? 'open' : 'closed'); } catch { /* lasts until the app closes */ } };
+  return <section className={`widget-shelf ${open ? '' : 'closed'}`} aria-label="Widgets">
     <div className="widget-shelf-bar">
-      <h3>Widgets <span>{found.length}</span></h3>
-      <p>Drag onto the grid · <Settings2 size={11} aria-hidden /> needs setup</p>
-      <label className="widget-shelf-search"><Search size={14} aria-hidden /><input value={query} placeholder="Search widgets" aria-label="Search widgets" onChange={(event) => setQuery(event.target.value)} /></label>
+      <button type="button" className="widget-shelf-toggle" aria-expanded={open} onClick={() => toggle(!open)}>{open ? <ChevronDown size={16} aria-hidden /> : <Plus size={16} aria-hidden />}{open ? 'Hide widgets' : 'Add widgets'} <span>{found.length}</span></button>
+      {open ? <p>Drag onto the grid · <Settings2 size={11} aria-hidden /> needs setup</p> : null}
+      <label className="widget-shelf-search"><Search size={14} aria-hidden /><input value={query} placeholder="Search widgets" aria-label="Search widgets" onChange={(event) => { setQuery(event.target.value); if (event.target.value && !open) toggle(true); }} /></label>
     </div>
-    <div className="widget-shelf-body">
+    {open ? <div className="widget-shelf-body">
     <div className="widget-shelf-tabs" role="tablist" aria-label="Widget groups" aria-orientation="vertical">
       <button type="button" role="tab" aria-selected={category === 'all'} onClick={() => setCategory('all')}><i aria-hidden />All<span>{found.length}</span></button>
       {WIDGET_CATEGORIES.filter((group) => counts.has(group.id)).map((group) => <button key={group.id} type="button" role="tab" aria-selected={category === group.id} style={{ '--cat': group.hue } as React.CSSProperties} onClick={() => setCategory(group.id)}>
@@ -166,6 +169,6 @@ function WidgetShelf({ widgets, busy, drag, onKeyPick }: { widgets: Entry[]; bus
         </button>];
       })}
     </div> : <p className="widget-shelf-empty">No widget matches “{query}”. Try a shorter word.</p>}
-    </div>
+    </div> : null}
   </section>;
 }
