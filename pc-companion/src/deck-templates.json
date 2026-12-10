@@ -1,0 +1,387 @@
+[
+  {
+    "id": "music",
+    "name": "Music",
+    "hint": "Now playing, volume knob and transport keys",
+    "rows": 3,
+    "columns": 4,
+    "widgets": [
+      {
+        "id": "knob",
+        "type": "slider",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 2,
+          "columnSpan": 2
+        },
+        "face": "volume",
+        "look": "knob"
+      },
+      {
+        "id": "now",
+        "type": "now_playing",
+        "placement": {
+          "row": 0,
+          "column": 2,
+          "rowSpan": 2,
+          "columnSpan": 2
+        }
+      }
+    ],
+    "buttons": [
+      {
+        "id": "prev",
+        "label": "Back",
+        "icon": "headphones",
+        "placement": {
+          "row": 2,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "media",
+          "command": "previous_track"
+        }
+      },
+      {
+        "id": "play",
+        "label": "Play",
+        "icon": "auto",
+        "placement": {
+          "row": 2,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "media",
+          "command": "play_pause"
+        }
+      },
+      {
+        "id": "next",
+        "label": "Next",
+        "icon": "monitor",
+        "placement": {
+          "row": 2,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "media",
+          "command": "next_track"
+        }
+      },
+      {
+        "id": "mute",
+        "label": "Mute",
+        "icon": "auto",
+        "placement": {
+          "row": 2,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "media",
+          "command": "mute"
+        }
+      }
+    ]
+  },
+  {
+    "id": "meeting",
+    "name": "Meeting",
+    "hint": "Mic and speaker levels with a big mute key",
+    "rows": 3,
+    "columns": 4,
+    "widgets": [
+      {
+        "id": "mic",
+        "type": "slider",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 4
+        },
+        "face": "mic"
+      },
+      {
+        "id": "vol",
+        "type": "slider",
+        "placement": {
+          "row": 1,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 4
+        },
+        "face": "volume"
+      }
+    ],
+    "buttons": [
+      {
+        "id": "micmute",
+        "label": "Mic",
+        "icon": "mic",
+        "placement": {
+          "row": 2,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 2
+        },
+        "action": {
+          "type": "system",
+          "command": "mic_mute"
+        }
+      },
+      {
+        "id": "output",
+        "label": "Output",
+        "icon": "headphones",
+        "placement": {
+          "row": 2,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "system",
+          "command": "next_audio_output"
+        }
+      },
+      {
+        "id": "shot",
+        "label": "Screenshot",
+        "icon": "monitor",
+        "placement": {
+          "row": 2,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "system",
+          "command": "screenshot"
+        }
+      }
+    ]
+  },
+  {
+    "id": "work",
+    "name": "Work",
+    "hint": "Clock, copy and paste, screenshot, lock",
+    "rows": 3,
+    "columns": 4,
+    "widgets": [
+      {
+        "id": "clock",
+        "type": "clock",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 4
+        },
+        "face": "digital"
+      }
+    ],
+    "buttons": [
+      {
+        "id": "copy",
+        "label": "Copy",
+        "icon": "command",
+        "placement": {
+          "row": 1,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "C"
+          ]
+        }
+      },
+      {
+        "id": "paste",
+        "label": "Paste",
+        "icon": "command",
+        "placement": {
+          "row": 1,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "undo",
+        "label": "Undo",
+        "icon": "command",
+        "placement": {
+          "row": 1,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "Z"
+          ]
+        }
+      },
+      {
+        "id": "save",
+        "label": "Save",
+        "icon": "command",
+        "placement": {
+          "row": 1,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "CTRL",
+            "S"
+          ]
+        }
+      },
+      {
+        "id": "shot",
+        "label": "Screenshot",
+        "icon": "monitor",
+        "placement": {
+          "row": 2,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "system",
+          "command": "screenshot"
+        }
+      },
+      {
+        "id": "desk",
+        "label": "Desktop",
+        "icon": "app-window",
+        "placement": {
+          "row": 2,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "META",
+            "D"
+          ]
+        }
+      },
+      {
+        "id": "tasks",
+        "label": "Tasks",
+        "icon": "app-window",
+        "placement": {
+          "row": 2,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "hotkey",
+          "keys": [
+            "META",
+            "TAB"
+          ]
+        }
+      },
+      {
+        "id": "lock",
+        "label": "Lock",
+        "icon": "command",
+        "placement": {
+          "row": 2,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "system",
+          "command": "lock"
+        }
+      }
+    ]
+  },
+  {
+    "id": "monitor",
+    "name": "PC monitor",
+    "hint": "CPU, memory, graphics and network at a glance",
+    "rows": 2,
+    "columns": 4,
+    "widgets": [
+      {
+        "id": "cpu",
+        "type": "pc_stats",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 2
+        },
+        "metric": "cpu"
+      },
+      {
+        "id": "ram",
+        "type": "pc_stats",
+        "placement": {
+          "row": 0,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 2
+        },
+        "metric": "ram"
+      },
+      {
+        "id": "gpu",
+        "type": "pc_stats",
+        "placement": {
+          "row": 1,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 2
+        },
+        "metric": "gpu"
+      },
+      {
+        "id": "net",
+        "type": "pc_stats",
+        "placement": {
+          "row": 1,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 2
+        },
+        "metric": "net"
+      }
+    ],
+    "buttons": []
+  }
+]

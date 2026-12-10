@@ -2866,6 +2866,15 @@ enum ClientMessage {
         #[serde(default, rename = "removeId")]
         remove_id: Option<String>,
     },
+    /// Adds a ready-made page to a profile. The phone names the template only; the page itself comes from this PC.
+    AddTemplate {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        revision: u64,
+        #[serde(rename = "profileId")]
+        profile_id: String,
+        template: String,
+    },
 }
 
 enum ClientAction {
@@ -5142,6 +5151,28 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                     break;
                 }
             }
+            ClientMessage::AddTemplate { request_id, revision, profile_id, template } if authenticated => {
+                let result = if valid_id(&request_id) {
+                    mutate_deck(&state, &deck_key(&state, &device_id), |config| {
+                        if config.revision != revision {
+                            return Err("stale_revision".into());
+                        }
+                        let mut next = config.clone();
+                        add_template_page(&mut next, &profile_id, &template, &format!("page-{request_id}"))?;
+                        *config = next;
+                        Ok(())
+                    })
+                } else {
+                    Err("invalid_request".into())
+                };
+                let reply = match result {
+                    Ok(()) => serde_json::json!({ "type": "edit_result", "requestId": request_id, "ok": true }),
+                    Err(error) => serde_json::json!({ "type": "edit_result", "requestId": request_id, "ok": false, "error": error }),
+                };
+                if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
             ClientMessage::ClipboardSubscribe { on } if authenticated => {
                 if on != clipboard_on {
                     state.clipboard.watch(on);
@@ -5470,6 +5501,34 @@ fn apply_button_edit(
         }
     }
     Ok(())
+}
+
+fn add_template_page(config: &mut DeckConfig, profile_id: &str, template: &str, page_id: &str) -> Result<(), String> {
+    let templates: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../src/deck-templates.json")).map_err(|error| error.to_string())?;
+    let mut page = templates.into_iter().find(|entry| entry["id"] == template).ok_or("unknown_template")?;
+    let profile = config.profiles.iter_mut().find(|profile| profile.id == profile_id).ok_or("unknown_profile")?;
+    if profile.pages.len() >= 8 {
+        return Err("Profiles can have up to 8 pages".into());
+    }
+    // Names and key ids must not collide with an earlier copy of the same template.
+    let base = page["name"].as_str().unwrap_or("Page").to_string();
+    let mut name = base.clone();
+    let mut number = 2;
+    while profile.pages.iter().any(|existing| existing.name.eq_ignore_ascii_case(&name)) {
+        name = format!("{base} {number}");
+        number += 1;
+    }
+    page["id"] = page_id.into();
+    page["name"] = name.into();
+    for list in ["buttons", "widgets"] {
+        for item in page[list].as_array_mut().into_iter().flatten() {
+            let id = format!("{page_id}-{}", item["id"].as_str().unwrap_or_default());
+            item["id"] = id.into();
+        }
+    }
+    profile.pages.push(serde_json::from_value(page).map_err(|error| error.to_string())?);
+    normalize_deck_layout(config);
+    validate_deck_config(config)
 }
 
 fn edit_button(
@@ -7060,6 +7119,18 @@ mod deck_layout_tests {
         let ids: Vec<_> = config.profiles[0].pages[0].buttons.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["s", "b"]);
         assert!(apply_button_edit(&mut config, "missing", None, None, Some("b")).is_err());
+    }
+
+    #[test]
+    fn every_template_adds_a_valid_page() {
+        let mut config = default_deck_config();
+        let profile = config.profiles[0].id.clone();
+        for (at, template) in ["music", "meeting", "work", "monitor", "music"].iter().enumerate() {
+            add_template_page(&mut config, &profile, template, &format!("page-{at}")).unwrap();
+        }
+        assert!(config.profiles[0].pages.iter().any(|page| page.name == "Music 2"));
+        assert!(add_template_page(&mut config, &profile, "nope", "page-x").is_err());
+        assert!(add_template_page(&mut config, "nope", "work", "page-y").is_err());
     }
 
     #[test]

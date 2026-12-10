@@ -238,6 +238,8 @@ type ConnectionContextValue = {
   sendSignature: (strokes: [number, number][][]) => Promise<string | null>;
   /** Adds or replaces `button` and/or removes `removeId` on a page (or a folder in it). Resolves to an error, or null when saved. */
   editButton: (edit: { pageId: string; folderId?: string; button?: DeckButton; removeId?: string }) => Promise<string | null>;
+  /** Adds a ready-made page; resolves to its id, or an error. */
+  addTemplate: (profileId: string, template: string) => Promise<{ pageId?: string; error?: string }>;
   /** Sends a spoken sentence ("open spotify"); resolves with what the PC did, or why it could not. */
   sendVoice: (text: string) => Promise<{ ok: boolean; text: string }>;
   /** Tells the PC the mic is (or stopped) listening for a command, for its voice island. */
@@ -1191,6 +1193,23 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     }
   }), [deckConfig, status]);
 
+  const addTemplate = useCallback((profileId: string, template: string) => new Promise<{ pageId?: string; error?: string }>((resolve) => {
+    const socket = socketRef.current;
+    if (status !== 'connected' || socket?.readyState !== WebSocket.OPEN || !deckConfig) return resolve({ error: 'Connect to your PC first' });
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const replies = editRepliesRef.current;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reply = (error: string | null) => { clearTimeout(timer); replies.delete(requestId); resolve(error ? { error } : { pageId: `page-${requestId}` }); };
+    // A PC from before templates ignores the message, so say what would fix that.
+    timer = setTimeout(() => reply('No answer. Update Open Dock on the PC'), 10_000);
+    replies.set(requestId, reply);
+    try {
+      socket.send(JSON.stringify({ type: 'add_template', requestId, revision: deckConfig.revision, profileId, template }));
+    } catch {
+      reply('Could not reach the PC');
+    }
+  }), [deckConfig, status]);
+
   const sendVoiceState = useCallback((listening: boolean, text: string) => {
     const socket = socketRef.current;
     if (socket?.readyState !== WebSocket.OPEN) return;
@@ -1214,7 +1233,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   }), [status]);
 
   return (
-    <ConnectionContext.Provider value={{ connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude, claudeConversation, productivity, sendLevel, toggleMute, ask, pcAddress, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
+    <ConnectionContext.Provider value={{ addTemplate, connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude, claudeConversation, productivity, sendLevel, toggleMute, ask, pcAddress, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
       {children}
     </ConnectionContext.Provider>
   );

@@ -16,3 +16,23 @@ for (const bad of ['', '#', '#12345', '1234567', 'zz<scr', '##12345', 'red']) as
 assert.equal(readableOn('#0f172a', '#ffffff', '#000000'), '#0f172a');
 assert.notEqual(readableOn('#ffffff', '#ffffff', '#000000'), '#ffffff');
 assert.notEqual(readableOn('#000000', '#111111', '#ffffff'), '#000000');
+
+{
+  const { dotCells, sliderShape } = await import('../phone-app/src/theme-colors.ts');
+  const assert = (await import('node:assert/strict')).default;
+  assert.equal(dotCells('1:06').columns, 13);
+  assert.equal(dotCells('8').cells.length, 13);
+  assert.deepEqual(dotCells('x-'), { cells: [], columns: 0 });
+  assert.equal(sliderShape('faceplate', 'bar', 175, 208), 'knob');
+  assert.equal(sliderShape('faceplate', 'bar', 358, 99), 'bar');
+  assert.equal(sliderShape('classic', 'bar', 175, 208), 'bar');
+  assert.equal(sliderShape('faceplate', 'ring', 175, 208), 'ring');
+}
+
+{
+  const assert = (await import('node:assert/strict')).default;
+  const { readFileSync } = await import('node:fs');
+  const { DECK_TEMPLATES } = await import('../phone-app/src/deck-templates.ts');
+  const pages = JSON.parse(readFileSync(new URL('../pc-companion/src/deck-templates.json', import.meta.url), 'utf8')) as { id: string; name: string; hint: string }[];
+  assert.deepEqual(DECK_TEMPLATES, pages.map((page) => [page.id, page.name, page.hint]));
+}

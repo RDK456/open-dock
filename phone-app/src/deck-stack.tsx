@@ -9,10 +9,12 @@ type Page = { id: string; name: string };
 /** The pages by name; tap one to show it. */
 export function PageChips({ pages, index, onChange, onLongPress, style }: { pages: Page[]; index: number; onChange: (next: number) => void; onLongPress?: () => void; style?: StyleProp<ViewStyle> }) {
   const styles = useStyles(makeStyles);
-  const { surface } = useTheme();
+  const { surface, look, colors } = useTheme();
+  // Console draws pages as plain tabs with a line under the current one.
+  const plain = look === 'faceplate';
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.chipScroll, style]} contentContainerStyle={styles.chips}>
-    {pages.map((page, at) => <Pressable key={page.id} style={[styles.chip, { borderRadius: surface.chipRadius >= 100 ? 999 : surface.chipRadius + 7 }, at === index && styles.chipOn]} onPress={() => { if (at !== index) { haptic.select(); onChange(at); } }} onLongPress={onLongPress} accessibilityRole="tab" accessibilityLabel={`${page.name}, page ${at + 1} of ${pages.length}`} accessibilityState={{ selected: at === index }}>
-      <Text style={[styles.chipText, at === index && styles.chipTextOn]} numberOfLines={1}>{page.name}</Text>
+    {pages.map((page, at) => <Pressable key={page.id} style={[styles.chip, { borderRadius: surface.chipRadius >= 100 ? 999 : surface.chipRadius + 7 }, at === index && styles.chipOn, plain && { borderRadius: 0, backgroundColor: 'transparent', paddingHorizontal: 6, borderBottomWidth: 3, borderBottomColor: at === index ? colors.accent : 'transparent' }]} onPress={() => { if (at !== index) { haptic.select(); onChange(at); } }} onLongPress={onLongPress} accessibilityRole="tab" accessibilityLabel={`${page.name}, page ${at + 1} of ${pages.length}`} accessibilityState={{ selected: at === index }}>
+      <Text style={[styles.chipText, at === index && styles.chipTextOn, plain && at === index && { color: colors.text }]} numberOfLines={1}>{page.name}</Text>
     </Pressable>)}
   </ScrollView>;
 }

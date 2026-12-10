@@ -104,7 +104,9 @@ import { buttonPlacement, canPlaceWidgetItem, defaultSpan, firstWidgetPlacement,
 import { phoneGridShape, widgetBlockSize, type WidgetSurface } from "./now-playing-layout";
 import { version } from "../package.json";
 import { UpdatesSetting, useUpdater } from "./updates";
-import { AppearanceSetting, inkIcon, motionOn, useTheme } from "./theme";
+import { AppearanceSetting, inkIcon, motionOn, useLook, useTheme } from "./theme";
+import { sliderShape } from "./phone-colors";
+import DECK_TEMPLATES from "./deck-templates.json";
 import { useWallpaperMatch, WallpaperMatchSetting } from "./wallpaper/match";
 import { PhoneLookSetting } from "./phone-look";
 
@@ -784,6 +786,7 @@ function OpenDockPluginSettings({ plugins, warnings, onChange }: { plugins: Open
 }
 
 function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackState, mediaState, isMacos, plugins, widgetSurface }: { config: DeckConfig | null; deviceId: string; onSaved: (config: DeckConfig) => void; playbackState: PlaybackState; mediaState: SystemMediaState; isMacos: boolean; plugins: OpenDockPlugin[]; widgetSurface: WidgetSurface | null }) {
+  const deckLook = useLook();
   const theme = useTheme();
   const [workingConfig, setWorkingConfig] = useState<DeckConfig | null>(savedConfig);
   const [profileId, setProfileId] = useState('');
@@ -1519,7 +1522,7 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
   /** A widget's picture at a given span, for the grid and the face gallery. */
   function widgetPreview(widget: DeckWidget, previewColumns: number, previewRows: number) {
     const grid = { columns: widgetScreen.columns, rows: widgetScreen.rows };
-    return widget.type === 'clock' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <ClockFacePreview face={widget.face ?? 'digital'} color={widget.color} opacity={widget.opacity} width={block.width} height={block.height} />; })() : widget.type === 'pc_stats' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <PcStatsPreview style={widget.face ?? 'ring'} metric={widget.metric} color={widget.color} gpu={widget.gpu} opacity={widget.opacity} width={block.width} height={block.height} columns={previewColumns} rows={previewRows} />; })() : widget.type === 'pet' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <PetPreview face={widget.face} color={widget.color} opacity={widget.opacity} pet={widget.pet} width={block.width} height={block.height} />; })() : widget.type === 'now_playing' ? <NowPlayingPreview face={widget.face} media={mediaState} surface={widgetSurface ?? REFERENCE_WIDGET_SURFACE} columns={grid.columns} rows={grid.rows} columnSpan={previewColumns} rowSpan={previewRows} /> : widget.type === 'clipboard' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <ClipboardPreview face={widget.face} scroll={widget.scroll} color={widget.color} width={block.width} height={block.height} />; })() : widget.type === 'wallpaper' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <WidgetSample face="wallpaper" design={widget.face ?? 'grid'} width={block.width} height={block.height} />; })() : widget.type === 'windows' || widget.type === 'claude' || widget.type === 'audio' || widget.type === 'music' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <WidgetSample face={widget.type} design={widget.face ?? WIDGET_DESIGNS[widget.type][0][0]} width={block.width} height={block.height} />; })() : widget.type === 'slider' ? <SliderPreview look={widget.look} color={widget.color} label={widget.face === 'brightness' ? 'Brightness' : widget.face === 'app' ? (widget.app ?? 'App in focus') : widget.face === 'mic' ? 'Microphone' : 'Volume'} /> : widget.type === 'info' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <InfoPreview face={(widget as { face?: string }).face} info={(widget as { info?: InfoOptions }).info} width={block.width} height={block.height} />; })() : widget.type === 'lyrics' ? <LyricsPreview media={mediaState} surface={widgetSurface ?? REFERENCE_WIDGET_SURFACE} columns={grid.columns} rows={grid.rows} columnSpan={previewColumns} rowSpan={previewRows} /> : widget.renderType === 'text' ? <><span className="clock-widget-icon"><Package size={18} /></span><strong>{widget.values.title || widget.widgetId}</strong><small>{widget.values.body || 'Text widget'}</small></> : <><span className="clock-widget-icon"><Package size={18} /></span><strong>Unavailable widget</strong><small>{widget.renderType}</small></>;
+    return widget.type === 'clock' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <ClockFacePreview face={widget.face ?? 'digital'} color={widget.color} opacity={widget.opacity} width={block.width} height={block.height} />; })() : widget.type === 'pc_stats' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <PcStatsPreview style={widget.face ?? 'ring'} metric={widget.metric} color={widget.color} gpu={widget.gpu} opacity={widget.opacity} width={block.width} height={block.height} columns={previewColumns} rows={previewRows} />; })() : widget.type === 'pet' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <PetPreview face={widget.face} color={widget.color} opacity={widget.opacity} pet={widget.pet} width={block.width} height={block.height} />; })() : widget.type === 'now_playing' ? <NowPlayingPreview face={widget.face} media={mediaState} surface={widgetSurface ?? REFERENCE_WIDGET_SURFACE} columns={grid.columns} rows={grid.rows} columnSpan={previewColumns} rowSpan={previewRows} /> : widget.type === 'clipboard' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <ClipboardPreview face={widget.face} scroll={widget.scroll} color={widget.color} width={block.width} height={block.height} />; })() : widget.type === 'wallpaper' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <WidgetSample face="wallpaper" design={widget.face ?? 'grid'} width={block.width} height={block.height} />; })() : widget.type === 'windows' || widget.type === 'claude' || widget.type === 'audio' || widget.type === 'music' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <WidgetSample face={widget.type} design={widget.face ?? WIDGET_DESIGNS[widget.type][0][0]} width={block.width} height={block.height} />; })() : widget.type === 'slider' ? <SliderPreview look={(({ width, height }) => sliderShape(deckLook, widget.look ?? 'bar', width, height))(widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows))} color={widget.color} label={widget.face === 'brightness' ? 'Brightness' : widget.face === 'app' ? (widget.app ?? 'App in focus') : widget.face === 'mic' ? 'Microphone' : 'Volume'} /> : widget.type === 'info' ? (() => { const block = widgetBlockSize(widgetSurface ?? REFERENCE_WIDGET_SURFACE, grid.columns, grid.rows, previewColumns, previewRows); return <InfoPreview face={(widget as { face?: string }).face} info={(widget as { info?: InfoOptions }).info} width={block.width} height={block.height} />; })() : widget.type === 'lyrics' ? <LyricsPreview media={mediaState} surface={widgetSurface ?? REFERENCE_WIDGET_SURFACE} columns={grid.columns} rows={grid.rows} columnSpan={previewColumns} rowSpan={previewRows} /> : widget.renderType === 'text' ? <><span className="clock-widget-icon"><Package size={18} /></span><strong>{widget.values.title || widget.widgetId}</strong><small>{widget.values.body || 'Text widget'}</small></> : <><span className="clock-widget-icon"><Package size={18} /></span><strong>Unavailable widget</strong><small>{widget.renderType}</small></>;
   }
 
   /** The faces a widget can wear, and what picking one saves. Clock and PC stats have their own browsers. */
@@ -1688,6 +1691,22 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
     setRenaming({ kind: 'page', id, profileId: target.id });
     setRenameDraft(nextPage.name);
     void save(next);
+  }
+
+  function addTemplateTo(target: DeckProfile, templateId: string) {
+    const template = DECK_TEMPLATES.find((entry) => entry.id === templateId);
+    if (!template || target.pages.length >= 8) return;
+    const id = `page-${Date.now()}`;
+    const taken = new Set(target.pages.map((item) => item.name.toLowerCase()));
+    let name = template.name;
+    for (let number = 2; taken.has(name.toLowerCase()); number++) name = `${template.name} ${number}`;
+    const own = <T extends { id: string }>(items: T[]) => items.map((item) => ({ ...item, id: `${id}-${item.id}` }));
+    const nextPage = { id, name, rows: template.rows, columns: template.columns, buttons: own<{ id: string }>(template.buttons), widgets: own<{ id: string }>(template.widgets), folders: [] } as unknown as DeckPage;
+    setPageId(id);
+    setProfileId(target.id);
+    setButtonId('');
+    setWidgetId('');
+    commit({ ...deck, activeProfileId: target.id, profiles: deck.profiles.map((entry) => entry.id === target.id ? { ...entry, pages: [...entry.pages, nextPage], activePageId: id } : entry) }, `Added the ${name} page`);
   }
 
   function startRename(kind: 'profile' | 'page', id: string, profileOwner: string, name: string) {
@@ -2129,6 +2148,10 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
         {folder ? <div className="deck-crumb in-folder"><strong>{folder.name}</strong><span>{`${profile.name} › ${page.name} › folder`}</span></div> : <div className="deck-page-tabs" role="tablist" aria-label={`${profile.name} pages`}>
           {profile.pages.map((entry) => <button type="button" role="tab" key={entry.id} aria-selected={entry.id === page.id} className={entry.id === page.id ? 'active' : ''} disabled={busy} onClick={() => selectPage(profile, entry)}>{entry.name}</button>)}
           <button type="button" className="deck-page-add" aria-label="Add page" disabled={busy || profile.pages.length >= 8} onClick={() => addPageTo(profile)}><Plus size={13} /></button>
+          <select className="deck-template" aria-label="Add a page from a template" value="" disabled={busy || profile.pages.length >= 8} onChange={(event) => addTemplateTo(profile, event.target.value)}>
+            <option value="" disabled>Templates</option>
+            {DECK_TEMPLATES.map((entry) => <option key={entry.id} value={entry.id} title={entry.hint}>{entry.name}</option>)}
+          </select>
         </div>}
         {deviceId && !folder ? <button type="button" className="secondary-button" title="Turn this phone to this page now" onClick={() => { setError(''); invoke('show_on_phone', { deviceId, profileId: profile.id, pageId: page.id }).then(() => setAnnounce(`${page.name} is showing on the phone`)).catch((reason) => setError(String(reason))); }}><Smartphone size={13} /> Show on phone</button> : null}
         {folder ? <button type="button" className="secondary-button" data-deck-back onClick={closeFolder}><ArrowLeft size={13} /> Back to {page.name}</button> : null}

@@ -7,6 +7,7 @@ import { Pressable } from './motion';
 import { haptic } from './prefs';
 import { dragged, isDrag, type Axis } from './slider-math';
 import { useTheme } from './theme';
+import { sliderShape } from './theme-colors';
 import { fade } from './wallpaper';
 
 export const SLIDER_LOOKS = ['bar', 'pill', 'vertical', 'ring', 'notch', 'knob', 'wave', 'big', 'led', 'stepper'] as const;
@@ -28,8 +29,8 @@ type Props = {
 // Tapping its icon mutes it (not brightness); an app dial shows the app's own icon. Brightness and
 // app levels are read from the PC when the dial appears (apps again every 5 s, as they start and stop playing).
 // An app dial with no app of its own follows the app in focus on the PC, checked every 1.5 s.
-export function SliderWidget({ face, app, look = 'bar', color, connected, sendVolume, sendBrightness, sendAppVolume, requestLevel, sendLevel, toggleMute, sendMediaCommand }: Props) {
-  const { colors } = useTheme();
+export function SliderWidget({ face, app, look: chosen = 'bar', color, connected, sendVolume, sendBrightness, sendAppVolume, requestLevel, sendLevel, toggleMute, sendMediaCommand }: Props) {
+  const { colors, look: design } = useTheme();
   const brightness = face === 'brightness';
   const perApp = face === 'app';
   const mic = face === 'mic';
@@ -99,6 +100,7 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
     // An empty app tells the PC to use the app in focus.
     return brightness ? sendBrightness(next) : mic ? sendLevel('mic', next) : perApp ? sendAppVolume(app ?? '', next) : sendVolume(next);
   };
+  const look = sliderShape(design, chosen, size.width, size.height) as typeof chosen;
   const vertical = ['vertical', 'ring', 'knob', 'big', 'led'].includes(look);
 
   // The responder is made once; it reads what changes through this ref, refreshed after each render.
@@ -204,13 +206,16 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
     </View>;
   } else if (look === 'knob' || look === 'led') {
     // A hi-fi knob with ticks, or a ring of lamps that light up.
-    const extent = Math.max(40, Math.min(size.width, size.height - unit * 0.6) - 8);
+    // A wide, short tile (deck mode) puts the level beside the dial, so the dial gets the whole height.
+    const side = size.width >= size.height * 1.5;
+    const extent = Math.max(40, (side ? size.height : Math.min(size.width, size.height - unit * 0.6)) - 8);
+    const readout = side ? Math.max(0.9, (size.height * 0.18) / (unit * 0.34)) : 0.9;
     const half = extent / 2;
     const count = look === 'led' ? 21 : 31;
     const point = (share: number, r: number) => { const angle = (135 + share * 270) * Math.PI / 180; return [half + Math.cos(angle) * r, half + Math.sin(angle) * r] as const; };
     const [tipX, tipY] = point(shown, half * 0.5);
     const [baseX, baseY] = point(shown, half * 0.18);
-    body = <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+    body = <View style={{ flex: 1, flexDirection: side ? 'row' : 'column', alignItems: 'center', justifyContent: 'center', gap: side ? 16 : 2 }}>
       <View style={{ width: extent, height: extent, alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={extent} height={extent} style={{ position: 'absolute' }}>
           {Array.from({ length: count }, (_, index) => {
@@ -228,7 +233,7 @@ export function SliderWidget({ face, app, look = 'bar', color, connected, sendVo
         </Svg>
         {look === 'led' ? <View style={{ alignItems: 'center', gap: 4 }}>{icon(accent)}{caption(colors.text)}</View> : null}
       </View>
-      {look === 'knob' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{icon(accent)}{caption(colors.text, 0.9)}</View> : null}
+      {look === 'knob' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{icon(accent)}{caption(colors.text, readout)}</View> : null}
     </View>;
   } else if (look === 'wave') {
     body = row(<View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, height: '70%' }}>

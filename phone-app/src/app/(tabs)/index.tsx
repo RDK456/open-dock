@@ -8,7 +8,7 @@ import { AudioWidget, MusicWidget } from '../../audio-widgets';
 import { ClaudeWidget } from '../../claude-widget';
 import { PageOverview, usePageOverview } from '../../page-overview';
 import { WidgetFill } from '../../widget-fill';
-import { AppWindow, ChevronLeft, ChevronRight, FolderClosed, Command, File, FolderOpen, Globe, Headphones, Keyboard, Layers2, ListOrdered, Maximize2, Mic, MicOff, Minimize2, Monitor, Music, Package, Palette, Pencil, Check, Plus, TextCursorInput, PanelsTopLeft, Pause, Play, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, Wifi } from 'lucide-react-native';
+import { AppWindow, ChevronLeft, ChevronRight, FolderClosed, Command, File, FolderOpen, Globe, Headphones, Keyboard, Layers2, ListOrdered, Maximize2, Mic, MicOff, Minimize2, Monitor, Music, Package, Palette, Pencil, Check, Plus, TextCursorInput, PanelsTopLeft, Pause, Play, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, Wifi, Ellipsis, LayoutGrid } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { NavigationBar } from 'expo-navigation-bar';
@@ -33,6 +33,7 @@ import { buttonPlacement, centeringShift, surfaceOccupancy, type SurfaceItem } f
 import { useStyles, useTheme, WidgetFinish, type Colors } from '../../theme';
 import { inkIcon, inkIconAs } from '../../theme-colors';
 import { finishColors, finishTile, lookFinish } from '../../theme-colors';
+import { DotTime, Grille } from '../../console-bits';
 import { TabBarHiddenContext } from '../../navigation/tab-bar-context';
 import { useTabBarClearance } from '../../tab-inset';
 import { MediaToastView, PlayerSheet, SourceChip, useMediaSource } from '../../media-source';
@@ -301,7 +302,7 @@ function useLivePosition(media: SystemMediaState) {
 }
 
 function NowPlayingWidget({ media, face, connected, sendCommand, sendVolume, seekMedia, source }: { media: SystemMediaState; face?: string; connected: boolean; sendCommand: (command: DeckMediaCommand) => boolean; sendVolume: (volumePercent: number) => boolean; seekMedia: (positionMs: number) => boolean; source?: { players: PlayersState | null; multiple: boolean; interactive: boolean; onPress: () => void } }) {
-  const { colors } = useTheme();
+  const { colors, look } = useTheme();
   const styles = useStyles(makeStyles);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [scrubPosition, setScrubPosition] = useState<number | null>(null);
@@ -353,7 +354,7 @@ function NowPlayingWidget({ media, face, connected, sendCommand, sendVolume, see
     </> : null}
     {sourceInfo && size.width >= 150 && size.height >= 90 ? <View pointerEvents="box-none" style={styles.sourceChipWrap}><SourceChip name={sourceInfo.name} color={sourceInfo.color} multiple={source?.multiple ?? false} interactive={source?.interactive ?? false} onPress={source!.onPress} /></View> : null}
     <View style={[styles.nowPlayingContent, { flexDirection: stacked ? 'column' : 'row', padding: layout.padding, gap: layout.gap }, cover && { justifyContent: 'flex-end' }]}>
-      {cover || face === 'minimal' ? null : face === 'vinyl' ? <Vinyl size={layout.artSize} art={media.artworkDataUrl} spinning={media.playbackState === 'playing'} /> : media.artworkDataUrl ? <Image source={{ uri: media.artworkDataUrl }} style={[styles.nowPlayingArtwork, { width: layout.artSize, height: layout.artSize, borderRadius: artRadius }]} resizeMode="cover" /> : <View style={[styles.nowPlayingFallback, { width: layout.artSize, height: layout.artSize, borderRadius: artRadius }]}><Music size={Math.max(12, layout.artSize * 0.43)} color={colors.blue} strokeWidth={1.7} /></View>}
+      {cover || face === 'minimal' ? null : look === 'faceplate' && (!face || face === 'standard') && hasTrack ? <DotTime text={mediaTimeLabel(scrubPosition ?? currentPosition)} color={colors.accent} size={layout.artSize * 0.55} maxWidth={layout.artSize} /> : face === 'vinyl' ? <Vinyl size={layout.artSize} art={media.artworkDataUrl} spinning={media.playbackState === 'playing'} /> : media.artworkDataUrl ? <Image source={{ uri: media.artworkDataUrl }} style={[styles.nowPlayingArtwork, { width: layout.artSize, height: layout.artSize, borderRadius: artRadius }]} resizeMode="cover" /> : <View style={[styles.nowPlayingFallback, { width: layout.artSize, height: layout.artSize, borderRadius: artRadius }]}><Music size={Math.max(12, layout.artSize * 0.43)} color={colors.blue} strokeWidth={1.7} /></View>}
       <View style={[styles.nowPlayingColumn, cover || stacked ? styles.nowPlayingColumnStacked : styles.nowPlayingColumnRow, { gap: layout.gap }, cover && styles.nowPlayingOver]}>
         <Text allowFontScaling={false} numberOfLines={1} style={[styles.nowPlayingTitle, { fontSize: layout.titleSize, lineHeight: layout.titleSize * 1.25, textAlign }]}>{hasTrack ? media.title || media.artist || media.album : 'No media'}</Text>
         {on('detail') ? <Text allowFontScaling={false} numberOfLines={1} style={[styles.nowPlayingDetail, { fontSize: layout.detailSize, lineHeight: layout.detailSize * 1.3, textAlign }]}>{supportingText}</Text> : null}
@@ -417,6 +418,7 @@ export default function DeckScreen() {
   const { colors, scheme, look, key: design } = useTheme();
   const { keyOpacity, keyBorders, widgetBorders, iconStyle } = useWallpaperSettings();
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const short = useWindowDimensions().height < 500;
   // A key's surface in the chosen look; Bento deals its saturated blocks out to the keys in turn.
   const keySurface = (order: number, dock = false, plate = false) => {
@@ -438,7 +440,7 @@ export default function DeckScreen() {
   const router = useRouter();
   const isFocused = useIsFocused();
   const setTabBarHidden = useContext(TabBarHiddenContext);
-  const { connection, status, playbackState, actionError, deckConfig, independentNavigation, selectedProfileId, selectedPageId, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, sendLevel, toggleMute, seekMedia, selectPage, selectProfile, reportWidgetSurface } = usePcConnection();
+  const { connection, status, playbackState, actionError, deckConfig, independentNavigation, selectedProfileId, selectedPageId, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, sendLevel, toggleMute, seekMedia, selectPage, selectProfile, reportWidgetSurface, addTemplate } = usePcConnection();
   const [feedback, setFeedback] = useState('');
   const [immersive, setImmersive] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -534,7 +536,7 @@ export default function DeckScreen() {
   };
 
   // Pinching the deck shows every page at once.
-  const pinch = usePageOverview(!folder && !editing && (activeProfile?.pages.length ?? 0) > 1);
+  const pinch = usePageOverview(!folder && !editing && (activeProfile?.pages.length ?? 0) > 0);
   // Full screen: sideways moves between pages, up and down between profiles.
   const pageSwipeResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => false,
@@ -648,18 +650,18 @@ export default function DeckScreen() {
   const centred = surface && !editing ? centeringShift(surface) : { rows: 0, columns: 0 };
   // A page too tall to fit scrolls, so centring it would only push keys below the fold.
   const shift = !immersive && fitCellHeight < 54 ? { ...centred, rows: 0 } : centred;
-  const cellFrame = (row: number, column: number, rowSpan = 1, columnSpan = 1, cellWidth = regularCellWidth, cellHeight = regularCellHeight, gap = regularGap, inset = 0, offsetY = 0) => ({
+  const cellFrame = (row: number, column: number, rowSpan = 1, columnSpan = 1, cellWidth = regularCellWidth, cellHeight = regularCellHeight, gap = regularGap, inset = 0, offsetY = 0, by = shift) => ({
     position: 'absolute' as const,
-    left: inset + (column + shift.columns) * (cellWidth + gap),
-    top: offsetY + inset + (row + shift.rows) * (cellHeight + gap),
+    left: inset + (column + by.columns) * (cellWidth + gap),
+    top: offsetY + inset + (row + by.rows) * (cellHeight + gap),
     width: cellWidth * columnSpan + gap * (columnSpan - 1),
     height: cellHeight * rowSpan + gap * (rowSpan - 1),
   });
 
   // Clock and PC stats widgets are drawn by one WebView layer over the widget area (web-widgets.tsx);
   // their tiles provide only the border and background. Each rectangle is a tile's content area.
-  const webWidgets = (frame: (placement: DeckPlacement) => { left: number; top: number; width: number; height: number }): WebWidget[] =>
-    (surface?.widgets ?? []).flatMap((widget): WebWidget[] => {
+  const webWidgets = (frame: (placement: DeckPlacement) => { left: number; top: number; width: number; height: number }, of = surface): WebWidget[] =>
+    (of?.widgets ?? []).flatMap((widget): WebWidget[] => {
       if (widget.type !== 'clock' && widget.type !== 'pc_stats' && widget.type !== 'pet') return [];
       const box = frame(widget.placement);
       const rect = { id: widget.id, x: box.left + widgetKeyInset, y: box.top + widgetKeyInset, width: Math.max(1, box.width - 2 * widgetKeyInset), height: Math.max(1, box.height - 2 * widgetKeyInset) };
@@ -669,19 +671,23 @@ export default function DeckScreen() {
     });
 
   // Every cell of the grid, buttons and widgets alike. `big` draws it for landscape mode.
-  const renderCells = (big: boolean) => {
-    const cellWidth = big ? immersiveCellWidth : regularCellWidth;
-    const cellHeight = big ? immersiveCellHeight : regularCellHeight;
+  // Not a default written in the parameter list: the body reuses these names, and the compiled code would read them empty.
+  const deckBoard = { surface, columns, rows, occupied, shift, width: regularCellWidth, height: regularCellHeight };
+  const bigBoard = { ...deckBoard, width: immersiveCellWidth, height: immersiveCellHeight };
+  const renderCells = (big: boolean, board = big ? bigBoard : deckBoard) => {
+    const { surface, columns, rows, occupied, shift: by } = board;
+    const cellWidth = board.width;
+    const cellHeight = board.height;
     const gap = big ? immersiveGap : regularGap;
     const inset = big ? 12 : 0;
     const iconSize = big ? immersiveIconSize : design.iconOnly ? Math.min(64, Math.max(28, Math.min(regularCellHeight, regularCellWidth) * 0.46)) : 21;
-    const frame = (placement: DeckPlacement) => cellFrame(placement.row, placement.column, placement.rowSpan, placement.columnSpan, cellWidth, cellHeight, gap, inset);
+    const frame = (placement: DeckPlacement) => cellFrame(placement.row, placement.column, placement.rowSpan, placement.columnSpan, cellWidth, cellHeight, gap, inset, 0, by);
     return Array.from({ length: rows * columns }, (_, index) => {
       const row = Math.floor(index / columns);
       const column = index % columns;
       const item = occupied.get(index);
       if (!item) {
-        const emptyFrame = cellFrame(row, column, 1, 1, cellWidth, cellHeight, gap, inset);
+        const emptyFrame = cellFrame(row, column, 1, 1, cellWidth, cellHeight, gap, inset, 0, by);
         return big
           ? <Pressable key={`empty-${index}`} onPress={revealImmersiveTools} style={[styles.immersiveEmptyKey, emptyFrame]} accessibilityLabel="Empty deck slot. Tap to show deck controls" />
           : editing && activePage
@@ -729,6 +735,37 @@ export default function DeckScreen() {
     });
   };
 
+  // A whole page for the overview: drawn at the deck's own size, then scaled, so every widget stays live and legible.
+  const renderPage = (page: NonNullable<typeof surface>, maxWidth: number, maxHeight: number) => {
+    const columns = Math.max(1, page.columns), rows = Math.max(1, page.rows);
+    // Deck mode previews its own full-screen geometry; the tab previews the grid under the header.
+    const gap = immersive ? immersiveGap : regularGap;
+    const inset = immersive ? 12 : 0;
+    const fullWidth = (immersive ? immersiveSize.width : regularGridWidth) || window.width - 28;
+    const space = (immersive ? immersiveAvailableHeight : regularGridHeight) || window.height * 0.65;
+    const width = Math.max(1, (fullWidth - 2 * inset - gap * (columns - 1)) / columns);
+    const fit = (space - 2 * inset - gap * (rows - 1)) / rows;
+    const height = immersive ? Math.max(1, fit) : Math.min(150, Math.max(54, fit));
+    const by = centeringShift(page);
+    const tall = rows * height + (rows - 1) * gap + 2 * inset;
+    const scale = Math.min(1, maxWidth / fullWidth, maxHeight / tall);
+    return <View style={{ width: fullWidth * scale, height: tall * scale }}>
+      <View style={{ width: fullWidth, height: tall, transform: [{ scale }], transformOrigin: 'left top' }}>
+        {renderCells(immersive, { surface: page, columns, rows, occupied: surfaceOccupancy(page), shift: by, width, height })}
+        <WebWidgetLayer focused={isFocused} widgets={webWidgets((p) => cellFrame(p.row, p.column, p.rowSpan, p.columnSpan, width, height, gap, inset, 0, by), page)} />
+      </View>
+    </View>;
+  };
+
+  // Nothing to add to without a PC, a profile, or a free page slot.
+  const addTemplatePage = connected && activeProfile && activeProfile.pages.length < 8
+    ? async (template: string) => {
+      const { pageId, error } = await addTemplate(activeProfile.id, template);
+      if (pageId) void selectPage(pageId);
+      return error;
+    }
+    : undefined;
+
   if (immersive) {
     return <>
       <StatusBar hidden style="auto" />
@@ -752,13 +789,13 @@ export default function DeckScreen() {
               <Text style={[styles.pageTabText, index === activePageIndex && styles.pageTabTextActive]}>{page.name}</Text>
             </Pressable>)}
           </ScrollView>
+          {!folder ? <Pressable style={styles.immersiveExit} onPress={() => { setShowImmersiveTools(false); pinch.open(); }} accessibilityRole="button" accessibilityLabel="Pages and templates"><LayoutGrid size={19} color={colors.text} /></Pressable> : null}
           <Pressable style={styles.immersiveExit} onPress={() => { setImmersive(false); setShowImmersiveTools(false); }} accessibilityRole="button" accessibilityLabel="Exit immersive mode"><Minimize2 size={19} color={colors.text} /></Pressable>
         </View> : null}
         <MediaToastView toast={mediaSource.toast} bottom={12} onSwitch={(player) => mediaSource.choose(player.id, player.name)} onDismiss={mediaSource.dismissToast} />
         <PlayerSheet visible={mediaSource.sheetOpen} landscape={wide} state={mediaSource.players} onChoose={mediaSource.choose} onClose={mediaSource.closeSheet} />
       </SafeAreaView>
-      <PageOverview control={pinch} pages={activeProfile?.pages ?? []} activeId={activePage?.id} onPick={(id) => void selectPage(id)}
-        renderIcon={(button, size) => { const Icon = controlIcon(button, playbackState, muted, micMuted); return button.appIconData ? <Image source={{ uri: button.appIconData }} style={{ width: size, height: size }} resizeMode="contain" /> : <Icon size={size} color={colors.text} strokeWidth={1.8} />; }} />
+      <PageOverview control={pinch} pages={activeProfile?.pages ?? []} activeId={activePage?.id} onPick={(id) => void selectPage(id)} renderPage={renderPage} onTemplate={addTemplatePage} />
       <PerfOverlay />
       {power.overlay}
     </>;
@@ -777,10 +814,10 @@ export default function DeckScreen() {
           </Pressable>
           {/* Sideways on a phone there is no height to spare: the pages move up into this row. */}
           {short && !folder && activeProfile ? <PageChips pages={activeProfile.pages} index={Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile.pages[at]; if (page) void selectPage(page.id); }} style={styles.headerPages} /> : null}
+          {look === 'faceplate' && !short ? <Grille color={colors.text} /> : null}
           <View style={styles.headerActions}>
-          {connected && activePage ? <Pressable style={[styles.immersiveToggle, editing && styles.editToggleOn]} hitSlop={5} onPress={() => setEditing((on) => !on)} accessibilityRole="button" accessibilityLabel={editing ? 'Done editing' : 'Edit deck'}>{editing ? <Check size={17} color={colors.onAccent} /> : <Pencil size={17} color={colors.text} />}</Pressable> : null}
-          <Pressable style={styles.immersiveToggle} hitSlop={5} onPress={() => setAppearanceOpen(true)} accessibilityRole="button" accessibilityLabel="Theme and appearance"><Palette size={18} color={colors.text} /></Pressable>
-          <Pressable style={styles.immersiveToggle} hitSlop={5} onPress={enterImmersive} accessibilityRole="button" accessibilityLabel="Enter full-screen deck"><Maximize2 size={18} color={colors.text} /></Pressable>
+          {editing && connected && activePage ? <Pressable style={[styles.immersiveToggle, styles.editToggleOn]} hitSlop={5} onPress={() => setEditing(false)} accessibilityRole="button" accessibilityLabel="Done editing"><Check size={17} color={colors.onAccent} /></Pressable> : null}
+          <Pressable style={styles.immersiveToggle} hitSlop={5} onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="Edit, appearance and full screen"><Ellipsis size={20} color={colors.text} /></Pressable>
           </View>
         </View>
 
@@ -825,8 +862,18 @@ export default function DeckScreen() {
       <MediaToastView toast={mediaSource.toast} bottom={bottomClearance} onSwitch={(player) => mediaSource.choose(player.id, player.name)} onDismiss={mediaSource.dismissToast} />
       {editTarget ? <ButtonEditor key={editTarget.button?.id ?? `${editTarget.placement.row}-${editTarget.placement.column}`} target={editTarget} onClose={() => setEditTarget(null)} /> : null}
       <PlayerSheet visible={mediaSource.sheetOpen} landscape={wide} state={mediaSource.players} onChoose={mediaSource.choose} onClose={mediaSource.closeSheet} />
-      <PageOverview control={pinch} pages={activeProfile?.pages ?? []} activeId={activePage?.id} onPick={(id) => void selectPage(id)} bottom={bottomClearance}
-        renderIcon={(button, size) => { const Icon = controlIcon(button, playbackState, muted, micMuted); return button.appIconData ? <Image source={{ uri: button.appIconData }} style={{ width: size, height: size }} resizeMode="contain" /> : <Icon size={size} color={colors.text} strokeWidth={1.8} />; }} />
+      <PageOverview control={pinch} pages={activeProfile?.pages ?? []} activeId={activePage?.id} onPick={(id) => void selectPage(id)} bottom={bottomClearance} renderPage={renderPage} onTemplate={addTemplatePage} />
+      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+        <Pressable style={styles.menuAway} onPress={() => setMenuOpen(false)} accessibilityRole="button" accessibilityLabel="Close menu">
+          <View style={styles.menu}>
+            {([connected && activePage ? [editing ? 'Done editing' : 'Edit deck', Pencil, () => setEditing((on) => !on)] : null, ['Theme and appearance', Palette, () => setAppearanceOpen(true)], (activeProfile?.pages.length ?? 0) > 0 && !folder && !editing ? ['Pages and templates', LayoutGrid, pinch.open] : null, ['Full screen', Maximize2, enterImmersive]] as ([string, typeof Pencil, () => void] | null)[]).map((row) => {
+              if (!row) return null;
+              const [label, Icon, run] = row;
+              return <Pressable key={label} style={styles.menuRow} onPress={() => { setMenuOpen(false); run(); }} accessibilityRole="button"><Icon size={18} color={colors.text} /><Text style={styles.menuText}>{label}</Text></Pressable>;
+            })}
+          </View>
+        </Pressable>
+      </Modal>
       <Modal visible={appearanceOpen} transparent animationType="slide" onRequestClose={() => setAppearanceOpen(false)}>
         <Pressable style={styles.sheetAway} onPress={() => setAppearanceOpen(false)} accessibilityRole="button" accessibilityLabel="Close appearance" />
         <View style={styles.sheet}>
@@ -930,6 +977,10 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   backText: { flexShrink: 1, maxWidth: 140, color: colors.muted, fontSize: 14 },
   grid: { position: 'relative' },
   key: { borderRadius: 20, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.glass, padding: 8, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  menuAway: { flex: 1, backgroundColor: colors.scrim, alignItems: 'flex-end', paddingTop: 70, paddingHorizontal: 14 },
+  menu: { minWidth: 230, backgroundColor: colors.bg, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingVertical: 6 },
+  menuRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
+  menuText: { color: colors.text, fontSize: 15, fontWeight: '500' },
   sheetAway: { flex: 1 },
   sheet: { height: '58%', backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   sheetContent: { paddingHorizontal: 14, paddingBottom: 12 },

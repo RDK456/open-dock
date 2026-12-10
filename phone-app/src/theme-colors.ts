@@ -538,3 +538,27 @@ export function finishTile(finish: string | undefined, colors: Colors) {
 export const GRADIENTS: [string, string, string][] = [['', '', 'Look'], ['#0f172a', '#4c1d95', 'Violet night'], ['#042f2e', '#0369a1', 'Lagoon'], ['#431407', '#be123c', 'Sunset'], ['#052e16', '#365314', 'Moss'], ['#1e1b4b', '#db2777', 'Neon'], ['#111827', '#374151', 'Graphite'], ['#fde68a', '#fca5a5', 'Peach'], ['#bae6fd', '#ddd6fe', 'Haze']];
 /** Colours offered for the two ends of a gradient. */
 export const SWATCHES = ['#000000', '#0f172a', '#1e1b4b', '#4c1d95', '#be123c', '#db2777', '#ea580c', '#facc15', '#16a34a', '#0d9488', '#0369a1', '#2563eb', '#64748b', '#ffffff'];
+
+// The Console design's dot-matrix digits: 3 wide, 5 tall, '1' is a lit dot.
+const DOTS: Record<string, string> = {
+  0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001',
+  5: '111100111001111', 6: '111100111101111', 7: '111001001001001', 8: '111101111101111', 9: '111101111001111', ':': '01010',
+};
+
+/** Where the lit dots of a time like "1:06" sit, and how many columns it takes. Other characters are skipped. */
+export function dotCells(text: string): { cells: [number, number][]; columns: number } {
+  const cells: [number, number][] = [];
+  let column = 0;
+  for (const glyph of text) {
+    const bits = DOTS[glyph];
+    if (!bits) continue;
+    const wide = bits.length / 5;
+    for (let at = 0; at < bits.length; at += 1) if (bits[at] === '1') cells.push([column + (at % wide), Math.floor(at / wide)]);
+    column += wide + 1;
+  }
+  return { cells, columns: Math.max(0, column - 1) };
+}
+
+/** Console draws a plain slider in a tall, near-square tile as a knob; one-row tiles keep the bar. */
+export const sliderShape = (design: Look, look: string, width: number, height: number) =>
+  (design === 'faceplate' && look === 'bar' && height >= 120 && width < height * 1.6 ? 'knob' : look);
