@@ -14,7 +14,12 @@ export type WallpaperId = 'none' | 'aurora' | 'ember' | 'ocean' | 'forest';
 // image: a picture of your own (file uri) shown under the gradient; imageOpacity and gradient are 0–1.
 // orientation: how the app turns; auto follows the phone.
 export type Orientation = 'auto' | 'portrait' | 'landscape';
-export type WallpaperSettings = { wallpaper: WallpaperId; motion: boolean; image: string | null; imageOpacity: number; gradient: number; keyOpacity: number; ownImage: string | null; orientation: Orientation };
+export type IconStyle = 'plain' | 'badge' | 'ring' | 'glow';
+export const ICON_STYLES: [IconStyle, string][] = [['plain', 'Plain'], ['badge', 'Badge'], ['ring', 'Ring'], ['glow', 'Glow']];
+/** Ready-made gradients as [from, to, name]; '' is the look's own background. */
+export const GRADIENTS: [string, string, string][] = [['', '', 'Look'], ['#0f172a', '#4c1d95', 'Violet night'], ['#042f2e', '#0369a1', 'Lagoon'], ['#431407', '#be123c', 'Sunset'], ['#052e16', '#365314', 'Moss'], ['#1e1b4b', '#db2777', 'Neon'], ['#111827', '#374151', 'Graphite'], ['#fde68a', '#fca5a5', 'Peach'], ['#bae6fd', '#ddd6fe', 'Haze']];
+export type WallpaperSettings = {
+  gradientFrom: string; gradientTo: string; keyBorders: boolean; widgetBorders: boolean; iconStyle: IconStyle; wallpaper: WallpaperId; motion: boolean; image: string | null; imageOpacity: number; gradient: number; keyOpacity: number; ownImage: string | null; orientation: Orientation };
 
 /** A #rrggbb color at the given opacity; anything else (rgba, transparent) is returned as it is. */
 export const fade = (color: string, opacity: number) => opacity >= 1 || !/^#[0-9a-f]{6}$/i.test(color) ? color : `${color}${Math.round(opacity * 255).toString(16).padStart(2, '0')}`;
@@ -23,7 +28,8 @@ export const WALLPAPERS: [WallpaperId, string][] = [['none', 'None'], ['aurora',
 export const ORIENTATIONS: [Orientation, string][] = [['auto', 'Auto'], ['portrait', 'Portrait'], ['landscape', 'Landscape']];
 
 const KEY = 'opendock.wallpaper';
-const DEFAULTS: WallpaperSettings = { wallpaper: 'aurora', motion: true, image: null, imageOpacity: 1, gradient: 0.5, keyOpacity: 0.55, ownImage: null, orientation: 'auto' };
+const DEFAULTS: WallpaperSettings = { wallpaper: 'aurora', motion: true, image: null, imageOpacity: 1, gradient: 0.5, keyOpacity: 0.55, ownImage: null, orientation: 'auto', gradientFrom: '', gradientTo: '', keyBorders: true, widgetBorders: true, iconStyle: 'plain' };
+export const isHex = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const unit = (value: unknown, fallback: number) => typeof value === 'number' && value >= 0 && value <= 1 ? value : fallback;
 
 /** Lets the user pick a picture and keeps a copy in the app's own storage, so it outlives the picker's cache. */
@@ -62,6 +68,11 @@ function read(): WallpaperSettings {
   try {
     const saved = JSON.parse(Storage.getItemSync(KEY) ?? '{}') as Partial<WallpaperSettings>;
     return {
+      gradientFrom: isHex(saved.gradientFrom) ? saved.gradientFrom : '',
+      gradientTo: isHex(saved.gradientTo) ? saved.gradientTo : '',
+      keyBorders: saved.keyBorders !== false,
+      widgetBorders: saved.widgetBorders !== false,
+      iconStyle: ICON_STYLES.some(([id]) => id === saved.iconStyle) ? saved.iconStyle as IconStyle : DEFAULTS.iconStyle,
       wallpaper: WALLPAPERS.some(([id]) => id === saved.wallpaper) ? saved.wallpaper as WallpaperId : DEFAULTS.wallpaper,
       motion: typeof saved.motion === 'boolean' ? saved.motion : DEFAULTS.motion,
       image: typeof saved.image === 'string' ? saved.image : null,
@@ -123,7 +134,7 @@ export function Wallpaper() {
   // changes size (the tab bar hiding, rotation) so the light reaches the bottom edge.
   const [size, setSize] = useState('');
 
-  if (look === 'dock' || (settings.image && look !== 'signal')) return <DockBackdrop />;
+  if (look === 'dock' || ((settings.image || settings.gradientFrom) && look !== 'signal')) return <DockBackdrop />;
   if (look === 'signal') return <DotBackdrop key={size} onSize={setSize} dot={backdrops.signalDot[scheme]} />;
   if (wallpaper === 'none') return null;
   const glows = wallpaperGlows[wallpaper];
@@ -153,13 +164,17 @@ export function Wallpaper() {
 export function DockBackdrop() {
   const { scheme } = useTheme();
   const [size, setSize] = useState('');
-  const { image, imageOpacity, gradient } = useWallpaperSettings();
-  const [from, to, glow] = backdrops.dock[scheme];
+  const { image, imageOpacity, gradient, gradientFrom, gradientTo } = useWallpaperSettings();
+  const [base, end, glow] = backdrops.dock[scheme];
+  // Colours you picked are shown as they are: no lights or dots over them.
+  const own = !!gradientFrom;
+  const from = gradientFrom || base;
+  const to = gradientFrom ? gradientTo || gradientFrom : end;
   // With a picture, the gradient and glows become a veil over it; the level sets how strong.
   const veil = image ? gradient : 1;
   return <View pointerEvents="none" style={[styles.fill, { backgroundColor: from }]} onLayout={measure(setSize)}>
     {image ? <Image source={{ uri: image }} style={[styles.fill, { opacity: imageOpacity }]} resizeMode="cover" /> : null}
-    <Svg key={size} width="100%" height="100%" style={{ opacity: veil }}>
+    <Svg key={`${size}${from}${to}`} width="100%" height="100%" style={{ opacity: veil }}>
       <Defs>
         <LinearGradient id="dockBase" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor={from} />
@@ -178,9 +193,11 @@ export function DockBackdrop() {
         </Pattern>
       </Defs>
       <Rect width="100%" height="100%" fill="url(#dockBase)" />
-      <Rect width="100%" height="100%" fill="url(#dockGlow)" />
-      <Rect width="100%" height="100%" fill="url(#dockGlow2)" />
-      <Rect width="100%" height="100%" fill="url(#dockGrid)" />
+      {own ? null : <>
+        <Rect width="100%" height="100%" fill="url(#dockGlow)" />
+        <Rect width="100%" height="100%" fill="url(#dockGlow2)" />
+        <Rect width="100%" height="100%" fill="url(#dockGrid)" />
+      </>}
     </Svg>
   </View>;
 }

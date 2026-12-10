@@ -1611,3 +1611,6 @@ html[data-match] body { background-image: radial-gradient(120% 80% at 0% 0%, col
 .face-finishes { flex: 1 1 100%; flex-wrap: wrap; }
 /* The phone paints the whole tile in a widget's finish, so the grid does too. */
 .deck-canvas .deck-button:has(> .finish-frame) { padding: 3px; }
+
+/* A key or widget set to Borderless: only its content, with the selection outline kept. */
+.deck-canvas .deck-button.borderless:not(.selected):not(.drop-target) { border-color: transparent; background: transparent; box-shadow: none; }

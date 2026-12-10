@@ -239,6 +239,17 @@ struct PhoneLook {
     gradient: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     orientation: Option<String>,
+    /// The two ends of your own background gradient, "" for the look's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gradient_from: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gradient_to: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    key_borders: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    widget_borders: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    icon_style: Option<String>,
 }
 
 impl PhoneLook {
@@ -246,10 +257,16 @@ impl PhoneLook {
     fn cleaned(self) -> Self {
         let one_of = |value: Option<String>, allowed: &[&str]| value.filter(|value| allowed.contains(&value.as_str()));
         let unit = |value: Option<f64>| value.filter(|value| (0.0..=1.0).contains(value));
+        let colour = |value: Option<String>| value.filter(|hex| hex.is_empty() || (hex.len() == 7 && hex.starts_with('#') && hex[1..].chars().all(|c| c.is_ascii_hexdigit())));
         PhoneLook {
+            gradient_from: colour(self.gradient_from),
+            gradient_to: colour(self.gradient_to),
+            key_borders: self.key_borders,
+            widget_borders: self.widget_borders,
+            icon_style: one_of(self.icon_style, &["plain", "badge", "ring", "glow"]),
             look: one_of(self.look, &["classic", "studio", "atelier", "signal", "glass", "funk", "dock"]),
             mode: one_of(self.mode, &["light", "dark", "system"]),
-            accent: self.accent.filter(|hex| hex.is_empty() || (hex.len() == 7 && hex.starts_with('#') && hex[1..].chars().all(|c| c.is_ascii_hexdigit()))),
+            accent: colour(self.accent),
             corners: one_of(self.corners, &["sharp", "default", "round"]),
             wallpaper: one_of(self.wallpaper, &["none", "aurora", "ember", "ocean", "forest"]),
             motion: self.motion,
@@ -274,6 +291,11 @@ impl PhoneLook {
             image_opacity: patch.image_opacity.or(self.image_opacity),
             gradient: patch.gradient.or(self.gradient),
             orientation: patch.orientation.or_else(|| self.orientation.clone()),
+            gradient_from: patch.gradient_from.or_else(|| self.gradient_from.clone()),
+            gradient_to: patch.gradient_to.or_else(|| self.gradient_to.clone()),
+            key_borders: patch.key_borders.or(self.key_borders),
+            widget_borders: patch.widget_borders.or(self.widget_borders),
+            icon_style: patch.icon_style.or_else(|| self.icon_style.clone()),
         }
     }
 }
@@ -363,6 +385,9 @@ struct DeckWidget {
     /// How solid the widget's own background is, 0 to 100 (missing means 100). Clock, PC stats and pet widgets.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     opacity: Option<u8>,
+    /// Drawn with no box around it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    borderless: Option<bool>,
     /// Colours and surface the widget is drawn with; one of WIDGET_FINISHES. Missing means the deck's look.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     finish: Option<String>,
@@ -467,7 +492,7 @@ const INFO_FACES: &[&str] = &[
 /// Widget finishes (phone-app/src/theme-colors.ts).
 const WIDGET_FINISHES: &[&str] = &["midnight", "paper", "black", "accent", "tint", "outline", "glass", "neon", "terminal", "sunset", "ocean", "forest"];
 const SLIDER_FACES: &[&str] = &["volume", "brightness", "app", "mic"];
-const SLIDER_LOOKS: &[&str] = &["bar", "pill", "vertical", "ring", "notch"];
+const SLIDER_LOOKS: &[&str] = &["bar", "pill", "vertical", "ring", "notch", "knob", "wave", "big", "led", "stepper"];
 /// Window switcher designs: icon grid, a list with titles, or a dock bar.
 const WINDOWS_FACES: &[&str] = &["grid", "list", "dock"];
 /// Claude Code widget designs: a card per session, or one line each.
@@ -592,6 +617,9 @@ struct DeckButton {
     /// What a long press on the phone does instead of `action`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     long_press: Option<DeckAction>,
+    /// Drawn as a bare icon, with no key box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    borderless: Option<bool>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -843,6 +871,7 @@ fn default_deck_config() -> DeckConfig {
         app_icon_data: None,
         action: DeckAction::Media { command },
         long_press: None,
+        borderless: None,
     })
     .collect();
     DeckConfig {
@@ -3197,6 +3226,7 @@ fn import_legacy_deck(
                         app_icon_data: None,
                         action,
                         long_press: None,
+                        borderless: None,
                     })
                 })
                 .collect();

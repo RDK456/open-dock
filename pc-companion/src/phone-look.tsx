@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 
 // Settings > Phone appearance: the phone's own look, set from here. It is one setting shared with the phone (kept in
 // the deck config), so a change on either side shows on both. The lists match the phone's Appearance section.
-type PhoneLook = { look?: string; mode?: string; accent?: string; corners?: string; wallpaper?: string; motion?: boolean; keyOpacity?: number; imageOpacity?: number; gradient?: number; orientation?: string };
+type PhoneLook = { look?: string; mode?: string; accent?: string; corners?: string; wallpaper?: string; motion?: boolean; keyOpacity?: number; imageOpacity?: number; gradient?: number; orientation?: string; gradientFrom?: string; gradientTo?: string; keyBorders?: boolean; widgetBorders?: boolean; iconStyle?: string };
 type Option<T> = [T, string];
 
 const LOOKS: Option<string>[] = [['classic', 'Classic'], ['studio', 'Studio'], ['atelier', 'Atelier'], ['signal', 'Signal'], ['glass', 'Glass'], ['funk', 'Funk'], ['dock', 'Dock']];
@@ -16,8 +16,10 @@ const KEYS: Option<number>[] = [[1, 'Solid'], [0.55, 'Glass'], [0.25, 'Clear'], 
 const IMAGE: Option<number>[] = [[0.25, '25%'], [0.5, '50%'], [0.75, '75%'], [1, '100%']];
 const GRADIENT: Option<number>[] = [[0, 'Off'], [0.35, 'Low'], [0.65, 'Medium'], [1, 'High']];
 const ORIENTATIONS: Option<string>[] = [['auto', 'Auto'], ['portrait', 'Portrait'], ['landscape', 'Landscape']];
+const BORDERS: Option<boolean>[] = [[true, 'Bordered'], [false, 'Borderless']];
+const ICON_STYLES: Option<string>[] = [['plain', 'Plain'], ['badge', 'Badge'], ['ring', 'Ring'], ['glow', 'Glow']];
 // The phone's own defaults, shown until the phone has shared its settings.
-const DEFAULTS: Required<PhoneLook> = { look: 'classic', mode: 'system', accent: '', corners: 'default', wallpaper: 'aurora', motion: true, keyOpacity: 0.55, imageOpacity: 1, orientation: 'auto', gradient: 0.5 };
+const DEFAULTS: Required<PhoneLook> = { look: 'classic', mode: 'system', accent: '', corners: 'default', wallpaper: 'aurora', motion: true, keyOpacity: 0.55, imageOpacity: 1, orientation: 'auto', gradient: 0.5, gradientFrom: '', gradientTo: '', keyBorders: true, widgetBorders: true, iconStyle: 'plain' };
 
 function Row<T extends string | number | boolean>({ title, note, options, value, onChange }: { title: string; note?: string; options: Option<T>[]; value: T; onChange: (value: T) => void }) {
   return <section className="device-navigation-setting appearance-setting">
@@ -53,6 +55,16 @@ export function PhoneLookSetting() {
     <Row title="Corners" options={CORNERS} value={now.corners} onChange={(value) => set({ corners: value })} />
     <Row title="Wallpaper" note="Behind the Deck and Touch screens, in the Classic look." options={WALLPAPERS} value={now.wallpaper} onChange={(value) => set({ wallpaper: value })} />
     <Row title="Wallpaper motion" options={MOTION} value={now.motion} onChange={(value) => set({ motion: value })} />
+    <section className="device-navigation-setting appearance-setting">
+      <div className="device-navigation-copy"><h2>Background gradient</h2><p>Your own two colours behind the deck, in every look but Signal.</p></div>
+      <div className="transport-tabs">
+        {(['gradientFrom', 'gradientTo'] as const).map((end) => <input key={end} type="color" aria-label={end === 'gradientFrom' ? 'Gradient start colour' : 'Gradient end colour'} value={now[end] || '#1e1b4b'} onChange={(event) => set(now.gradientFrom ? { [end]: event.target.value } : { gradientFrom: event.target.value, gradientTo: event.target.value })} />)}
+        <button type="button" className="transport-tab" disabled={!now.gradientFrom} onClick={() => set({ gradientFrom: '', gradientTo: '' })}>Look’s own</button>
+      </div>
+    </section>
+    <Row title="Key borders" options={BORDERS} value={now.keyBorders} onChange={(value) => set({ keyBorders: value })} />
+    <Row title="Widget borders" options={BORDERS} value={now.widgetBorders} onChange={(value) => set({ widgetBorders: value })} />
+    <Row title="Icon style" options={ICON_STYLES} value={now.iconStyle} onChange={(value) => set({ iconStyle: value })} />
     <Row title="Key transparency" options={KEYS} value={now.keyOpacity} onChange={(value) => set({ keyOpacity: value })} />
     <Row title="Background image opacity" note="For a picture chosen on the phone, or the PC wallpaper." options={IMAGE} value={now.imageOpacity} onChange={(value) => set({ imageOpacity: value })} />
     <Row title="Gradient over image" options={GRADIENT} value={now.gradient} onChange={(value) => set({ gradient: value })} />

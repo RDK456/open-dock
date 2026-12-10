@@ -29,6 +29,7 @@ export function ButtonEditor({ target, onClose }: { target: EditTarget; onClose:
   const [text, setText] = useState(action?.type === 'type_text' ? action.text : '');
   const [url, setUrl] = useState(action?.type === 'open_url' ? action.url : 'https://');
   const [system, setSystem] = useState<SystemCommand>(action?.type === 'system' ? action.command : 'screenshot');
+  const [edge, setEdge] = useState<'boxed' | 'bare'>(target.button?.borderless ? 'bare' : 'boxed');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -54,7 +55,7 @@ export function ButtonEditor({ target, onClose }: { target: EditTarget; onClose:
     const next = build();
     if (typeof next === 'string') return setError(next);
     const name = (label.trim() || fallbackLabel().trim()).slice(0, 24) || 'Button';
-    void run({ button: { id: target.button?.id ?? `phone-${Date.now().toString(36)}`, label: name, icon: 'auto', placement: target.placement, action: next } });
+    void run({ button: { id: target.button?.id ?? `phone-${Date.now().toString(36)}`, label: name, icon: 'auto', placement: target.placement, action: next, ...(edge === 'bare' ? { borderless: true } : {}) } });
   };
 
   const chips = <T extends string>(items: [T, string][], value: T, onPick: (next: T) => void) => <View style={styles.chips}>
@@ -78,6 +79,8 @@ export function ButtonEditor({ target, onClose }: { target: EditTarget; onClose:
             {kind === 'hotkey' ? <TextInput style={styles.input} value={keys} onChangeText={setKeys} autoCapitalize="characters" autoCorrect={false} placeholder="CTRL+SHIFT+M" placeholderTextColor={colors.faint} /> : null}
             {kind === 'type_text' ? <TextInput style={[styles.input, styles.multiline]} value={text} onChangeText={setText} multiline maxLength={2000} placeholder="Text the PC types where the cursor is" placeholderTextColor={colors.faint} /> : null}
             {kind === 'open_url' ? <TextInput style={styles.input} value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://" placeholderTextColor={colors.faint} /> : null}
+            <Text style={styles.label}>Border</Text>
+            {chips([['boxed', 'Boxed'], ['bare', 'Borderless']], edge, setEdge)}
           </> : <Text style={styles.note}>{target.button?.label} opens apps, files, scripts or plugins. Change it in Open Dock on the PC.</Text>}
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </ScrollView>

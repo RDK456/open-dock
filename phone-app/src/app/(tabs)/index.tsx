@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { useIsFocused, useRouter } from 'expo-router';
-import { Animated, BackHandler, Easing, Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, BackHandler, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { haptic } from '../../prefs';
 import { WindowsWidget } from '../../windows-widget';
@@ -8,7 +8,7 @@ import { AudioWidget, MusicWidget } from '../../audio-widgets';
 import { ClaudeWidget } from '../../claude-widget';
 import { PageOverview, usePageOverview } from '../../page-overview';
 import { WidgetFill } from '../../widget-fill';
-import { AppWindow, ChevronLeft, ChevronRight, FolderClosed, Command, File, FolderOpen, Globe, Headphones, Keyboard, Layers2, ListOrdered, Maximize2, Mic, MicOff, Minimize2, Monitor, Music, Package, Pencil, Check, Plus, TextCursorInput, PanelsTopLeft, Pause, Play, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, Wifi } from 'lucide-react-native';
+import { AppWindow, ChevronLeft, ChevronRight, FolderClosed, Command, File, FolderOpen, Globe, Headphones, Keyboard, Layers2, ListOrdered, Maximize2, Mic, MicOff, Minimize2, Monitor, Music, Package, Palette, Pencil, Check, Plus, TextCursorInput, PanelsTopLeft, Pause, Play, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, Wifi } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { NavigationBar } from 'expo-navigation-bar';
@@ -22,7 +22,7 @@ import { InfoWidget } from '../../info-widgets';
 import { SliderWidget } from '../../slider-widget';
 import { sendWidgetTouch, WebWidgetLayer, type WebWidget, type WidgetTouch } from '../../web-widgets';
 import { countRender, PerfOverlay } from '../../perf-overlay';
-import { useDeckScreenPower } from '../../screen-power';
+import { AppearanceSection, useDeckScreenPower } from '../../screen-power';
 import { DockBackdrop, fade, lockOrientation, useWallpaperSettings, Wallpaper } from '../../wallpaper';
 import { ButtonEditor, type EditTarget } from '../../button-editor';
 import { DeckStack } from '../../deck-stack';
@@ -412,7 +412,8 @@ function ChipRow({ label, items, selectedId, onSelect }: { label: string; items:
 
 export default function DeckScreen() {
   const { colors, scheme, look, key: design } = useTheme();
-  const { keyOpacity } = useWallpaperSettings();
+  const { keyOpacity, keyBorders, widgetBorders, iconStyle } = useWallpaperSettings();
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   // A key's surface in the chosen look; Bento deals its saturated blocks out to the keys in turn.
   const keySurface = (order: number, dock = false, plate = false) => {
     const tile = design.tiles?.[order % design.tiles.length];
@@ -684,7 +685,7 @@ export default function DeckScreen() {
       if (item.type === 'widget') {
         const placement = item.widget.placement;
         if (placement.row !== row || placement.column !== column) return null;
-        return <View key={item.widget.id} {...(item.widget.type === 'pet' ? petTouches(item.widget.id) : {})} style={[big ? styles.immersiveKey : styles.key, design.tiles ? { borderRadius: design.radius, borderWidth: 0, backgroundColor: colors.panel } : keySurface(0).style, styles.clockWidgetKey, frame(placement), item.widget.type === 'plugin' ? null : finishTile(item.widget.finish, colors), widgetOpacityStyle(item.widget, item.widget.type === 'plugin' ? colors.panel : finishColors(item.widget.finish, colors).panel)]}><WidgetFinish.Provider value={item.widget.type === 'plugin' ? undefined : item.widget.finish}><WidgetFill.Provider value={item.widget.type === 'plugin' || item.widget.opacity === undefined ? 1 : item.widget.opacity / 100}>{item.widget.type === 'clock' || item.widget.type === 'pc_stats' || item.widget.type === 'pet' ? null : item.widget.type === 'clipboard' ? <ClipboardWidget connected={connected} focused={isFocused} face={item.widget.face} scroll={item.widget.scroll} color={item.widget.color} immersive={big} /> : item.widget.type === 'wallpaper' ? <WallpaperWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'slider' ? <SliderWidget face={item.widget.face} app={item.widget.app} look={item.widget.look} color={item.widget.color} connected={connected} sendVolume={sendSystemVolume} sendBrightness={sendBrightness} sendAppVolume={sendAppVolume} requestLevel={requestLevel} sendLevel={sendLevel} toggleMute={toggleMute} sendMediaCommand={sendMediaCommand} /> : item.widget.type === 'windows' ? <WindowsWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'claude' ? <ClaudeWidget connected={connected} face={item.widget.face} /> : item.widget.type === 'audio' ? <AudioWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'music' ? <MusicWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'info' ? <InfoWidget face={item.widget.face} info={item.widget.info} focused={isFocused} /> : item.widget.type === 'now_playing' ? <LiveNowPlaying connected={connected} sendCommand={sendMediaCommand} sendVolume={sendSystemVolume} seekMedia={seekMedia} source={{ players: mediaSource.players, multiple: mediaSource.multiple, interactive: mediaSource.canSwitch, onPress: mediaSource.openSheet }} /> : item.widget.type === 'lyrics' ? <LiveLyrics connected={connected} focused={isFocused} seekMedia={seekMedia} /> : <PluginTextWidget widget={item.widget} immersive={big} />}</WidgetFill.Provider></WidgetFinish.Provider></View>;
+        return <View key={item.widget.id} {...(item.widget.type === 'pet' ? petTouches(item.widget.id) : {})} style={[big ? styles.immersiveKey : styles.key, design.tiles ? { borderRadius: design.radius, borderWidth: 0, backgroundColor: colors.panel } : keySurface(0).style, styles.clockWidgetKey, frame(placement), item.widget.type === 'plugin' ? null : finishTile(item.widget.finish, colors), widgetOpacityStyle(item.widget, item.widget.type === 'plugin' ? colors.panel : finishColors(item.widget.finish, colors).panel), (!widgetBorders || item.widget.borderless) && ('finish' in item.widget && item.widget.finish ? styles.noEdge : styles.bare)]}><WidgetFinish.Provider value={item.widget.type === 'plugin' ? undefined : item.widget.finish}><WidgetFill.Provider value={item.widget.type === 'plugin' || item.widget.opacity === undefined ? 1 : item.widget.opacity / 100}>{item.widget.type === 'clock' || item.widget.type === 'pc_stats' || item.widget.type === 'pet' ? null : item.widget.type === 'clipboard' ? <ClipboardWidget connected={connected} focused={isFocused} face={item.widget.face} scroll={item.widget.scroll} color={item.widget.color} immersive={big} /> : item.widget.type === 'wallpaper' ? <WallpaperWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'slider' ? <SliderWidget face={item.widget.face} app={item.widget.app} look={item.widget.look} color={item.widget.color} connected={connected} sendVolume={sendSystemVolume} sendBrightness={sendBrightness} sendAppVolume={sendAppVolume} requestLevel={requestLevel} sendLevel={sendLevel} toggleMute={toggleMute} sendMediaCommand={sendMediaCommand} /> : item.widget.type === 'windows' ? <WindowsWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'claude' ? <ClaudeWidget connected={connected} face={item.widget.face} /> : item.widget.type === 'audio' ? <AudioWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'music' ? <MusicWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'info' ? <InfoWidget face={item.widget.face} info={item.widget.info} focused={isFocused} /> : item.widget.type === 'now_playing' ? <LiveNowPlaying connected={connected} sendCommand={sendMediaCommand} sendVolume={sendSystemVolume} seekMedia={seekMedia} source={{ players: mediaSource.players, multiple: mediaSource.multiple, interactive: mediaSource.canSwitch, onPress: mediaSource.openSheet }} /> : item.widget.type === 'lyrics' ? <LiveLyrics connected={connected} focused={isFocused} seekMedia={seekMedia} /> : <PluginTextWidget widget={item.widget} immersive={big} />}</WidgetFill.Provider></WidgetFinish.Provider></View>;
       }
       const button = item.button;
       const placement = buttonPlacement(columns, button, surface?.buttons.indexOf(button) ?? 0);
@@ -696,15 +697,21 @@ export default function DeckScreen() {
       const Icon = controlIcon(button, playbackState, muted, micMuted);
       const mutedKey = (muted === true && button.action.type === 'media' && button.action.command === 'mute') || (micMuted === true && button.action.type === 'system' && button.action.command === 'mic_mute');
       const order = placement.row * columns + placement.column;
-      const surfaceLook = keySurface(order, !!design.iconOnly, big);
+      const bare = !keyBorders || button.borderless === true;
+      const surfaceLook = keySurface(order, !!design.iconOnly || bare, big && !bare);
+      // Without a key box, a tile look's dark ink would vanish into the background.
+      const ink = bare ? colors.text : surfaceLook.ink;
+      const glyphInk = iconStyle === 'badge' ? colors.onAccent : iconStyle === 'glow' ? colors.accent : ink;
+      const iconBox = iconSize * 1.7;
+      const dressed = iconStyle === 'plain' || button.appIconData ? null : { width: iconBox, height: iconBox, borderRadius: iconBox / 2, alignItems: 'center' as const, justifyContent: 'center' as const, ...(iconStyle === 'badge' ? { backgroundColor: colors.accent } : iconStyle === 'ring' ? { borderWidth: 2, borderColor: colors.accent } : { backgroundColor: fade(colors.accent, 0.14), boxShadow: `0px 0px 18px 0px ${fade(colors.accent, 0.55)}` }) };
       const plateLabel = big && immersiveCellHeight >= 84;
-      return <SpringKey key={button.id} order={order} launch={!editing && ['launch_app', 'launch_file', 'launch_folder', 'open_url', 'open_folder'].includes(button.action.type)} style={[big ? styles.immersiveKey : styles.key, surfaceLook.style, mutedKey && { borderColor: colors.accent, borderWidth: 2 }, design.iconOnly && styles.iconOnlyKey, frame(placement), editing && !big && styles.editingKey, !connected && !isFolder && styles.keyDisabled]} onPress={() => editing && !big && activePage ? setEditTarget({ pageId: activePage.id, folderId: folder?.id, button, placement }) : press(button, label)} onLongPress={editing && !big && !isFolder ? () => { haptic.impact(Haptics.ImpactFeedbackStyle.Medium); togglePin(button.id); } : button.longPress && connected ? () => { haptic.impact(Haptics.ImpactFeedbackStyle.Medium); press(button, label, true); } : isMediaKey && connected && mediaSource.canSwitch ? mediaSource.openSheet : undefined} delayLongPress={450} disabled={!connected && !isFolder} accessibilityRole="button" accessibilityState={mutedKey ? { selected: true } : undefined} accessibilityLabel={isFolder ? `${label}, folder` : mutedKey ? `${label}, on` : label} accessibilityHint={isMediaKey && mediaSource.multiple ? 'Long press to choose a media player' : undefined}>
+      return <SpringKey key={button.id} order={order} launch={!editing && ['launch_app', 'launch_file', 'launch_folder', 'open_url', 'open_folder'].includes(button.action.type)} style={[big ? styles.immersiveKey : styles.key, surfaceLook.style, bare && styles.bare, mutedKey && { borderColor: colors.accent, borderWidth: 2 }, design.iconOnly && styles.iconOnlyKey, frame(placement), editing && !big && styles.editingKey, !connected && !isFolder && styles.keyDisabled]} onPress={() => editing && !big && activePage ? setEditTarget({ pageId: activePage.id, folderId: folder?.id, button, placement }) : press(button, label)} onLongPress={editing && !big && !isFolder ? () => { haptic.impact(Haptics.ImpactFeedbackStyle.Medium); togglePin(button.id); } : button.longPress && connected ? () => { haptic.impact(Haptics.ImpactFeedbackStyle.Medium); press(button, label, true); } : isMediaKey && connected && mediaSource.canSwitch ? mediaSource.openSheet : undefined} delayLongPress={450} disabled={!connected && !isFolder} accessibilityRole="button" accessibilityState={mutedKey ? { selected: true } : undefined} accessibilityLabel={isFolder ? `${label}, folder` : mutedKey ? `${label}, on` : label} accessibilityHint={isMediaKey && mediaSource.multiple ? 'Long press to choose a media player' : undefined}>
         {isMediaKey && mediaSource.multiple ? <View pointerEvents="none" style={styles.mediaKeyDot} /> : null}
         {editing && !big && pins.includes(button.id) ? <View pointerEvents="none" style={styles.pinDot} /> : null}
-        {button.appIconData && button.icon === 'image' ? <Image source={{ uri: button.appIconData }} style={[StyleSheet.absoluteFill, { borderRadius: design.radius }]} resizeMode="cover" /> : button.appIconData ? <Image source={{ uri: button.appIconData }} style={big || design.iconOnly ? { width: iconSize, height: iconSize, borderRadius: iconSize * 0.22 } : styles.appIcon} resizeMode="contain" /> : button.iconSvg && button.icon !== 'auto' ? <SvgXml xml={svgInk(button.iconSvg, surfaceLook.ink)} width={iconSize} height={iconSize} /> : <Icon size={iconSize} color={surfaceLook.ink} strokeWidth={design.iconStroke} />}
+        {button.appIconData && button.icon === 'image' ? <Image source={{ uri: button.appIconData }} style={[StyleSheet.absoluteFill, { borderRadius: design.radius }]} resizeMode="cover" /> : button.appIconData ? <Image source={{ uri: button.appIconData }} style={big || design.iconOnly ? { width: iconSize, height: iconSize, borderRadius: iconSize * 0.22 } : styles.appIcon} resizeMode="contain" /> : <View style={dressed}>{button.iconSvg && button.icon !== 'auto' ? <SvgXml xml={svgInk(button.iconSvg, glyphInk)} width={iconSize} height={iconSize} /> : <Icon size={iconSize} color={glyphInk} strokeWidth={design.iconStroke} />}</View>}
         {big ? <View pointerEvents="none" style={[styles.plateLed, { backgroundColor: colors.accent }]} /> : null}
-        {plateLabel ? <Text numberOfLines={1} style={[styles.plateLabel, { color: surfaceLook.ink, fontFamily: design.font }]}>{design.caps ? label.toUpperCase() : label}</Text> : null}
-        {big || design.iconOnly ? null : <Text style={[styles.keyLabel, button.icon === 'image' && { marginTop: 'auto', textShadowColor: colors.scrim, textShadowRadius: 4 }, { color: surfaceLook.ink, fontFamily: design.font, fontSize: design.labelSize, fontWeight: design.labelWeight, lineHeight: Math.round(design.labelSize * 1.2), letterSpacing: design.tracking ?? (design.tiles ? -0.4 : 0) }]} numberOfLines={2}>{design.caps ? label.toUpperCase() : label}</Text>}
+        {plateLabel ? <Text numberOfLines={1} style={[styles.plateLabel, { color: ink, fontFamily: design.font }]}>{design.caps ? label.toUpperCase() : label}</Text> : null}
+        {big || design.iconOnly ? null : <Text style={[styles.keyLabel, button.icon === 'image' && { marginTop: 'auto', textShadowColor: colors.scrim, textShadowRadius: 4 }, { color: ink, fontFamily: design.font, fontSize: design.labelSize, fontWeight: design.labelWeight, lineHeight: Math.round(design.labelSize * 1.2), letterSpacing: design.tracking ?? (design.tiles ? -0.4 : 0) }]} numberOfLines={2}>{design.caps ? label.toUpperCase() : label}</Text>}
       </SpringKey>;
     });
   };
@@ -753,6 +760,7 @@ export default function DeckScreen() {
           <View style={styles.brand}><Image source={appIcon} style={styles.brandIcon} accessibilityIgnoresInvertColors /><Text style={styles.brandName}>Open Dock</Text></View>
           <View style={styles.headerActions}>
           {connected && activePage ? <Pressable style={[styles.immersiveToggle, editing && styles.editToggleOn]} hitSlop={5} onPress={() => setEditing((on) => !on)} accessibilityRole="button" accessibilityLabel={editing ? 'Done editing' : 'Edit deck'}>{editing ? <Check size={17} color={colors.onAccent} /> : <Pencil size={16} color={colors.muted} />}</Pressable> : null}
+          <Pressable style={styles.immersiveToggle} hitSlop={5} onPress={() => setAppearanceOpen(true)} accessibilityRole="button" accessibilityLabel="Theme and appearance"><Palette size={17} color={colors.muted} /></Pressable>
           <Pressable style={styles.immersiveToggle} hitSlop={5} onPress={enterImmersive} accessibilityRole="button" accessibilityLabel="Enter full-screen deck"><Maximize2 size={17} color={colors.muted} /></Pressable>
           <Pressable style={styles.connectionPill} onPress={() => router.push('/connect')} accessibilityRole="button" accessibilityLabel={`PC ${connected ? 'connected' : 'disconnected'}. Open connection settings`}>
             <View style={[styles.dot, connected ? styles.dotOnline : styles.dotOffline]} />
@@ -804,6 +812,13 @@ export default function DeckScreen() {
       <PlayerSheet visible={mediaSource.sheetOpen} landscape={wide} state={mediaSource.players} onChoose={mediaSource.choose} onClose={mediaSource.closeSheet} />
       <PageOverview control={pinch} pages={activeProfile?.pages ?? []} activeId={activePage?.id} onPick={(id) => void selectPage(id)} bottom={bottomClearance}
         renderIcon={(button, size) => { const Icon = controlIcon(button, playbackState, muted, micMuted); return button.appIconData ? <Image source={{ uri: button.appIconData }} style={{ width: size, height: size }} resizeMode="contain" /> : <Icon size={size} color={colors.text} strokeWidth={1.8} />; }} />
+      <Modal visible={appearanceOpen} transparent animationType="slide" onRequestClose={() => setAppearanceOpen(false)}>
+        <Pressable style={styles.sheetAway} onPress={() => setAppearanceOpen(false)} accessibilityRole="button" accessibilityLabel="Close appearance" />
+        <View style={styles.sheet}>
+          <ScrollView contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled"><AppearanceSection /></ScrollView>
+          <Pressable style={styles.sheetDone} onPress={() => setAppearanceOpen(false)} accessibilityRole="button"><Text style={styles.sheetDoneText}>Done</Text></Pressable>
+        </View>
+      </Modal>
       <PerfOverlay />
       {power.overlay}
     </SafeAreaView>
@@ -900,6 +915,13 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   backText: { flexShrink: 1, maxWidth: 140, color: colors.muted, fontSize: 14 },
   grid: { position: 'relative' },
   key: { borderRadius: 16, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.glass, padding: 11, justifyContent: 'space-between' },
+  sheetAway: { flex: 1 },
+  sheet: { height: '58%', backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  sheetContent: { paddingHorizontal: 14, paddingBottom: 12 },
+  sheetDone: { margin: 12, height: 46, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  sheetDoneText: { color: colors.onAccent, fontSize: 15, fontWeight: '600' },
+  bare: { borderWidth: 0, backgroundColor: 'transparent', boxShadow: 'none' },
+  noEdge: { borderWidth: 0, boxShadow: 'none' },
   emptyKey: { borderStyle: 'dashed', backgroundColor: 'transparent', opacity: 0.45 },
   appIcon: { width: 23, height: 23 },
   keyDisabled: { opacity: 0.52 },

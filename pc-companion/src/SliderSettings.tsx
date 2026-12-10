@@ -9,6 +9,11 @@ export const SLIDER_LOOKS: [string, string, string][] = [
   ['vertical', 'Tower', 'A tall capsule that fills from the bottom'],
   ['ring', 'Ring', 'A round gauge; drag up or down to turn it'],
   ['notch', 'Meter', 'Ten blocks that light up'],
+  ['knob', 'Knob', 'A hi-fi knob with tick marks; drag to turn it'],
+  ['wave', 'Wave', 'A waveform that lights up to the level'],
+  ['big', 'Big number', 'A huge level over a rising fill; drag up or down'],
+  ['led', 'Lamps', 'A ring of lamps around the level'],
+  ['stepper', 'Buttons', 'Only − and +, so nothing changes by accident'],
 ];
 
 /** Window switcher and Claude Code designs; the phone draws them and lib.rs WINDOWS_FACES / CLAUDE_FACES list the same ids. */
@@ -101,6 +106,29 @@ export function SliderPreview({ look, color, label }: { look?: string; color?: s
       <circle cx="20" cy="20" r={r} fill="none" stroke={track} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${arc} 999`} />
       <circle cx="20" cy="20" r={r} fill="none" stroke={accent} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${arc * fill} 999`} />
     </svg>;
+  } else if (kind === 'knob' || kind === 'led') {
+    const count = kind === 'led' ? 13 : 19;
+    const point = (share: number, r: number) => { const angle = (135 + share * 270) * Math.PI / 180; return [20 + Math.cos(angle) * r, 20 + Math.sin(angle) * r]; };
+    art = <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden>
+      {Array.from({ length: count }, (_, index) => {
+        const share = index / (count - 1);
+        const paint = share <= fill ? accent : track;
+        const [x1, y1] = point(share, kind === 'led' ? 17 : 15);
+        const [x2, y2] = point(share, 19);
+        return kind === 'led' ? <circle key={index} cx={x1} cy={y1} r="1.8" fill={paint} /> : <line key={index} x1={x1} y1={y1} x2={x2} y2={y2} stroke={paint} strokeWidth="1.4" />;
+      })}
+      {kind === 'knob' ? <><circle cx="20" cy="20" r="11" fill="none" stroke={track} strokeWidth="2" /><line x1="20" y1="20" x2={point(fill, 9)[0]} y2={point(fill, 9)[1]} stroke={accent} strokeWidth="2.5" strokeLinecap="round" /></> : null}
+    </svg>;
+  } else if (kind === 'wave') {
+    art = <div style={{ display: 'flex', alignItems: 'center', gap: 2, height: 22, width: '80%' }}>
+      {[0.35, 0.6, 0.45, 0.9, 0.7, 0.5, 1, 0.65, 0.85, 0.55, 0.95, 0.45].map((height, index) => <span key={index} style={{ flex: 1, height: `${height * 100}%`, borderRadius: 2, background: (index + 0.5) / 12 <= fill ? accent : track }} />)}
+    </div>;
+  } else if (kind === 'big') {
+    art = <strong style={{ fontSize: 26, lineHeight: 1, color: accent }}>{Math.round(fill * 100)}</strong>;
+  } else if (kind === 'stepper') {
+    art = <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      {['−', `${Math.round(fill * 100)}`, '+'].map((text, index) => <span key={index} style={index === 1 ? { fontWeight: 600 } : { width: 20, height: 20, borderRadius: 10, display: 'grid', placeItems: 'center', background: track }}>{text}</span>)}
+    </div>;
   } else if (kind === 'notch') {
     art = <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 18, width: '80%' }}>
       {Array.from({ length: 10 }, (_, index) => <span key={index} style={{ flex: 1, height: `${40 + index * 6.6}%`, borderRadius: 2, background: index < fill * 10 ? accent : track }} />)}

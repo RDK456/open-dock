@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Pressable } from './motion';
 import Storage from 'expo-sqlite/kv-store';
 import * as Brightness from 'expo-brightness';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { setAppLock, useAppLockEnabled } from './app-lock';
 import { setPrefs, usePrefs } from './prefs';
-import { ACCENTS, CORNERS, LOOKS, setAccent, setCorners, setLook, setThemeMode, useAccent, useCorners, useLook, useStyles, useThemeMode, type Colors, type Look, type ThemeMode } from './theme';
-import { clearWallpaperImage, ORIENTATIONS, pickWallpaperImage, setWallpaperSettings, useWallpaperSettings, WALLPAPERS } from './wallpaper';
+import { ACCENTS, CORNERS, LOOKS, setAccent, setCorners, setLook, setThemeMode, useAccent, useCorners, useLook, useStyles, useThemeMode, useTheme, type Colors, type Look, type ThemeMode } from './theme';
+import { clearWallpaperImage, GRADIENTS, ICON_STYLES, isHex, ORIENTATIONS, pickWallpaperImage, setWallpaperSettings, useWallpaperSettings, WALLPAPERS } from './wallpaper';
 import { sendWallpaperMatch, useDesktopWallpapers } from './desktop-wallpaper-feed';
 import { usePcConnection } from './connection';
 import { shareLook } from './phone-look-sync';
@@ -120,6 +121,21 @@ function Choice<T extends string | number | boolean>({ options, value, onChange 
   </View>;
 }
 
+// Colours for the two ends of a gradient: a tap picks one, or type any #rrggbb.
+const SWATCHES = ['#000000', '#0f172a', '#1e1b4b', '#4c1d95', '#be123c', '#db2777', '#ea580c', '#facc15', '#16a34a', '#0d9488', '#0369a1', '#2563eb', '#64748b', '#ffffff'];
+function ColorPick({ label, value, onPick }: { label: string; value: string; onPick: (color: string) => void }) {
+  const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
+  return <>
+    <Text style={styles.label}>{label}</Text>
+    <View style={styles.swatches}>
+      {SWATCHES.map((color) => <Pressable key={color} onPress={() => onPick(color)} accessibilityRole="button" accessibilityLabel={`${label} ${color}`} accessibilityState={{ selected: value === color }} style={[styles.dot, { backgroundColor: color }, value === color && styles.swatchOn]} />)}
+      <TextInput key={value} defaultValue={value} placeholder="#rrggbb" placeholderTextColor={colors.faint} autoCapitalize="none" autoCorrect={false} maxLength={7} returnKeyType="done" accessibilityLabel={`${label} as a hex code`} style={styles.hex}
+        onSubmitEditing={(event) => { const next = event.nativeEvent.text.trim().toLowerCase(); if (isHex(next)) onPick(next); }} />
+    </View>
+  </>;
+}
+
 /** The Appearance section of the settings tab: light, dark, or this phone's own setting. */
 export function AppearanceSection() {
   const styles = useStyles(makeStyles);
@@ -127,7 +143,11 @@ export function AppearanceSection() {
   const look = useLook();
   const accent = useAccent();
   const corners = useCorners();
-  const { wallpaper, motion, image, imageOpacity, gradient, keyOpacity, orientation } = useWallpaperSettings();
+  const { wallpaper, motion, image, imageOpacity, gradient, keyOpacity, orientation, gradientFrom, gradientTo, keyBorders, widgetBorders, iconStyle } = useWallpaperSettings();
+  const { match } = useDesktopWallpapers();
+  // A colour or light/dark picked here would be hidden by "Match PC wallpaper", so picking one turns that off.
+  const unmatch = () => { if (match) sendWallpaperMatch(false); };
+  const paint = (from: string, to: string) => { setWallpaperSettings({ gradientFrom: from, gradientTo: to }); shareLook({ gradientFrom: from, gradientTo: to }); };
   const options: [ThemeMode, string][] = [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']];
   return <View style={styles.card}>
     <Text style={styles.title}>Appearance</Text>
@@ -135,14 +155,14 @@ export function AppearanceSection() {
     <Choice options={LOOKS} value={look} onChange={(value) => { setLook(value); shareLook({ look: value }); }} />
     <Text style={styles.hint}>{LOOK_HINTS[look]}</Text>
     <Text style={styles.label}>Accent colour</Text>
-    <Choice options={ACCENTS} value={accent} onChange={(value) => { setAccent(value); shareLook({ accent: value }); }} />
+    <Choice options={ACCENTS} value={accent} onChange={(value) => { unmatch(); setAccent(value); shareLook({ accent: value }); }} />
     <Text style={styles.label}>Corners</Text>
     <Choice options={CORNERS} value={corners} onChange={(value) => { setCorners(value); shareLook({ corners: value }); }} />
     <Text style={styles.label}>Orientation</Text>
     <Choice options={ORIENTATIONS} value={orientation} onChange={(value) => { setWallpaperSettings({ orientation: value }); shareLook({ orientation: value }); }} />
     <Text style={styles.hint}>Auto turns with the phone. You can set this from the PC too.</Text>
     <Text style={styles.label}>Light or dark</Text>
-    <Choice options={options} value={mode} onChange={(value) => { setThemeMode(value); shareLook({ mode: value }); }} />
+    <Choice options={options} value={mode} onChange={(value) => { unmatch(); setThemeMode(value); shareLook({ mode: value }); }} />
     <Text style={styles.hint}>{"System follows this phone's setting. Your PC has its own."}</Text>
     {look === 'classic' ? <>
     <Text style={styles.label}>Wallpaper</Text>
@@ -151,6 +171,22 @@ export function AppearanceSection() {
     <Choice options={[[false, 'Still'], [true, 'Drift']]} value={motion} onChange={(value) => { setWallpaperSettings({ motion: value }); shareLook({ motion: value }); }} />
     <Text style={styles.hint}>Shows behind the Deck and Touch screens. Drift also stops when Motion is off below.</Text>
     </> : null}
+    {look !== 'signal' ? <>
+    <Text style={styles.label}>Background gradient</Text>
+    <View style={styles.swatches}>
+      {GRADIENTS.map(([from, to, name]) => <Pressable key={name} onPress={() => paint(from, to)} accessibilityRole="button" accessibilityLabel={`${name} gradient`} accessibilityState={{ selected: gradientFrom === from && gradientTo === to }} style={[styles.swatch, gradientFrom === from && gradientTo === to && styles.swatchOn]}>
+        {from ? <Svg width="100%" height="100%"><Defs><LinearGradient id={`g${name.replace(' ', '')}`} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={from} /><Stop offset="1" stopColor={to} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#g${name.replace(' ', '')})`} /></Svg> : <Text style={styles.segmentText}>Look</Text>}
+      </Pressable>)}
+    </View>
+    <ColorPick label="Start colour" value={gradientFrom} onPick={(color) => paint(color, gradientTo || color)} />
+    <ColorPick label="End colour" value={gradientTo} onPick={(color) => paint(gradientFrom || color, color)} />
+    </> : null}
+    <Text style={styles.label}>Key borders</Text>
+    <Choice options={[[true, 'Bordered'], [false, 'Borderless']]} value={keyBorders} onChange={(value) => { setWallpaperSettings({ keyBorders: value }); shareLook({ keyBorders: value }); }} />
+    <Text style={styles.label}>Widget borders</Text>
+    <Choice options={[[true, 'Bordered'], [false, 'Borderless']]} value={widgetBorders} onChange={(value) => { setWallpaperSettings({ widgetBorders: value }); shareLook({ widgetBorders: value }); }} />
+    <Text style={styles.label}>Icon style</Text>
+    <Choice options={ICON_STYLES} value={iconStyle} onChange={(value) => { setWallpaperSettings({ iconStyle: value }); shareLook({ iconStyle: value }); }} />
     <Text style={styles.label}>Key transparency</Text>
     <Choice options={[[1, 'Solid'], [0.55, 'Glass'], [0.25, 'Clear'], [0, 'Hidden']]} value={keyOpacity} onChange={(value) => { setWallpaperSettings({ keyOpacity: value }); shareLook({ keyOpacity: value }); }} />
     {look !== 'signal' ? <>
@@ -237,4 +273,9 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   segmentText: { color: colors.muted, fontSize: 13 },
   segmentTextActive: { color: colors.text, fontWeight: '500' },
   hint: { color: colors.faint, fontSize: 12, marginTop: 9, lineHeight: 15 },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  swatch: { width: 56, height: 40, borderRadius: 8, overflow: 'hidden', borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: colors.border },
+  swatchOn: { borderColor: colors.accent, borderWidth: 3 },
+  hex: { minWidth: 92, height: 34, paddingHorizontal: 10, paddingVertical: 0, borderRadius: 8, borderWidth: 1, borderColor: colors.borderStrong, color: colors.text, fontSize: 13 },
 });
