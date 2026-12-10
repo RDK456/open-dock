@@ -449,6 +449,7 @@ export const WIDGET_FINISHES: [id: string, name: string][] = [
   ['default', 'Deck look'], ['midnight', 'Midnight'], ['paper', 'Paper'], ['black', 'Pure black'], ['accent', 'Accent'],
   ['tint', 'Tinted'], ['outline', 'Outline'], ['glass', 'Glass'], ['neon', 'Neon'], ['terminal', 'Terminal'],
   ['sunset', 'Sunset'], ['ocean', 'Ocean'], ['forest', 'Forest'],
+  ['brutal', 'Brutal'], ['soft', 'Soft'], ['polaroid', 'Polaroid'], ['window', 'Window'], ['stripe', 'Stripes'], ['blueprint', 'Blueprint'], ['crt', 'CRT'],
 ];
 
 /** `a` moved `amount` (0–1) of the way to `b`; both #rrggbb, anything else is returned as it is. */
@@ -479,6 +480,13 @@ const FIXED: Record<string, [dark: boolean, panel: string, text: string, accent:
   sunset: [true, '#2a1020', '#ffeadc', '#ff9a62', '#2a1020'],
   ocean: [true, '#06202e', '#e2f6ff', '#4fd1e8', '#052029'],
   forest: [true, '#0d2016', '#e9f5e6', '#9bd97a', '#0d2016'],
+  brutal: [false, '#ffe14d', '#141414', '#141414', '#ffe14d'],
+  soft: [false, '#e6e9ef', '#1d222c', '#3145a8', '#ffffff'],
+  polaroid: [false, '#fbf9f3', '#1f1d1a', '#a81f1b', '#ffffff'],
+  window: [true, '#1d1f27', '#eceef5', '#8ab4ff', '#0b1020'],
+  stripe: [true, '#171329', '#f1edff', '#ffb454', '#241300'],
+  blueprint: [true, '#0b3d7a', '#eef6ff', '#a8dcff', '#04213f'],
+  crt: [true, '#07140c', '#a9ffc4', '#ffd166', '#1a1200'],
 };
 
 /** The colours a widget with this finish draws with; `colors` is the deck's own palette. */
@@ -500,6 +508,9 @@ export function finishTile(finish: string | undefined, colors: Colors) {
   if (finish === 'outline') return { backgroundColor: 'transparent', borderWidth: 2, borderColor: c.accent, boxShadow: 'none' };
   if (finish === 'glass') return { backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassBorder, boxShadow: 'none' };
   if (finish === 'neon') return { backgroundColor: c.panel, borderWidth: 1, borderColor: c.accent, boxShadow: `0px 0px 12px 0px ${c.accent}` };
+  if (finish === 'brutal') return { backgroundColor: c.panel, borderWidth: 3, borderColor: c.text, boxShadow: '4px 4px 0px 0px #000000' };
+  if (finish === 'soft') return { backgroundColor: c.panel, borderWidth: 0, borderColor: c.panel, boxShadow: '4px 4px 10px 0px rgba(0,0,0,0.3), -3px -3px 8px 0px rgba(255,255,255,0.25)' };
+  if (finish === 'polaroid') return { backgroundColor: c.panel, borderWidth: 6, borderBottomWidth: 14, borderColor: '#ffffff', borderRadius: 4, boxShadow: '0px 6px 14px 0px rgba(0,0,0,0.3)' };
   return { backgroundColor: c.panel, borderWidth: 1, borderColor: c.border, boxShadow: 'none' };
 }
 

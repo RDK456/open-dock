@@ -490,7 +490,8 @@ const INFO_FACES: &[&str] = &[
 ];
 /// What a slider widget controls.
 /// Widget finishes (phone-app/src/theme-colors.ts).
-const WIDGET_FINISHES: &[&str] = &["midnight", "paper", "black", "accent", "tint", "outline", "glass", "neon", "terminal", "sunset", "ocean", "forest"];
+const WIDGET_FINISHES: &[&str] = &["midnight", "paper", "black", "accent", "tint", "outline", "glass", "neon", "terminal", "sunset", "ocean", "forest", "brutal", "soft", "polaroid", "window", "stripe", "blueprint", "crt"];
+const NOW_PLAYING_FACES: &[&str] = &["standard", "vinyl", "cover", "minimal"];
 const SLIDER_FACES: &[&str] = &["volume", "brightness", "app", "mic"];
 const SLIDER_LOOKS: &[&str] = &["bar", "pill", "vertical", "ring", "notch", "knob", "wave", "big", "led", "stepper"];
 /// Window switcher designs: icon grid, a list with titles, or a dock bar.
@@ -1078,6 +1079,7 @@ fn validate_deck_widget(widget: &DeckWidget) -> Result<(), String> {
         DeckWidgetType::Claude => CLAUDE_FACES,
         DeckWidgetType::Audio => AUDIO_FACES,
         DeckWidgetType::Music => MUSIC_FACES,
+        DeckWidgetType::NowPlaying if widget.color.is_none() => NOW_PLAYING_FACES,
         _ if widget.face.is_some() || widget.color.is_some() => {
             return Err("Only clock, PC stats, pet, clipboard and wallpaper widgets have a style or colour".into());
         }
@@ -6999,6 +7001,35 @@ mod phone_look_tests {
         assert_eq!(base.merged(PhoneLook { accent: Some("red".into()), ..Default::default() }).accent, None);
         assert_eq!(base.merged(PhoneLook { orientation: Some("portrait".into()), ..Default::default() }).orientation.as_deref(), Some("portrait"));
         assert_eq!(base.merged(PhoneLook { orientation: Some("sideways".into()), ..Default::default() }).orientation, None);
+    }
+
+    #[test]
+    fn newer_looks_gradients_borders_and_icon_styles_are_checked() {
+        let base = PhoneLook::default();
+        let next = base.merged(PhoneLook { look: Some("brutal".into()), gradient_from: Some("#102030".into()), gradient_to: Some("".into()), key_borders: Some(false), icon_style: Some("glow".into()), ..Default::default() });
+        assert_eq!(next.look.as_deref(), Some("brutal"));
+        assert_eq!(next.gradient_from.as_deref(), Some("#102030"));
+        assert_eq!(next.gradient_to.as_deref(), Some(""));
+        assert_eq!(next.key_borders, Some(false));
+        assert_eq!(next.icon_style.as_deref(), Some("glow"));
+        let bad = base.merged(PhoneLook { gradient_from: Some("url(x)".into()), gradient_to: Some("#12345".into()), icon_style: Some("<svg>".into()), ..Default::default() });
+        assert_eq!((bad.gradient_from, bad.gradient_to, bad.icon_style), (None, None, None));
+    }
+
+    #[test]
+    fn widget_designs_are_checked_by_type() {
+        let widget = |kind: &str, extra: serde_json::Value| {
+            let mut value = serde_json::json!({ "id": "w", "type": kind, "placement": { "row": 0, "column": 0, "rowSpan": 1, "columnSpan": 1 } });
+            value.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            super::validate_deck_widget(&serde_json::from_value(value).unwrap())
+        };
+        assert!(widget("now_playing", serde_json::json!({ "face": "vinyl", "finish": "crt", "borderless": true })).is_ok());
+        assert!(widget("now_playing", serde_json::json!({ "face": "digital" })).is_err());
+        assert!(widget("now_playing", serde_json::json!({ "color": "#ffffff" })).is_err());
+        assert!(widget("lyrics", serde_json::json!({ "face": "vinyl" })).is_err());
+        assert!(widget("slider", serde_json::json!({ "look": "knob" })).is_ok());
+        assert!(widget("slider", serde_json::json!({ "look": "nope" })).is_err());
+        assert!(widget("clock", serde_json::json!({ "finish": "brutal" })).is_err());
     }
 }
 

@@ -2243,3 +2243,14 @@ html[data-match] body { background-image: radial-gradient(120% 80% at 0% 0%, col
 .widget-shelf-toggle span { opacity: .7; font-variant-numeric: tabular-nums; }
 .widget-shelf-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 @media (max-height: 560px) { .sidebar .nav-item { height: 44px !important; } .sidebar .nav-item span, .dock-dots { display: none !important; } }
+
+/* Finishes that draw on the tile, matching the phone's finish-decor.tsx. */
+.finish-frame { position: relative; }
+.finish-frame:is([data-finish="stripe"], [data-finish="blueprint"], [data-finish="crt"], [data-finish="window"])::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.finish-frame[data-finish="stripe"]::after { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent) 9%, transparent) 0 5px, transparent 5px 14px); }
+.finish-frame[data-finish="blueprint"]::after { background-image: linear-gradient(color-mix(in srgb, var(--foreground) 18%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--foreground) 18%, transparent) 1px, transparent 1px); background-size: 20px 20px; }
+.finish-frame[data-finish="crt"]::after { background: repeating-linear-gradient(color-mix(in srgb, var(--foreground) 8%, transparent) 0 1.5px, transparent 1.5px 4px); }
+.finish-frame[data-finish="window"]::after { content: "● ● ●"; padding: 3px 8px; font-size: 9px; letter-spacing: 1px; color: var(--muted); }
+.now-playing-preview-backdrop.sharp img { opacity: 1; filter: none; }
+.now-playing-preview-art.vinyl { box-shadow: 0 0 0 4px var(--z950), 0 0 0 5px var(--border); }
+.now-playing-preview-copy.over { padding: 8px; border-radius: 14px; background: color-mix(in srgb, var(--card) 80%, transparent); }

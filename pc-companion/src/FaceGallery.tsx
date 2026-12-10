@@ -13,8 +13,8 @@ export function FinishFrame({ finish, children }: { finish?: string; children: R
   const tile = finishTile(finish, base);
   if (!tile) return <>{children}</>;
   const c = finishColors(finish, base);
-  const style = { ...tile, borderStyle: 'solid', color: c.text, '--foreground': c.text, '--muted': c.muted, '--subtle': c.faint, '--accent': c.accent, '--card': c.panel, '--card-raised': c.panelRaised, '--border': c.border, '--z700': c.borderStrong, '--z800': c.pressed, '--z850': c.panelRaised, '--z900': c.panelRaised, '--z940': c.panel, '--z955': c.panel } as CSSProperties;
-  return <div className="finish-frame" style={style}>{children}</div>;
+  const style = { ...tile, borderStyle: 'solid', color: c.text, '--foreground': c.text, '--muted': c.muted, '--subtle': c.faint, '--accent': c.accent, '--card': c.panel, '--card-raised': c.panelRaised, '--border': c.border, '--z700': c.borderStrong, '--z800': c.pressed, '--z850': c.panelRaised, '--z900': c.panelRaised, '--z940': c.panel, '--z955': c.panel } as unknown as CSSProperties;
+  return <div className="finish-frame" data-finish={finish} style={style}>{children}</div>;
 }
 
 type Props = {
