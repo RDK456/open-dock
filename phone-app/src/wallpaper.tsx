@@ -7,7 +7,7 @@ import Svg, { Circle, Defs, LinearGradient, Pattern, RadialGradient, Rect, Stop 
 import Storage from 'expo-sqlite/kv-store';
 import { usePrefs } from './prefs';
 import { useTheme } from './theme';
-import { backdrops, DESIGNS, isNewLook, wallpaperGlows } from './theme-colors';
+import { backdrops, DESIGNS, readableOn, isNewLook, wallpaperGlows } from './theme-colors';
 export { GRADIENTS, SWATCHES } from './theme-colors';
 
 // Soft light behind the Deck and Touch screens, under glass panels. Kept on this phone only, like the theme.
@@ -161,7 +161,7 @@ export function Wallpaper() {
 
 /** Immersive mode's backdrop: a deep gradient with a soft green light in one corner, so bare icons stand out. */
 export function DockBackdrop() {
-  const { scheme, look } = useTheme();
+  const { scheme, look, colors } = useTheme();
   const [size, setSize] = useState('');
   const { image, imageOpacity, gradient, gradientFrom, gradientTo } = useWallpaperSettings();
   const seed = isNewLook(look) ? DESIGNS[look][scheme] : null;
@@ -170,8 +170,8 @@ export function DockBackdrop() {
   const own = !!gradientFrom;
   // A flat design (same colour at both ends) has no corner light either.
   const lit = !own && !(seed && glow === base);
-  const from = gradientFrom || base;
-  const to = gradientFrom ? gradientTo || gradientFrom : end;
+  const from = gradientFrom ? readableOn(gradientFrom, colors.text, colors.bg) : base;
+  const to = gradientFrom ? readableOn(gradientTo || gradientFrom, colors.text, colors.bg) : end;
   // With a picture, the gradient and glows become a veil over it; the level sets how strong.
   const veil = image ? gradient : 1;
   return <View pointerEvents="none" style={[styles.fill, { backgroundColor: from }]} onLayout={measure(setSize)}>

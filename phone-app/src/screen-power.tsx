@@ -8,8 +8,9 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { setAppLock, useAppLockEnabled } from './app-lock';
 import { setPrefs, usePrefs } from './prefs';
 import { darkColors, DESIGNS, isNewLook, keyLook, lightColors, LOOK_THEMES, type NewLook } from './theme-colors';
+import { typedHex } from './look-pending';
 import { ACCENTS, CORNERS, LOOKS, setAccent, setCorners, setLook, setThemeMode, useAccent, useCorners, useLook, useStyles, useThemeMode, useTheme, type Colors, type Look, type ThemeMode } from './theme';
-import { clearWallpaperImage, GRADIENTS, ICON_STYLES, isHex, ORIENTATIONS, pickWallpaperImage, setWallpaperSettings, SWATCHES, useWallpaperSettings, WALLPAPERS } from './wallpaper';
+import { clearWallpaperImage, GRADIENTS, ICON_STYLES, ORIENTATIONS, pickWallpaperImage, setWallpaperSettings, SWATCHES, useWallpaperSettings, WALLPAPERS } from './wallpaper';
 import { sendWallpaperMatch, useDesktopWallpapers } from './desktop-wallpaper-feed';
 import { usePcConnection } from './connection';
 import { shareLook } from './phone-look-sync';
@@ -144,13 +145,17 @@ function LookGallery({ value, onChange }: { value: Look; onChange: (look: Look) 
 function ColorPick({ label, value, onPick }: { label: string; value: string; onPick: (color: string) => void }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
+  // Typing applies as soon as the code is whole: tapping the sheet's Done never fires the keyboard's own.
+  const [bad, setBad] = useState(false);
+  const type = (text: string) => { const next = typedHex(text); if (next) { setBad(false); onPick(next); } };
   return <>
     <Text style={styles.label}>{label}</Text>
     <View style={styles.swatches}>
       {SWATCHES.map((color) => <Pressable key={color} onPress={() => onPick(color)} accessibilityRole="button" accessibilityLabel={`${label} ${color}`} accessibilityState={{ selected: value === color }} style={[styles.dot, { backgroundColor: color }, value === color && styles.swatchOn]} />)}
-      <TextInput key={value} defaultValue={value} placeholder="#rrggbb" placeholderTextColor={colors.faint} autoCapitalize="none" autoCorrect={false} maxLength={7} returnKeyType="done" accessibilityLabel={`${label} as a hex code`} style={styles.hex}
-        onSubmitEditing={(event) => { const next = event.nativeEvent.text.trim().toLowerCase(); if (isHex(next)) onPick(next); }} />
+      <TextInput key={value} defaultValue={value} placeholder="#rrggbb" placeholderTextColor={colors.faint} autoCapitalize="none" autoCorrect={false} maxLength={7} returnKeyType="done" accessibilityLabel={`${label} as a hex code`} style={[styles.hex, bad && { borderColor: colors.red }]}
+        onChangeText={type} onEndEditing={(event) => setBad(!!event.nativeEvent.text.trim() && !typedHex(event.nativeEvent.text))} />
     </View>
+    {bad ? <Text accessibilityLiveRegion="polite" style={[styles.label, { color: colors.red }]}>Use six digits 0–9 or a–f, like 1e90ff</Text> : null}
   </>;
 }
 

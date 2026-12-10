@@ -12,3 +12,9 @@ export function mergePending(remote: Values, pending: Values): { apply: Values; 
   }
   return { apply, pending: left };
 }
+
+/** A typed colour as #rrggbb, with or without the #; null until all six digits are there. */
+export function typedHex(text: string): string | null {
+  const digits = text.trim().toLowerCase().replace(/^#/, '');
+  return /^[0-9a-f]{6}$/.test(digits) ? `#${digits}` : null;
+}

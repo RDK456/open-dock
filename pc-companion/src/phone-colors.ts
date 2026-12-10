@@ -459,6 +459,16 @@ function mix(a: string, b: string, amount: number) {
   return `#${[16, 8, 0].map((shift) => Math.round(((x >> shift) & 255) * (1 - amount) + ((y >> shift) & 255) * amount).toString(16).padStart(2, '0')).join('')}`;
 }
 
+const light = (hex: string) => [16, 8, 0].reduce((sum, shift, at) => { const v = ((parseInt(hex.slice(1), 16) >> shift) & 255) / 255; return sum + [0.2126, 0.7152, 0.0722][at] * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); }, 0);
+
+/** A picked background colour, moved toward the theme's own only as far as `text` needs to stay readable on it. */
+export function readableOn(color: string, text: string, bg: string): string {
+  if (![color, text, bg].every((value) => /^#[0-9a-f]{6}$/i.test(value))) return color;
+  const ratio = (a: string) => (Math.max(light(a), light(text)) + 0.05) / (Math.min(light(a), light(text)) + 0.05);
+  for (let amount = 0; amount < 1; amount += 0.05) { const next = mix(color, bg, amount); if (ratio(next) >= 4.5) return next; }
+  return bg;
+}
+
 /** A whole palette from a surface, its ink and an accent; status colours come from the matching light or dark set. */
 function palette(base: Colors, panel: string, text: string, accent: string, onAccent: string): Colors {
   const step = (amount: number) => mix(panel, text, amount);
