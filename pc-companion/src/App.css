@@ -1179,6 +1179,8 @@ button:focus-visible { outline: 2px solid var(--z300); outline-offset: 2px; }
 .network-badge { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
 .network-badge svg { color: var(--subtle); }
 .content { width: min(100%, 1120px); margin: 0 auto; padding: 32px; }
+/* Settings and Connections are one 760px column; the box fits it so the column sits centred. */
+.content.column-content { width: min(100%, 824px); }
 .page-heading { margin-bottom: 23px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
 .page-heading h1 { margin: 0; color: var(--foreground); font-size: 23px; font-weight: 600; letter-spacing: -.45px; }
 .page-heading p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }

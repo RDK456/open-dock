@@ -556,7 +556,7 @@ function App() {
           </div>
         </header>
 
-        <div key={screen} className={screen === 'deck' ? 'content deck-content' : 'content'}>
+        <div key={screen} className={screen === 'deck' ? 'content deck-content' : screen === 'settings' || screen === 'connections' ? 'content column-content' : 'content'}>
           {legacyImports.length > 0 ? <section className="legacy-imports" aria-label="Phone deck import">
             <div className="legacy-import-copy"><strong>{legacyImports.some((item) => item.ready) ? 'Phone deck ready to import' : 'Saved phone deck detected'}</strong><span>{legacyImports.map((item) => item.ready ? `${item.pages} pages · ${item.buttons} buttons ready as a new profile` : item.requested ? 'Transfer requested. Keep the phone connected.' : 'The saved buttons stay on the phone until you request a transfer.').join('  |  ')}</span></div>
             <div className="legacy-import-actions">{legacyImports.map((item) => <button key={item.sourceId} className="secondary-button" onClick={() => void (item.ready ? importPhoneDeck(item.sourceId) : requestPhoneDeck(item.sourceId))}>{item.ready ? 'Import phone deck' : item.requested ? 'Request again' : 'Transfer phone deck'}</button>)}</div>
