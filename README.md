@@ -29,10 +29,12 @@
 
 ## Why Open Dock
 
-- **Free Stream Deck.** Unlimited keys, pages and profiles on a phone you already own.
+- **Free Stream Deck.** Keys, pages and profiles on a phone you already own.
+- **Ready-made pages.** Music, Meeting, Work, PC monitor, Browser, Coding, Windows, Gaming, Desk clock and Night, added in one tap from the phone or the PC.
+- **Every page at once.** Pinch the deck and swipe through live pages and profiles, round and round.
 - **Live widgets.** Clock faces, PC stats, now playing with synced lyrics, weather, news, stocks, sports scores, countdowns, timers, reminders, your next meeting and agenda, world clocks, pomodoro, forecast, sun and moon, air quality, notes, checklists, counters, a daily quote, build tasks, dev servers, services, power plans, virtual desktops, Wake-on-LAN, rules, pushed values, custom HTML, a window switcher, clipboard history, a desktop pet, dials for volume, brightness and each app's volume (five designs), and your Wallpaper Engine library. Every widget can be see-through. **Browse faces** previews each design, and widgets can wear a finish (Midnight, Paper, Neon, Sunset and more).
 - **Matches your PC.** Turn on *Match PC wallpaper* and both apps take the colour of your desktop wallpaper, with the wallpaper itself as the phone's background.
-- **Seven looks.** Classic, Studio, Atelier, Signal, Glass, Funk and Dock, each in light and dark. Change the phone's look from the PC too.
+- **16 looks.** Console (the default, pure AMOLED black when dark), Classic, Studio, Atelier, Signal, Glass, Funk, Dock, Control, Lumi, Soft, Brutal, Candy, Mosaic, Terminal and OLED, each in light and dark. Change the phone's look from the PC too.
 - **More than buttons.** Touchpad with gestures, voice commands with a wake phrase, and the phone as a webcam that can track your face and blur the room behind you.
 - **AI coding agents.** Claude Code, Codex, Cursor, OpenCode, Pi, Grok and Antigravity sessions on the phone: allow or deny, answer questions, reply when a turn ends, read the conversation, and watch plan usage and quotas.
 - **Audio and music.** App mixer, devices, meters, spectrum, push to talk, panic mute, audio profiles, listen to PC audio, Spotify and Plex queues, radio, soundboard, MIDI and OSC pads.
@@ -57,13 +59,13 @@ Download from the [latest release](https://github.com/RDK456/open-dock/releases/
 
 1. Open **Open Dock** on your PC. It shows a pairing QR code.
 2. Put the phone on the same Wi-Fi network.
-3. On the phone, open the **Connect** tab and scan the QR code. Pairing is saved; next time it reconnects on its own.
+3. On the phone, open **Settings → My PC → Scan QR code**. Pairing is saved; next time it reconnects on its own.
 
-**USB (Android):** enable USB debugging, plug in the phone, pick **Android USB → Set up USB** in the PC app. Afterwards switch between Wi-Fi and USB from **Connect**.
+**USB (Android):** enable USB debugging, plug in the phone, pick **Android USB → Set up USB** in the PC app. Afterwards switch between Wi-Fi and USB in **Settings → My PC** on the phone.
 
 ## How to use it
 
-The side bar switches between five tabs: **Deck**, **Touch**, **Voice**, **Camera**, **Connect**.
+The phone has five tabs: **Deck**, **Touch**, **Voice**, **Camera**, **Settings**. The **⋯** button on the deck holds **Edit deck**, **Theme and appearance**, **Pages and templates** and **Full screen**.
 
 ### Deck
 
@@ -73,25 +75,29 @@ The side bar switches between five tabs: **Deck**, **Touch**, **Voice**, **Camer
 | Long-press a key | Runs its secondary action, if one is set. |
 | Swipe left / right *(full screen)* | Previous / next page. |
 | Swipe up / down *(full screen)* | Next / previous profile. |
-| Pinch with two fingers | The deck zooms out to every page as your fingers close; tap one to open it, or pinch out to go back. A one-finger tap, a swipe or a brushed palm never opens it. |
+| Pinch with two fingers | Zooms out to all pages. Swipe left / right for pages, up / down for profiles; tap one to open it, or pinch out to go back. |
 | Drag a slider or scrub bar | Volume, seek and similar widgets follow your finger. |
-| ✏️ Edit | Tap a key to change it, **+** to add one, long-press to pin it to the side rail. |
-| ⤢ Expand | Full-screen deck, no tab bar. |
+| ⋯ → Edit deck | Tap a key to change it, **+** to add one, long-press to pin it to the side rail. |
+| ⋯ → Full screen | Full-screen deck, no tab bar. |
 
-Tap the PC name (top right) to switch between paired PCs.
+Tap the PC name (top left) to see your paired PCs and switch between them.
 
 #### Maximize the deck (full screen)
 
-1. On the **Deck** tab, tap the **⤢ Expand** button (top right, next to ✏️).
+1. On the **Deck** tab, tap **⋯ → Full screen**.
 2. The side bar, tab bar and Android navigation bar hide, so the keys fill the whole screen. Rotate the phone: portrait gives a tall deck, landscape a wide one.
 3. Swipe left/right for pages, up/down for profiles.
 4. Tap the background or an empty slot to show the controls (profile name, page buttons) for about 3 seconds. Tap a page button to jump to it.
 5. Press the Android **Back** button to leave full screen.
 
+#### Pages and templates
+
+Open **⋯ → Pages and templates** (or pinch), go past the last page and pick a template. It becomes a new page and opens straight away. On the PC, use the **Templates** list above the deck. Templates are offered while a profile has fewer than 8 pages.
+
 #### Add a widget
 
 1. On the PC, open **Deck** and pick a profile and page.
-2. Drag a widget from the shelf onto the grid, or tap **✏️ Edit → +** on the phone.
+2. Drag a widget from the shelf onto the grid. (On the phone, **Edit deck → +** adds keys: media, shortcut, text, website or system.)
 3. Select it to choose its design, size and options (city for weather, tickers for stocks, teams for sports and so on).
 4. **Background** sets how solid the tile is. At 0% the widget floats over your wallpaper. This works on every built-in widget.
 
@@ -150,11 +156,11 @@ Scripts, CI and Home Assistant can send values to the PC: `POST /push/<key>` wit
 
 #### Ambient screen
 
-**Connect → Screen → Clock and now playing when idle** turns the deck into a bedside or desk clock after 1, 2 or 5 minutes: a big clock, the date, and what the PC is playing with play, pause and skip. Tap anywhere to get the deck back. It uses your chosen look's colours and type.
+**Settings → This phone → Screen → Clock and now playing when idle** turns the deck into a bedside or desk clock after 1, 2 or 5 minutes: a big clock, the date, and what the PC is playing with play, pause and skip. Tap anywhere to get the deck back. It uses your chosen look's colours and type.
 
 ### Make it yours
 
-1. **Phone:** open **Connect → Appearance** and choose a look, light or dark, accent colour, corners and wallpaper.
+1. **Phone:** open **Settings → Design** and choose a look, light or dark, accent colour, corners and wallpaper.
 2. **PC:** open **Settings → Phone appearance** to change the same options from your desk.
 3. **Match PC wallpaper:** turn it on in either app. The accent follows your main display's wallpaper (Wallpaper Engine), and the phone uses that wallpaper as its background in full quality.
 
