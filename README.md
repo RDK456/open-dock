@@ -8,6 +8,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/RDK456/open-dock" alt="License"></a>
 </p>
 
+<p align="center">
+  <a href="https://rookieenough.github.io/Orion-Data/app/?id=open-dock"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" height="64" alt="Get it on Orion Store"></a>
+</p>
+
 **Turn the phone in your drawer into a Stream Deck–style control panel for your PC.** Media keys, hotkeys, app launchers, live widgets, voice commands, a touchpad and a webcam. Free, open source, no account, nothing leaves your network. Works over Wi-Fi, or USB on Android.
 
 <a href="docs/media/brag.mp4"><img src="docs/media/demo.gif" alt="Open Dock in action (click for the full video with sound)"></a>
