@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import { Pressable } from './motion';
 import { haptic } from './prefs';
@@ -189,6 +189,30 @@ function GitHubStars() {
     </View></Shell>;
   }
   return <Shell title="Stars"><List>{repos.map((repo) => <Row key={repo.repo} title={repo.repo} detail={repo.error ? errorText(repo.error) : `${delta(repo.today) || '±0'} today${repo.week !== null && repo.week !== undefined ? ` · ${delta(repo.week)} week` : ''}`} right={<Text style={styles.value}>★ {repo.stars?.toLocaleString() ?? '—'}</Text>} />)}</List></Shell>;
+}
+
+// --- Dev servers and git ----------------------------------------------------------------------------------------
+
+function Dev() {
+  const [data, fallback] = useServiceOr('dev', 'Dev', 'Dev servers and git');
+  if (!data) return <>{fallback}</>;
+  const ports: ServiceData[] = data.ports ?? [];
+  const repos: ServiceData[] = data.repos ?? [];
+  const hold = (question: string, verb: string, action: string, id: string) => () => Alert.alert(question, undefined, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: verb, style: 'destructive', onPress: () => sendServiceAction('dev', action, id) },
+  ]);
+  return <Shell title="Dev">
+    {data.error ? <Message text={data.error} /> : null}
+    {!ports.length && !repos.length ? <Message text="No dev servers running" /> : <List>
+      {ports.map((item) => <Pressable key={`p${item.id}:${item.port}`} accessibilityRole="button" accessibilityHint="Hold to stop this server" onLongPress={hold(`Stop ${item.program} on port ${item.port}?`, 'Stop', 'kill', item.id)}>
+        <Row title={`:${item.port}`} detail={`${item.program} · hold to stop`} />
+      </Pressable>)}
+      {repos.map((item) => <Pressable key={item.id} accessibilityRole="button" accessibilityHint="Hold to push" onLongPress={hold(`Push ${item.name} (${item.branch})?`, 'Push', 'push', item.id)}>
+        <Row title={`${item.name} · ${item.branch}`} detail={`${item.ahead} to push · ${item.changed} changed · hold to push`} />
+      </Pressable>)}
+    </List>}
+  </Shell>;
 }
 
 // --- Docker, Home Assistant, MQTT -------------------------------------------------------------------------------
@@ -536,6 +560,7 @@ export function ServiceFace({ face, on }: { face: string; on: boolean }) {
     case 'github': return <GitHub />;
     case 'github_stars': return <GitHubStars />;
     case 'docker': return <Docker />;
+    case 'dev': return <Dev />;
     case 'home_assistant': return <HomeAssistant />;
     case 'mqtt': return <Mqtt />;
     case 'klipper': return <Printers face="klipper" />;

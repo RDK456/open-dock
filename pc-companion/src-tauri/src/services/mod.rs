@@ -22,6 +22,7 @@ mod bambu;
 mod cameras;
 pub mod detect;
 mod discord;
+mod dev;
 mod docker;
 mod feeds;
 mod github;
@@ -49,6 +50,8 @@ pub struct Config {
     /// Star counts read from api.github.com without a sign-in.
     pub github_stars: Toggle,
     pub docker: Toggle,
+    /// Dev servers listening on this PC and the git repositories a Dev tile lists.
+    pub dev: Toggle,
     pub home_assistant: home_assistant::Settings,
     pub mqtt: mqtt::Settings,
     pub klipper: klipper::Settings,
@@ -129,6 +132,7 @@ pub const FACES: &[(&str, &str)] = &[
     ("github", "github"),
     ("github_stars", "github_stars"),
     ("docker", "docker"),
+    ("dev", "dev"),
     ("home_assistant", "home_assistant"),
     ("mqtt", "mqtt"),
     ("klipper", "klipper"),
@@ -279,6 +283,7 @@ fn enabled(config: &Config, service: &str) -> bool {
         "github" => config.github.enabled,
         "github_stars" => config.github_stars.enabled,
         "docker" => config.docker.enabled,
+        "dev" => config.dev.enabled,
         "home_assistant" => config.home_assistant.enabled,
         "mqtt" => config.mqtt.enabled,
         "klipper" => config.klipper.enabled,
@@ -300,6 +305,7 @@ async fn start(service: &'static str, ctx: Ctx) {
         "github" => github::run(ctx).await,
         "github_stars" => github::run_stars(ctx).await,
         "docker" => docker::run(ctx).await,
+        "dev" => dev::run(ctx).await,
         "home_assistant" => home_assistant::run(ctx).await,
         "mqtt" => mqtt::run(ctx).await,
         "klipper" => klipper::run(ctx).await,

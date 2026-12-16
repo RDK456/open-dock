@@ -490,7 +490,7 @@ const WALLPAPER_FACES: &[&str] = &["grid", "cards", "carousel"];
 /// Info widgets (read on the phone itself): which one this tile is.
 const INFO_FACES: &[&str] = &[
     "weather", "news", "stocks", "sports", "countdown", "timer", "reminders", "quote", "calendar", "stopwatch", "hackernews", "exchange", "crypto",
-    "github", "github_stars", "docker", "home_assistant", "mqtt", "klipper", "bambu", "obs", "steam", "steam_library", "discord", "slack", "feeds",
+    "github", "github_stars", "docker", "dev", "home_assistant", "mqtt", "klipper", "bambu", "obs", "steam", "steam_library", "discord", "slack", "feeds",
     "photos", "camera", "notifications",
 ];
 /// What a slider widget controls.
@@ -528,7 +528,7 @@ fn info_styles(face: &str) -> &'static [&'static str] {
         "exchange" | "crypto" => &["list", "tiles"],
         "github" => &["overview", "reviews", "workflows"],
         "github_stars" => &["list", "big"],
-        "docker" | "slack" => &["list", "compact"],
+        "docker" | "slack" | "dev" => &["list", "compact"],
         "home_assistant" | "mqtt" => &["list", "tiles"],
         "klipper" | "bambu" => &["card", "compact"],
         "obs" => &["overview", "scenes", "sources", "mixer", "controls"],

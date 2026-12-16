@@ -114,7 +114,7 @@ const TARGETS: Record<string, [string, string, string, boolean]> = {
   feeds: ['Feeds or categories', 'Tech', 'Feed names or categories, one per line; empty shows all.', true],
   camera: ['Cameras', 'Front door', 'Camera names, one per line; empty shows all.', true],
 };
-const CONTROL = ['github', 'docker', 'home_assistant', 'mqtt', 'obs', 'steam_library', 'discord', 'feeds', 'photos'];
+const CONTROL = ['github', 'docker', 'dev', 'home_assistant', 'mqtt', 'obs', 'steam_library', 'discord', 'feeds', 'photos'];
 
 function TextOption({ title, value, busy, placeholder, note, lines, clean, onSave }: { title: string; value?: string; busy: boolean; placeholder: string; note: string; lines?: boolean; clean: (text: string) => string; onSave: (value: string | undefined) => void }) {
   const [text, setText] = useState(value ?? '');

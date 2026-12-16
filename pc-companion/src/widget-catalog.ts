@@ -104,6 +104,7 @@ const META: Record<string, Meta> = {
   'info-github': { icon: GitBranch, category: 'dev', setup: SERVICES },
   'info-github_stars': { icon: Star, category: 'dev', setup: SERVICES },
   'info-docker': { icon: Container, category: 'dev', setup: SERVICES },
+  'info-dev': { icon: Container, category: 'dev', setup: SERVICES },
   'info-notifications': { icon: Bell, category: 'dev', setup: SERVICES },
 
   'info-home_assistant': { icon: House, category: 'services', setup: SERVICES },

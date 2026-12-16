@@ -12,6 +12,7 @@ const SERVICES: [string, string, string][] = [
   ['github', 'GitHub', 'Pull requests, reviews, notifications and workflows through the GitHub CLI (gh) signed in on this PC.'],
   ['githubStars', 'GitHub stars', 'Star counts of public repositories, read from api.github.com without a sign-in.'],
   ['docker', 'Docker', 'Containers from the docker (or podman) command on this PC.'],
+  ['dev', 'Dev servers and git', 'Dev servers listening on this PC, and the repository folders you type into a Dev tile.'],
   ['homeAssistant', 'Home Assistant', 'Entity states and toggles. Use a long-lived access token from your Home Assistant profile.'],
   ['mqtt', 'MQTT', 'Values from topics you subscribe to, and buttons that publish. {value} in a slider payload is replaced by the number.'],
   ['klipper', 'Klipper printers', 'Print progress from Moonraker. The API key is only needed if Moonraker asks for one.'],

@@ -23,6 +23,7 @@ export const INFO_ENTRIES: [string, string, string][] = [
   ['github', 'GitHub', 'Pull requests, reviews and workflows (Connections)'],
   ['github_stars', 'GitHub stars', 'Star counts and today’s change'],
   ['docker', 'Docker', 'Containers, start and stop'],
+  ['dev', 'Dev', 'Hold to stop a dev server or push a repository'],
   ['home_assistant', 'Home Assistant', 'Entity states and toggles'],
   ['mqtt', 'MQTT', 'Topic values and publish buttons'],
   ['klipper', 'Klipper printer', 'Print progress and temperatures'],

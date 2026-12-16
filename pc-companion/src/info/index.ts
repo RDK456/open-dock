@@ -22,6 +22,7 @@ export const INFO_STYLES: Record<string, [string, string, string][]> = {
   github: [['overview', 'Overview', 'Your pull requests and notifications'], ['reviews', 'Reviews', 'Pull requests waiting for your review'], ['workflows', 'Workflows', 'Recent runs, with buttons to start workflows']],
   github_stars: [['list', 'List', 'Each repository’s stars'], ['big', 'Big', 'One repository’s stars, large']],
   docker: [['list', 'List', 'Containers with CPU and memory'], ['compact', 'Compact', 'Names and state']],
+  dev: [['list', 'List', 'Dev servers and repositories'], ['compact', 'Compact', 'Dev servers and repositories']],
   home_assistant: [['list', 'List', 'Rows of entities'], ['tiles', 'Tiles', 'A card per entity']],
   mqtt: [['list', 'List', 'Rows of values'], ['tiles', 'Tiles', 'A card per value']],
   klipper: [['card', 'Card', 'Progress, time left and temperatures'], ['compact', 'Compact', 'One line per printer']],
