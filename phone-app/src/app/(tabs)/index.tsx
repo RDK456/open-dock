@@ -782,6 +782,7 @@ export default function DeckScreen() {
         setImmersiveSize((current) => current.width === width && current.height === height ? current : { width, height });
       }}>
         {look === 'signal' ? <Wallpaper /> : <DockBackdrop />}
+        <AppTint />
           <Pressable style={styles.immersiveBackdrop} onPress={revealImmersiveTools} accessibilityLabel="Deck background. Tap for controls" />
         <Animated.View style={[styles.immersiveGrid, pinch.deckStyle]} pointerEvents="box-none" {...pinch.handlers}>
           {surface ? <Animated.View style={[styles.immersiveDeckCanvas, { top: 12, height: immersiveAvailableHeight, opacity: canvasIn, transform: [{ scale: canvasIn.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]} {...pageSwipeResponder.panHandlers}>
@@ -811,7 +812,6 @@ export default function DeckScreen() {
 
   return (
     <SafeAreaView {...power.touchProps} style={styles.safe} edges={['top']}>
-      <AppTint />
       <StatusBar style="auto" />
       <Wallpaper />
       <AppTint />
