@@ -1065,11 +1065,23 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
       }
     }, 1600);
   }, []);
+  // Taps made while the link is down for a moment, sent once it is back. Older ones are dropped: a key that
+  // fires half a minute after you pressed it is worse than one that did nothing.
+  const queuedTapsRef = useRef<{ id: string; longPress: boolean; at: number }[]>([]);
+  useEffect(() => {
+    if (status !== 'connected' || !deckConfig || !queuedTapsRef.current.length) return;
+    const taps = queuedTapsRef.current.splice(0);
+    for (const tap of taps) if (Date.now() - tap.at < 15_000) sendRequest('invoke_button', 'buttonId', tap.id, tap.longPress ? { longPress: true } : undefined);
+  }, [status, deckConfig, sendRequest]);
   const sendButton = useCallback((buttonId: string, longPress = false) => {
+    if (status === 'connecting') {
+      if (queuedTapsRef.current.length < 10) queuedTapsRef.current.push({ id: buttonId, longPress, at: Date.now() });
+      return true;
+    }
     const sent = sendRequest('invoke_button', 'buttonId', buttonId, longPress ? { longPress: true } : undefined);
     if (sent && !longPress && deckConfig && isPlayPauseButton(deckConfig, buttonId)) showPlayPausePressed();
     return sent;
-  }, [sendRequest, deckConfig, showPlayPausePressed]);
+  }, [sendRequest, deckConfig, showPlayPausePressed, status]);
   const sendMediaCommand = useCallback((command: DeckMediaCommand) => {
     const sent = sendRequest('invoke_media_command', 'command', command);
     if (sent && command === 'play_pause') showPlayPausePressed();

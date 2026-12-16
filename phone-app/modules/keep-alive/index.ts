@@ -17,6 +17,9 @@ const native = Platform.OS === 'android' ? requireOptionalNativeModule<{
   applyApkPatch(patchPath: string, outPath: string): Promise<string>;
   webDavStatus(): WebDavStatus;
   setWebDav(on: boolean): void;
+  setVolumeKeys(on: boolean): void;
+  pcAction(run: string): void;
+  addListener(event: "onVolumeKey", listener: (event: { up: boolean }) => void): { remove(): void };
   notificationsToPc(): { enabled: boolean; allowed: boolean };
   setNotificationsToPc(on: boolean): void;
   setRinging(on: boolean): void;
@@ -102,4 +105,17 @@ export function notificationsToPc() {
 
 export function setNotificationsToPc(on: boolean) {
   try { native?.setNotificationsToPc(on); } catch { /* older build */ }
+}
+
+export function setVolumeKeys(on: boolean) {
+  try { native?.setVolumeKeys(on); } catch { /* older build */ }
+}
+
+export function onVolumeKey(listener: (up: boolean) => void) {
+  try { return native?.addListener('onVolumeKey', (event) => listener(event.up)) ?? null; } catch { return null; }
+}
+
+/** Asks the paired PC to lock, mute or mute its mic. */
+export function pcAction(run: 'lock' | 'mute' | 'mic') {
+  try { native?.pcAction(run); } catch { /* older build */ }
 }

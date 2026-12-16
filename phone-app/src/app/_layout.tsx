@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { recordCrashes } from '../phone-shortcuts';
 import { PhoneAlertFlash } from '../phone-alert';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -15,6 +16,8 @@ import { lockOrientation } from '../wallpaper';
 if (Platform.OS === 'android') {
   setLyricsUserAgent('Open Dock/1.0 (https://github.com/RDK456/open-dock)');
 }
+
+recordCrashes();
 
 export default function RootLayout() {
   const { colors, scheme } = useTheme();

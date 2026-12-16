@@ -109,6 +109,19 @@ class KeepAliveModule : Module() {
       }
     }
 
+    Events("onVolumeKey")
+
+    Function("setVolumeKeys") { on: Boolean ->
+      appContext.currentActivity?.let { VolumeKeys.set(it, on) { up -> sendEvent("onVolumeKey", mapOf("up" to up)) } }
+      Unit
+    }
+
+    Function("pcAction") { run: String ->
+      val context = appContext.reactContext
+      if (context != null) Thread { PcLink.post(context, "action?run=$run") }.start()
+      Unit
+    }
+
     Function("setWebDav") { on: Boolean ->
       appContext.reactContext?.let { WebDavSettings.set(it, on) }
       Unit

@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { usePhoneShortcuts } from '../../phone-shortcuts';
 import { appIsOpen, SlowRing, useOpenApps } from '../../key-state';
 import { useIsFocused, useRouter } from 'expo-router';
 import { Animated, BackHandler, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
@@ -565,6 +566,7 @@ export default function DeckScreen() {
   const hasMicKey = !!surface?.buttons.some((button) => button.action.type === 'system' && button.action.command === 'mic_mute');
   const [micMuted, setMicMuted] = useState<boolean | undefined>(undefined);
   const [micCheck, setMicCheck] = useState(0);
+  usePhoneShortcuts(isFocused && connected, sendMediaCommand);
   const openApps = useOpenApps(deckConfig, status === 'connected', listWindows);
   useEffect(() => {
     if (!connected || !hasMicKey) return;
@@ -621,13 +623,13 @@ export default function DeckScreen() {
       openFolder(button.action.folderId);
       return;
     }
-    if (!connected) {
+    if (!connected && status !== 'connecting') {
       router.push('/connect');
       return;
     }
     if (sendButton(button.id, longPress)) {
       if (button.action.type === 'system' && button.action.command === 'mic_mute') setMicCheck((count) => count + 1);
-      setFeedback(`${label} sent`);
+      setFeedback(connected ? `${label} sent` : `${label} waits for your PC`);
       if (feedbackTimer.current) {
         clearTimeout(feedbackTimer.current);
       }
