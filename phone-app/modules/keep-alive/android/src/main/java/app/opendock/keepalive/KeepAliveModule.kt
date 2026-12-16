@@ -86,6 +86,11 @@ class KeepAliveModule : Module() {
       )
     }
 
+    Function("setPcLink") { host: String, port: Int, token: String, name: String ->
+      appContext.reactContext?.let { if (token.isEmpty()) PcLink.clear(it) else PcLink.set(it, host, port, token, name) }
+      Unit
+    }
+
     Function("setWebDav") { on: Boolean ->
       appContext.reactContext?.let { WebDavSettings.set(it, on) }
       Unit

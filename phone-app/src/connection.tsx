@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import { setPcLink } from '../modules/keep-alive';
 import Storage from 'expo-sqlite/kv-store';
 import { loadDeckPages } from './deck';
 import { validSurfaceLayout } from './deck-layout';
@@ -534,6 +535,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   const [actionError, setActionError] = useState<ConnectionContextValue['actionError']>(null);
 
   useEffect(() => { playbackRef.current = playbackState; }, [playbackState]);
+  useEffect(() => { setPcLink(connection); }, [connection]);
   // In the background the PC stops sending media and playback updates, so the phone's radio and
   // JavaScript can rest; coming back fetches one fresh snapshot.
   useEffect(() => {

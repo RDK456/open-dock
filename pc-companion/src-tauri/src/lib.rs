@@ -37,6 +37,7 @@ mod camera;
 mod agents;
 mod claude;
 mod clipboard;
+mod phone_api;
 mod delta;
 mod icon_png;
 mod island;
@@ -6495,6 +6496,8 @@ async fn serve(state: Arc<AppState>) {
         .route("/codex-hook", axum::routing::post(agents::codex_hook))
         .route("/cursor-hook", axum::routing::post(agents::cursor_hook))
         .route("/pi-hook", axum::routing::post(agents::pi_hook))
+        .route("/phone/file", axum::routing::post(phone_api::file))
+        .route("/phone/action", axum::routing::post(phone_api::action))
         .route("/listen", get(audio_deck::listen))
         .route("/spotify/callback", get(music::spotify_callback))
         .with_state(state.clone());

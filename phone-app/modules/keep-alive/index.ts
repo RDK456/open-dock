@@ -17,6 +17,7 @@ const native = Platform.OS === 'android' ? requireOptionalNativeModule<{
   applyApkPatch(patchPath: string, outPath: string): Promise<string>;
   webDavStatus(): WebDavStatus;
   setWebDav(on: boolean): void;
+  setPcLink(host: string, port: number, token: string, name: string): void;
 }>('KeepAlive') : null;
 
 export type WebDavStatus = {
@@ -81,4 +82,9 @@ export async function installedApkSha256(): Promise<string | null> {
 export async function applyApkPatch(patchPath: string, outPath: string): Promise<string> {
   if (!native) throw new Error('no native module');
   return native.applyApkPatch(patchPath, outPath);
+}
+
+/** Tells Android which PC the share sheet and the Quick Settings tiles talk to; null when no PC is paired. */
+export function setPcLink(pc: { host: string; port: number; token: string; deviceName?: string } | null) {
+  try { native?.setPcLink(pc?.host ?? '', pc?.port ?? 0, pc?.token ?? '', pc?.deviceName ?? ''); } catch { /* older build */ }
 }

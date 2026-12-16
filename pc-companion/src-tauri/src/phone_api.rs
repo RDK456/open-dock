@@ -1,0 +1,151 @@
+//! What a paired phone can ask for over plain HTTP, without the deck's WebSocket: files from the share sheet and
+//! the Quick Settings tiles. Every request carries the pairing key as a bearer token.
+
+use super::{remote, AppState, ClientAction, MediaCommand};
+use axum::{body::Body, extract::{Query, State}, http::{HeaderMap, StatusCode}, response::{IntoResponse, Response}};
+use futures_util::StreamExt;
+use std::{path::{Path, PathBuf}, sync::Arc};
+use tokio::io::AsyncWriteExt;
+
+const MAX_FILE: u64 = 2 * 1024 * 1024 * 1024;
+
+fn allowed(header: Option<&str>, key: &str) -> bool {
+    let Some(given) = header.and_then(|value| value.strip_prefix("Bearer ")) else { return false };
+    // Compares every byte, so the time taken says nothing about how much of the key was right.
+    !key.is_empty() && given.len() == key.len() && given.bytes().zip(key.bytes()).fold(0, |diff, (a, b)| diff | (a ^ b)) == 0
+}
+
+fn paired(state: &AppState, headers: &HeaderMap) -> bool {
+    let key = state.token.read().map(|key| key.clone()).unwrap_or_default();
+    allowed(headers.get("authorization").and_then(|value| value.to_str().ok()), &key)
+}
+
+/// The last part of the name a phone sent, without anything Windows refuses or treats specially.
+fn safe_name(sent: &str) -> String {
+    let last = sent.rsplit(['/', '\\']).next().unwrap_or_default();
+    let clean: String = last.chars().map(|c| if c.is_control() || "<>:\"|?*".contains(c) { '_' } else { c }).take(180).collect();
+    let clean = clean.trim_matches([' ', '.']);
+    if clean.is_empty() {
+        return "file".into();
+    }
+    let stem = clean.split('.').next().unwrap_or_default().to_ascii_uppercase();
+    let device = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL") || (stem.len() == 4 && (stem.starts_with("COM") || stem.starts_with("LPT")) && stem.ends_with(|c: char| c.is_ascii_digit()));
+    if device { format!("_{clean}") } else { clean.to_owned() }
+}
+
+fn free_path(dir: &Path, name: &str) -> PathBuf {
+    let first = dir.join(name);
+    if !first.exists() {
+        return first;
+    }
+    let (stem, extension) = match name.rsplit_once('.') {
+        Some((stem, extension)) if !stem.is_empty() => (stem, format!(".{extension}")),
+        _ => (name, String::new()),
+    };
+    (2..).map(|n| dir.join(format!("{stem} ({n}){extension}"))).find(|path| !path.exists()).unwrap()
+}
+
+#[derive(serde::Deserialize)]
+pub struct FileQuery {
+    name: String,
+}
+
+/// POST /phone/file?name=photo.jpg saves the body into Downloads/Open Dock.
+pub async fn file(State(state): State<Arc<AppState>>, Query(query): Query<FileQuery>, headers: HeaderMap, body: Body) -> Response {
+    if !paired(&state, &headers) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    let Some(home) = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }) else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
+    let dir = PathBuf::from(home).join("Downloads").join("Open Dock");
+    if tokio::fs::create_dir_all(&dir).await.is_err() {
+        return StatusCode::INSUFFICIENT_STORAGE.into_response();
+    }
+    // Written under a temporary name, so a transfer that stops half way never looks finished.
+    let part = dir.join(format!(".{:016x}.part", rand::random::<u64>()));
+    let Ok(mut out) = tokio::fs::File::create(&part).await else { return StatusCode::INSUFFICIENT_STORAGE.into_response() };
+    let mut stream = body.into_data_stream();
+    let mut size = 0u64;
+    let mut failed = None;
+    while let Some(chunk) = stream.next().await {
+        let Ok(chunk) = chunk else { failed = Some(StatusCode::BAD_REQUEST); break };
+        size += chunk.len() as u64;
+        if size > MAX_FILE {
+            failed = Some(StatusCode::PAYLOAD_TOO_LARGE);
+            break;
+        }
+        if out.write_all(&chunk).await.is_err() {
+            failed = Some(StatusCode::INSUFFICIENT_STORAGE);
+            break;
+        }
+    }
+    if failed.is_none() && out.flush().await.is_err() {
+        failed = Some(StatusCode::INSUFFICIENT_STORAGE);
+    }
+    drop(out);
+    let target = free_path(&dir, &safe_name(&query.name));
+    if failed.is_none() && tokio::fs::rename(&part, &target).await.is_err() {
+        failed = Some(StatusCode::INSUFFICIENT_STORAGE);
+    }
+    if let Some(status) = failed {
+        let _ = tokio::fs::remove_file(&part).await;
+        return status.into_response();
+    }
+    StatusCode::CREATED.into_response()
+}
+
+#[derive(serde::Deserialize)]
+pub struct ActionQuery {
+    run: String,
+}
+
+/// POST /phone/action?run=lock|mute|mic, for the phone's Quick Settings tiles.
+pub async fn action(State(state): State<Arc<AppState>>, Query(query): Query<ActionQuery>, headers: HeaderMap) -> Response {
+    if !paired(&state, &headers) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    let run: fn() -> Result<(), String> = match query.run.as_str() {
+        "lock" => || remote::run_system_command(remote::SystemCommand::Lock),
+        "mute" => || super::run_action(ClientAction::Media { command: MediaCommand::Mute }),
+        "mic" => || remote::run_system_command(remote::SystemCommand::MicMute),
+        _ => return StatusCode::BAD_REQUEST.into_response(),
+    };
+    match tokio::task::spawn_blocking(run).await {
+        Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
+        _ => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_pairing_key_is_allowed() {
+        assert!(allowed(Some("Bearer secret"), "secret"));
+        assert!(!allowed(Some("Bearer wrong"), "secret"));
+        assert!(!allowed(Some("secret"), "secret"));
+        assert!(!allowed(None, "secret"));
+        assert!(!allowed(Some("Bearer "), ""));
+    }
+
+    #[test]
+    fn a_name_from_the_phone_stays_inside_the_folder() {
+        assert_eq!(safe_name("photo 1.jpg"), "photo 1.jpg");
+        assert_eq!(safe_name("..\\..\\evil.exe"), "evil.exe");
+        assert_eq!(safe_name("../../etc/passwd"), "passwd");
+        assert_eq!(safe_name("C:\\x\\a:b?.txt"), "a_b_.txt");
+        assert_eq!(safe_name(".."), "file");
+        assert_eq!(safe_name("CON.txt"), "_CON.txt");
+        assert_eq!(safe_name(""), "file");
+    }
+
+    #[test]
+    fn a_taken_name_gets_a_number() {
+        let dir = std::env::temp_dir().join(format!("opendock-drop-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.txt"), b"old").unwrap();
+        assert_eq!(free_path(&dir, "a.txt"), dir.join("a (2).txt"));
+        assert_eq!(free_path(&dir, "b.txt"), dir.join("b.txt"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}

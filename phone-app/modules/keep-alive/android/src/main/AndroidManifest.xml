@@ -13,6 +13,50 @@
   <!-- The WebDAV server comes back after a reboot, when it was left on. -->
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <application>
+    <activity
+      android:name="app.opendock.keepalive.ShareToPcActivity"
+      android:exported="true"
+      android:excludeFromRecents="true"
+      android:taskAffinity=""
+      android:label="Send to PC"
+      android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <action android:name="android.intent.action.SEND_MULTIPLE" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="*/*" />
+      </intent-filter>
+    </activity>
+    <service
+      android:name="app.opendock.keepalive.LockPcTile"
+      android:exported="true"
+      android:icon="@android:drawable/ic_lock_lock"
+      android:label="Lock PC"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+    <service
+      android:name="app.opendock.keepalive.MutePcTile"
+      android:exported="true"
+      android:icon="@android:drawable/ic_lock_silent_mode"
+      android:label="Mute PC"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+    <service
+      android:name="app.opendock.keepalive.MicPcTile"
+      android:exported="true"
+      android:icon="@android:drawable/ic_btn_speak_now"
+      android:label="Mute PC mic"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
     <service
       android:name="app.opendock.keepalive.WebDavService"
       android:exported="false"
