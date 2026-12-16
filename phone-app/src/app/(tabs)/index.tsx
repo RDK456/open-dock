@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { appIsOpen, SlowRing, useOpenApps } from '../../key-state';
 import { useIsFocused, useRouter } from 'expo-router';
 import { Animated, BackHandler, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -440,7 +441,7 @@ export default function DeckScreen() {
   const router = useRouter();
   const isFocused = useIsFocused();
   const setTabBarHidden = useContext(TabBarHiddenContext);
-  const { connection, status, playbackState, actionError, deckConfig, independentNavigation, selectedProfileId, selectedPageId, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, sendLevel, toggleMute, seekMedia, selectPage, selectProfile, reportWidgetSurface, addTemplate } = usePcConnection();
+  const { connection, status, playbackState, actionError, deckConfig, independentNavigation, selectedProfileId, selectedPageId, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, sendLevel, toggleMute, seekMedia, selectPage, selectProfile, reportWidgetSurface, addTemplate, listWindows, busyButtons } = usePcConnection();
   const [feedback, setFeedback] = useState('');
   const [immersive, setImmersive] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -564,6 +565,7 @@ export default function DeckScreen() {
   const hasMicKey = !!surface?.buttons.some((button) => button.action.type === 'system' && button.action.command === 'mic_mute');
   const [micMuted, setMicMuted] = useState<boolean | undefined>(undefined);
   const [micCheck, setMicCheck] = useState(0);
+  const openApps = useOpenApps(deckConfig, status === 'connected', listWindows);
   useEffect(() => {
     if (!connected || !hasMicKey) return;
     let live = true;
@@ -726,6 +728,8 @@ export default function DeckScreen() {
       const plateLabel = big && immersiveCellHeight >= 84;
       return <SpringKey key={button.id} order={order} launch={!editing && ['launch_app', 'launch_file', 'launch_folder', 'open_url', 'open_folder'].includes(button.action.type)} style={[big ? styles.immersiveKey : styles.key, surfaceLook.style, bare && styles.bare, mutedKey && { borderColor: colors.accent, borderWidth: 2 }, lit && { backgroundColor: lit[0] }, tight && { padding: 2, gap: 2 }, design.iconOnly && styles.iconOnlyKey, frame(placement), editing && !big && styles.editingKey, !connected && !isFolder && styles.keyDisabled]} onPress={() => editing && !big && activePage ? setEditTarget({ pageId: activePage.id, folderId: folder?.id, button, placement }) : press(button, label)} onLongPress={editing && !big && !isFolder ? () => { haptic.impact(Haptics.ImpactFeedbackStyle.Medium); togglePin(button.id); } : button.longPress && connected ? () => { haptic.impact(Haptics.ImpactFeedbackStyle.Medium); press(button, label, true); } : isMediaKey && connected && mediaSource.canSwitch ? mediaSource.openSheet : undefined} delayLongPress={450} disabled={!connected && !isFolder} accessibilityRole="button" accessibilityState={mutedKey ? { selected: true } : undefined} accessibilityLabel={isFolder ? `${label}, folder` : mutedKey ? `${label}, on` : label} accessibilityHint={isMediaKey && mediaSource.multiple ? 'Long press to choose a media player' : undefined}>
         {isMediaKey && mediaSource.multiple ? <View pointerEvents="none" style={styles.mediaKeyDot} /> : null}
+        {button.action.type === 'launch_app' && appIsOpen(openApps, button.label, button.action.app) ? <View pointerEvents="none" style={styles.mediaKeyDot} /> : null}
+        {busyButtons.has(button.id) ? <SlowRing color={colors.accent} /> : null}
         {editing && !big && pins.includes(button.id) ? <View pointerEvents="none" style={styles.pinDot} /> : null}
         {button.appIconData && button.icon === 'image' ? <Image source={{ uri: button.appIconData }} style={[StyleSheet.absoluteFill, { borderRadius: design.radius }]} resizeMode="cover" /> : button.appIconData ? <Image source={{ uri: button.appIconData }} style={big || design.iconOnly ? { width: iconSize, height: iconSize, borderRadius: iconSize * 0.22 } : [styles.appIcon, tight && { width: iconBox, height: iconBox }]} resizeMode="contain" /> : <View style={dressed}>{button.iconSvg && button.icon !== 'auto' ? <SvgXml xml={svgInk(button.iconSvg, glyphInk)} width={iconSize} height={iconSize} /> : <Icon size={glyph} color={glyphInk} strokeWidth={design.iconStroke} />}</View>}
         {big ? <View pointerEvents="none" style={[styles.plateLed, { backgroundColor: colors.accent }]} /> : null}

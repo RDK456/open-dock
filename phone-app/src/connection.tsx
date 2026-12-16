@@ -206,6 +206,8 @@ type ConnectionContextValue = {
   requestLevel: (target: string, icon?: boolean) => Promise<LevelReply>;
   /** The PC's open windows, or null when it doesn't answer; `known` apps come without icons. */
   listWindows: (known: string[]) => Promise<OpenWindow[] | null>;
+  /** Buttons whose press the PC has not answered yet, for the progress ring on their key. */
+  busyButtons: ReadonlySet<string>;
   focusWindow: (id: string) => boolean;
   /** Claude Code's sessions on the PC, newest first. */
   claudeSessions: ClaudeSession[];
@@ -491,6 +493,11 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   const [aiAgents, setAiAgents] = useState<AiAgents>(EMPTY_AI);
   const widgetSurfaceRef = useRef<WidgetSurface | null>(null);
   const pendingRequestsRef = useRef(new Set<string>());
+  const buttonRequestsRef = useRef(new Map<string, string>());
+  const [busyButtons, setBusyButtons] = useState<ReadonlySet<string>>(new Set());
+  const settleButton = useCallback((requestId: string) => {
+    if (buttonRequestsRef.current.delete(requestId)) setBusyButtons(new Set(buttonRequestsRef.current.values()));
+  }, []);
   const signatureReplyRef = useRef<((error: string | null) => void) | null>(null);
   const editRepliesRef = useRef(new Map<string, (error: string | null) => void>());
   const voiceRepliesRef = useRef(new Map<string, (result: { ok: boolean; text: string }) => void>());
@@ -829,6 +836,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
             const error = message.ok ? null : message.error === 'stale_revision' ? 'The deck changed on the PC. Try again.' : message.error === 'unknown_template' || message.error === 'unknown_profile' ? 'The PC does not have that. Update Open Dock on the PC.' : typeof message.error === 'string' ? message.error : 'The PC could not save that button';
             editRepliesRef.current.get(message.requestId)?.(error);
           }
+          if (message.type === 'action_result' && message.requestId) settleButton(message.requestId);
           if (message.type === 'action_result' && message.requestId && pendingRequestsRef.current.delete(message.requestId)) {
             const reason = message.reason;
             setActionError(message.ok ? null : reason === 'accessibility_permission_required' || reason === 'app_launch_failed' || reason === 'stale_revision' || reason === 'unknown_button' ? reason : 'control_failed');
@@ -1017,15 +1025,22 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     setActionError(null);
     const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     pendingRequestsRef.current.add(requestId);
+    if (type === 'invoke_button' && typeof id === 'string') {
+      buttonRequestsRef.current.set(requestId, id);
+      setBusyButtons(new Set(buttonRequestsRef.current.values()));
+      // A dropped answer must not leave the ring spinning.
+      setTimeout(() => settleButton(requestId), 30_000);
+    }
     try {
       socket.send(JSON.stringify({ type, requestId, revision: deckConfig.revision, [idField]: id, ...extra }));
     } catch {
+      settleButton(requestId);
       pendingRequestsRef.current.delete(requestId);
       setActionError('control_failed');
       return false;
     }
     return true;
-  }, [deckConfig, status]);
+  }, [deckConfig, settleButton, status]);
   // Shows a play/pause press immediately; the PC's report confirms it (see settlePlayback).
   const showPlayPausePressed = useCallback(() => {
     const now = playbackRef.current;
@@ -1239,7 +1254,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   }), [status]);
 
   return (
-    <ConnectionContext.Provider value={{ addTemplate, connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, focusWindow, claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude, claudeConversation, productivity, sendLevel, toggleMute, ask, pcAddress, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
+    <ConnectionContext.Provider value={{ addTemplate, connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, busyButtons, focusWindow, claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude, claudeConversation, productivity, sendLevel, toggleMute, ask, pcAddress, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
       {children}
     </ConnectionContext.Provider>
   );
