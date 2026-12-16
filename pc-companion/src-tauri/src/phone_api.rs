@@ -94,6 +94,41 @@ pub async fn replies(State(state): State<Arc<AppState>>, headers: HeaderMap) -> 
     axum::Json(Vec::<Reply>::new()).into_response()
 }
 
+/// GET /phone/keys: the first keys of the shared deck's open page, for the phone's home-screen widget. Names only.
+pub async fn keys(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
+    if !paired(&state, &headers) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    let Some(deck) = super::read_deck(&state, "") else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
+    let page = deck.profiles.iter().find(|profile| profile.id == deck.active_profile_id).and_then(|profile| profile.pages.iter().find(|page| page.id == profile.active_page_id));
+    let keys: Vec<serde_json::Value> = page.into_iter().flat_map(|page| &page.buttons)
+        .filter(|button| !matches!(button.action, super::DeckAction::OpenFolder { .. } | super::DeckAction::SelectPage { .. } | super::DeckAction::SelectProfile { .. }))
+        .take(6)
+        .map(|button| serde_json::json!({ "id": button.id, "label": button.label }))
+        .collect();
+    axum::Json(keys).into_response()
+}
+
+#[derive(serde::Deserialize)]
+pub struct KeyQuery {
+    id: String,
+}
+
+/// POST /phone/key?id=: presses one of those keys.
+pub async fn key(State(state): State<Arc<AppState>>, headers: HeaderMap, Query(query): Query<KeyQuery>) -> Response {
+    if !paired(&state, &headers) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    let Some(deck) = super::read_deck(&state, "") else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
+    let done = tokio::task::spawn_blocking(move || {
+        super::invoke_button(&state, "", deck.revision, &query.id, false, false, &mut String::new(), &mut String::new())
+    }).await;
+    match done {
+        Ok(Ok(_)) => StatusCode::NO_CONTENT.into_response(),
+        _ => StatusCode::UNPROCESSABLE_ENTITY.into_response(),
+    }
+}
+
 #[tauri::command]
 pub fn phone_notifications() -> Vec<Note> {
     inbox().notes.clone()

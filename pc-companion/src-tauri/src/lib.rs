@@ -6560,6 +6560,8 @@ async fn serve(state: Arc<AppState>) {
         .route("/phone/action", axum::routing::post(phone_api::action))
         .route("/phone/notification", axum::routing::post(phone_api::notification))
         .route("/phone/replies", get(phone_api::replies))
+        .route("/phone/keys", get(phone_api::keys))
+        .route("/phone/key", axum::routing::post(phone_api::key))
         .route("/alert", axum::routing::post(phone_alerts::handle))
         .route("/listen", get(audio_deck::listen))
         .route("/spotify/callback", get(music::spotify_callback))
