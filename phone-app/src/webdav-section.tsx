@@ -4,6 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Check, Copy } from 'lucide-react-native';
 import { askToRunUnrestricted, runsUnrestricted, setWebDav, webDavStatus } from '../modules/keep-alive';
 import { useStyles, useTheme } from './theme';
+import { WebDavManage } from './webdav-manage';
 import type { Colors } from './theme-colors';
 
 /** Settings › WebDAV (Android): a small sync server that runs on this phone, for apps that sync over WebDAV. */
@@ -45,6 +46,7 @@ export function WebDavSection() {
       {row('Username', state.username)}
       {row('Password', state.password)}
       {!unrestricted ? <Pressable style={styles.button} onPress={askToRunUnrestricted} accessibilityRole="button"><Text style={styles.buttonText}>Let it run in the background</Text></Pressable> : null}
+      {state.running ? <WebDavManage status={state} onChange={() => setState(webDavStatus())} /> : null}
     </> : null}
     <Text style={styles.hint}>Point an app that syncs over WebDAV at this phone. It keeps running with Open Dock closed and after a restart. Free, and nothing leaves your network. It is plain HTTP, so use it on Wi-Fi you trust.</Text>
   </View>;

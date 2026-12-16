@@ -38,12 +38,20 @@ object WebDavSettings {
 
   @Synchronized
   fun password(context: Context): String {
-    prefs(context).getString("password", null)?.let { return it }
-    val letters = "abcdefghjkmnpqrstuvwxyz23456789"
-    val random = SecureRandom()
-    val made = String(CharArray(16) { letters[random.nextInt(letters.length)] })
+    return prefs(context).getString("password", null) ?: newPassword(context)
+  }
+
+  @Synchronized
+  fun newPassword(context: Context): String {
+    val made = randomPassword()
     prefs(context).edit().putString("password", made).commit()
     return made
+  }
+
+  fun randomPassword(): String {
+    val letters = "abcdefghjkmnpqrstuvwxyz23456789"
+    val random = SecureRandom()
+    return String(CharArray(16) { letters[random.nextInt(letters.length)] })
   }
 
   fun set(context: Context, on: Boolean) {
@@ -125,7 +133,7 @@ class WebDavService : Service() {
     }
     if (server == null) {
       try {
-        server = WebDavServer(File(filesDir, "webdav"), WebDavSettings.PORT, WebDavSettings.USERNAME, WebDavSettings.password(this))
+        server = WebDavServer(File(filesDir, "webdav"), WebDavSettings.PORT, WebDavSettings.USERNAME, { WebDavSettings.password(this) }, { WebDavSettings.newPassword(this) })
       } catch (failed: Exception) {
         WebDavSettings.error = "Could not open port ${WebDavSettings.PORT}: ${failed.message}"
         stopSelf()

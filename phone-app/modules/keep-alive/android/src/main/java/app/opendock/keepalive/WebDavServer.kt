@@ -20,8 +20,11 @@ import java.util.concurrent.Executors
  * Just enough WebDAV for apps that sync one file: GET, HEAD and PUT with strong ETags and If-Match, plus MKCOL.
  * A request path is stored under its SHA-256, so no path a client sends can reach outside [dir].
  */
-class WebDavServer(private val dir: File, port: Int, username: String, password: String) {
-  private val expected = "$username:$password".toByteArray()
+class WebDavServer(private val dir: File, port: Int, private val owner: String, private val password: () -> String, private val changePassword: () -> String) {
+  private val history = File(dir, "versions")
+  private val accountsFile = File(dir, "accounts.json")
+  private var accounts = JSONObject()
+  private var lastStamp = 0L
   private val socket = ServerSocket()
   private val workers = Executors.newFixedThreadPool(8)
   private val lock = Any()
@@ -50,7 +53,8 @@ class WebDavServer(private val dir: File, port: Int, username: String, password:
   }
 
   init {
-    dir.mkdirs()
+    history.mkdirs()
+    if (accountsFile.isFile) accounts = JSONObject(accountsFile.readText())
     dir.listFiles { file -> file.name.endsWith(".tmp") }?.forEach { it.delete() }
     socket.reuseAddress = true
     socket.bind(InetSocketAddress(port))
@@ -116,24 +120,32 @@ class WebDavServer(private val dir: File, port: Int, username: String, password:
 
     status.set(0)
     try {
-      respond(method, target, headers, input, output)
+      respond(method, target, headers, from, input, output)
     } finally {
       if (target != LOG_PATH || status.get() == 401) record(from, method.take(16), target.take(200), status.get() ?: 0)
     }
   }
 
-  private fun respond(method: String, target: String, headers: Map<String, String>, input: InputStream, output: OutputStream) {
+  private fun respond(method: String, target: String, headers: Map<String, String>, from: String, input: InputStream, output: OutputStream) {
     val given = headers["authorization"]
       ?.takeIf { it.startsWith("Basic ", ignoreCase = true) }
       ?.let { try { Base64.decode(it.substring(6).trim(), Base64.DEFAULT) } catch (_: IllegalArgumentException) { null } }
-    if (given == null || !MessageDigest.isEqual(given, expected)) {
-      return reply(output, "401 Unauthorized", "WWW-Authenticate: Basic realm=\"Open Dock WebDAV\"\r\n")
+    val user = given?.let { signedIn(String(it)) }
+      ?: return reply(output, "401 Unauthorized", "WWW-Authenticate: Basic realm=\"Open Dock WebDAV\"\r\n")
+
+    if (target.startsWith("/.opendock/")) {
+      if (user != owner) return reply(output, "403 Forbidden")
+      if (method == "GET" && target == LOG_PATH) return log(output)
+      // The log may be read from the PC; anything that changes the server is for the phone itself.
+      if (from != "127.0.0.1" && from != "::1") return reply(output, "403 Forbidden")
+      return manage(method, target.removePrefix("/.opendock/"), output)
     }
 
-    if (method == "GET" && target == LOG_PATH) return log(output)
-
     val path = target.substringBefore('?').trimEnd('/')
-    val file = File(dir, hex(MessageDigest.getInstance("SHA-256").digest(path.toByteArray())))
+    // An app login gets its own files: its name is part of the key.
+    val key = if (user == owner) path else "$user\u0000$path"
+    val file = File(dir, hex(MessageDigest.getInstance("SHA-256").digest(key.toByteArray())))
+    if (method == "PUT") File(dir, "${file.name}.path").let { if (!it.exists()) it.writeText(if (user == owner) path else "$user: $path") }
     when (method) {
       "OPTIONS" -> reply(output, "200 OK", "DAV: 1\r\nAllow: OPTIONS, GET, HEAD, PUT, MKCOL\r\n")
       "MKCOL" -> reply(output, "201 Created")
@@ -141,6 +153,80 @@ class WebDavServer(private val dir: File, port: Int, username: String, password:
       "PUT" -> put(file, headers, input, output)
       else -> reply(output, "405 Method Not Allowed", "Allow: OPTIONS, GET, HEAD, PUT, MKCOL\r\n")
     }
+  }
+
+  private fun signedIn(given: String): String? {
+    val user = given.substringBefore(':')
+    val secret = if (user == owner) password() else synchronized(lock) { accounts.optString(user) }
+    if (secret.isEmpty()) return null
+    return if (MessageDigest.isEqual(given.toByteArray(), "$user:$secret".toByteArray())) user else null
+  }
+
+  private fun json(output: OutputStream, value: JSONObject) {
+    val body = value.toString().toByteArray()
+    status.set(200)
+    output.write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
+    output.write(body)
+  }
+
+  private fun manage(method: String, target: String, output: OutputStream) {
+    val route = "$method ${target.substringBefore('?')}"
+    val value = target.substringAfter('=', "")
+    when (route) {
+      "GET state" -> json(output, state())
+      "POST password" -> json(output, JSONObject().put("password", changePassword()))
+      "POST restore" -> if (restore(value)) json(output, JSONObject()) else reply(output, "404 Not Found")
+      "POST accounts" -> {
+        val made = synchronized(lock) {
+          if (!value.matches(Regex("[A-Za-z0-9_-]{1,32}")) || value == owner || accounts.has(value)) null
+          else WebDavSettings.randomPassword().also { accounts.put(value, it); saveAccounts() }
+        }
+        if (made == null) reply(output, "400 Bad Request") else json(output, JSONObject().put("password", made))
+      }
+      "POST accounts/remove" -> {
+        synchronized(lock) { accounts.remove(value); saveAccounts() }
+        json(output, JSONObject())
+      }
+      else -> reply(output, "404 Not Found")
+    }
+  }
+
+  // Only called while holding [lock].
+  private fun saveAccounts() {
+    val temp = File(dir, "accounts.tmp")
+    temp.writeText(accounts.toString())
+    check(temp.renameTo(accountsFile))
+  }
+
+  private fun state(): JSONObject = synchronized(lock) {
+    val versions = JSONArray()
+    val kept = history.listFiles().orEmpty().sortedByDescending { it.name.substringAfter('.') }
+    for (version in kept) {
+      val name = File(dir, "${version.name.substringBefore('.')}.path").takeIf { it.isFile }?.readText() ?: "Unknown file"
+      versions.put(JSONObject().put("id", version.name).put("path", name).put("size", version.length()).put("time", version.name.substringAfter('.').toLong()))
+    }
+    val list = JSONArray()
+    for (name in accounts.keys()) list.put(JSONObject().put("name", name).put("password", accounts.getString(name)))
+    JSONObject().put("bytes", dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }).put("accounts", list).put("versions", versions)
+  }
+
+  // Only called while holding [lock]. Copies what [file] holds now into the history and drops all but the last 10.
+  private fun keepVersion(file: File) {
+    lastStamp = maxOf(System.currentTimeMillis(), lastStamp + 1)
+    file.copyTo(File(history, "${file.name}.$lastStamp"))
+    history.listFiles { old -> old.name.startsWith("${file.name}.") }.orEmpty()
+      .sortedByDescending { it.name }.drop(10).forEach { it.delete() }
+  }
+
+  private fun restore(id: String): Boolean = synchronized(lock) {
+    if (!id.matches(Regex("[0-9a-f]{64}\\.[0-9]+"))) return false
+    val version = File(history, id)
+    if (!version.isFile) return false
+    val temp = version.copyTo(File(dir, "${UUID.randomUUID()}.tmp"))
+    val file = File(dir, id.substringBefore('.'))
+    if (file.isFile) keepVersion(file)
+    etags.remove(file.name)
+    temp.renameTo(file).also { temp.delete() }
   }
 
   private fun get(head: Boolean, file: File, headers: Map<String, String>, output: OutputStream) {
@@ -198,8 +284,10 @@ class WebDavServer(private val dir: File, port: Int, username: String, password:
         val stale = match != null && (current == null || (match.trim() != "*" && match.split(',').none { bare(it) == current }))
         val taken = headers["if-none-match"]?.trim() == "*" && current != null
         if (stale || taken) null
-        else if (temp.renameTo(file)) { etags[file.name] = etag; true }
-        else false
+        else {
+          if (current != null && current != etag) keepVersion(file)
+          if (temp.renameTo(file)) { etags[file.name] = etag; true } else false
+        }
       }
       when (saved) {
         null -> reply(output, "412 Precondition Failed")
