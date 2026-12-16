@@ -15,7 +15,23 @@ const native = Platform.OS === 'android' ? requireOptionalNativeModule<{
   hideIsland(): void;
   installedApkSha256(): Promise<string>;
   applyApkPatch(patchPath: string, outPath: string): Promise<string>;
+  webDavStatus(): WebDavStatus;
+  setWebDav(on: boolean): void;
 }>('KeepAlive') : null;
+
+export type WebDavStatus = {
+  enabled: boolean; running: boolean; error: string | null;
+  addresses: string[]; local: string; username: string; password: string;
+};
+
+/** Null where there is no server to run (iOS, web, or a build without the module). */
+export function webDavStatus(): WebDavStatus | null {
+  try { return native ? native.webDavStatus() : null; } catch { return null; }
+}
+
+export function setWebDav(on: boolean) {
+  native?.setWebDav(on);
+}
 
 export function startKeepAlive(title: string, text: string, microphone: boolean) {
   try { native?.start(title, text, microphone); } catch { /* Android refused (for example, the app was not in front); the deck still works while open */ }

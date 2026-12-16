@@ -10,7 +10,25 @@
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
   <!-- The voice island over other apps (IslandOverlay). -->
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+  <!-- The WebDAV server comes back after a reboot, when it was left on. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <application>
+    <service
+      android:name="app.opendock.keepalive.WebDavService"
+      android:exported="false"
+      android:foregroundServiceType="connectedDevice" />
+    <service
+      android:name="app.opendock.keepalive.WebDavJob"
+      android:exported="true"
+      android:permission="android.permission.BIND_JOB_SERVICE" />
+    <receiver
+      android:name="app.opendock.keepalive.WebDavBootReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
     <service
       android:name="app.opendock.keepalive.KeepAliveService"
       android:exported="false"

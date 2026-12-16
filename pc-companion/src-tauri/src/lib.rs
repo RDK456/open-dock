@@ -6751,6 +6751,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             write_text_file,
+            webdav_log,
             set_match_pc_wallpaper,
             set_phone_look,
             get_phone_look,
@@ -7424,5 +7425,30 @@ mod appearance_tests {
         let cleaned = ["light", " dark
 ", "system", "", "Dark; rm"].map(clean_appearance);
         assert_eq!(cleaned, ["light", "dark", "system", "system", "system"]);
+    }
+}
+
+/// The request log of the WebDAV server that Open Dock runs on the phone, for the Connections screen.
+#[tauri::command]
+async fn webdav_log(address: String, password: String) -> Result<String, String> {
+    let address = address.trim().trim_end_matches('/');
+    if !address.starts_with("http://") {
+        return Err("Enter the address shown on the phone, starting with http://".into());
+    }
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|error| error.to_string())?;
+    let response = client
+        .get(format!("{address}/.opendock/log"))
+        .basic_auth("opendock", Some(password))
+        .send()
+        .await
+        .map_err(|_| "Can't reach the phone. Check it is on the same Wi-Fi.".to_string())?;
+    match response.status().as_u16() {
+        200 => response.text().await.map_err(|error| error.to_string()),
+        401 => Err("Wrong password.".into()),
+        code => Err(format!("The phone answered {code}.")),
     }
 }

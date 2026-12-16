@@ -8,6 +8,7 @@ import { Camera, Check, ChevronDown, ChevronRight, Monitor, QrCode, Radar, Refre
 import { connectionId, getPhoneName, PcConnection, setPhoneName, usePcConnection } from '../../connection';
 import { findPcs, pairWithPin, type FoundPc } from '../../discovery';
 import { useStyles, useTheme, type Colors } from '../../theme';
+import { WebDavSection } from '../../webdav-section';
 import { AppearanceSection, FeelSection, MatchPcSection, PrivacySection, ScreenSettingsSection } from '../../screen-power';
 import { Entrance } from '../../prefs';
 import { AppUpdatesSection } from '../../app-updates';
@@ -36,7 +37,7 @@ function decodePairingCode(data: string): PcConnection | null {
   }
 }
 
-const SECTIONS = [['pc', 'My PC'], ['design', 'Design'], ['phone', 'This phone']] as const;
+const SECTIONS = [['pc', 'My PC'], ['design', 'Design'], ['phone', 'This phone'], ...(Platform.OS === 'android' ? [['webdav', 'WebDAV'] as const] : [])] as const;
 
 export default function ConnectScreen() {
   const { colors, heading } = useTheme();
@@ -287,6 +288,8 @@ export default function ConnectScreen() {
           <Entrance index={8}><AppUpdatesSection /></Entrance>
 
           </> : null}
+
+          {section === 'webdav' ? <Entrance index={1}><WebDavSection /></Entrance> : null}
 
           <View style={styles.localNote}><ShieldCheck size={15} color={colors.muted} /><Text style={styles.localNoteText}>{connection?.transport === 'usb' ? 'Direct Android USB connection through authorized USB debugging.' : 'Direct connection over your local Wi-Fi. Use a trusted network.'}</Text></View>
           {section === 'pc' && !permission?.granted && !scanning && <View style={styles.permissionNote}><Camera size={14} color={colors.faint} /><Text style={styles.permissionText}>Camera access is only used to scan the pairing code.</Text></View>}

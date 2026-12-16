@@ -12,6 +12,11 @@ class KeepAliveModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("KeepAlive")
 
+    // The WebDAV server is meant to be running whenever the phone is, unless it was switched off.
+    OnCreate {
+      appContext.reactContext?.let { if (WebDavSettings.enabled(it) && !WebDavSettings.running) WebDavSettings.start(it) }
+    }
+
     Function("start") { title: String, text: String, microphone: Boolean ->
       val context = appContext.reactContext ?: return@Function
       val intent = Intent(context, KeepAliveService::class.java)
@@ -63,6 +68,26 @@ class KeepAliveModule : Module() {
 
     Function("stop") {
       appContext.reactContext?.let { context -> context.stopService(Intent(context, KeepAliveService::class.java)) }
+      Unit
+    }
+
+    Function("webDavStatus") {
+      val context = appContext.reactContext ?: throw IllegalStateException("no app context")
+      // On but not running: the app was force-stopped, or Android never restarted the service.
+      if (WebDavSettings.enabled(context) && !WebDavSettings.running && WebDavSettings.error == null) WebDavSettings.start(context)
+      mapOf(
+        "enabled" to WebDavSettings.enabled(context),
+        "running" to WebDavSettings.running,
+        "error" to WebDavSettings.error,
+        "addresses" to WebDavSettings.addresses(),
+        "local" to "http://127.0.0.1:${WebDavSettings.PORT}",
+        "username" to WebDavSettings.USERNAME,
+        "password" to WebDavSettings.password(context),
+      )
+    }
+
+    Function("setWebDav") { on: Boolean ->
+      appContext.reactContext?.let { WebDavSettings.set(it, on) }
       Unit
     }
 
