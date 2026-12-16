@@ -71,6 +71,7 @@ import { INFO_ENTRIES } from "./DeckLibrary";
 import { WebDavLog } from "./WebDavLog";
 import { PhoneNotifications } from "./PhoneNotifications";
 import { SetupTools } from "./SetupTools";
+import { PhoneAlerts } from "./PhoneAlerts";
 import { CommandPalette } from "./CommandPalette";
 import { ProductivitySetting } from "./ProductivitySettings";
 import { InfoPreview } from "./info/InfoPreview";
@@ -584,6 +585,8 @@ function App() {
           <ServicesSettings />
           <h2 className="settings-group">Notifications from your phone</h2>
           <PhoneNotifications />
+          <h2 className="settings-group">Alerts on your phone</h2>
+          <PhoneAlerts />
           <h2 className="settings-group">WebDAV server on your phone</h2>
           <WebDavLog />
           <h2 className="settings-group">AI</h2>

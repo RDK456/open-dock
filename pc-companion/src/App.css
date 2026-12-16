@@ -2381,3 +2381,8 @@ html[data-match] body { background-image: radial-gradient(120% 80% at 0% 0%, col
 .command-palette li button:hover, .command-palette li button.active { background: color-mix(in srgb, currentColor 10%, transparent); }
 .command-palette small, .command-palette .empty { opacity: .6; }
 .command-palette .empty { padding: 9px 10px; }
+
+.phone-alerts { display: grid; gap: 8px; }
+.phone-alerts p { margin: 4px 0 0; }
+.phone-alerts code { overflow-wrap: anywhere; user-select: all; }
+.phone-alert-row { display: flex; gap: 10px; align-items: center; min-height: 32px; }

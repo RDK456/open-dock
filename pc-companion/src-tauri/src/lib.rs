@@ -39,6 +39,7 @@ mod claude;
 mod clipboard;
 mod phone_api;
 mod backup;
+mod phone_alerts;
 mod key_usage;
 mod delta;
 mod icon_png;
@@ -4249,8 +4250,8 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 }
                 continue;
             }
-            Ok(()) = ring_requests.recv(), if authenticated => {
-                if socket.send(Message::Text(r#"{"type":"ring"}"#.into())).await.is_err() {
+            Ok(message) = ring_requests.recv(), if authenticated => {
+                if socket.send(Message::Text(message.into())).await.is_err() {
                     break;
                 }
                 continue;
@@ -6510,6 +6511,7 @@ async fn serve(state: Arc<AppState>) {
         .route("/phone/action", axum::routing::post(phone_api::action))
         .route("/phone/notification", axum::routing::post(phone_api::notification))
         .route("/phone/replies", get(phone_api::replies))
+        .route("/alert", axum::routing::post(phone_alerts::handle))
         .route("/listen", get(audio_deck::listen))
         .route("/spotify/callback", get(music::spotify_callback))
         .with_state(state.clone());
@@ -6523,6 +6525,7 @@ async fn serve(state: Arc<AppState>) {
     state.server_online.store(true, Ordering::Relaxed);
     tokio::spawn(productivity::supervise(state.clone()));
     tokio::spawn(services::supervise(state.clone()));
+    phone_alerts::watch(state.clone());
     if let Err(error) = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await {
         eprintln!("Open Dock connection server stopped: {error}");
         state.server_online.store(false, Ordering::Relaxed);
@@ -6817,6 +6820,8 @@ pub fn run() {
             rotate_pairing_key,
             phone_api::ring_phones,
             backup::backup_setup,
+            phone_alerts::get_phone_alerts,
+            phone_alerts::set_phone_alerts,
             key_usage::key_usage,
             backup::restore_setup,
             phone_api::phone_notifications,

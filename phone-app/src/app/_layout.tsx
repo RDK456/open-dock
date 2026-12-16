@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { PhoneAlertFlash } from '../phone-alert';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -31,6 +32,7 @@ export default function RootLayout() {
         <HandsFreeProvider>
           <StatusBar style="auto" />
           <AppLockGate>
+            <PhoneAlertFlash />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
               <Stack.Screen name="(tabs)" />
             </Stack>
