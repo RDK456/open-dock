@@ -215,6 +215,34 @@ pub fn decide(ask_id: &str, answer: Answer) -> bool {
     entry.is_some_and(|entry| entry.sender.send(answer).is_ok())
 }
 
+/// "Approve Claude" or "deny Claude", against the open cards as (id, kind, high risk). None when it is some other command.
+fn voice_choice<'a>(said: &str, open: &[(&'a str, &str, bool)]) -> Option<Result<(&'a str, bool), &'static str>> {
+    let words: String = said.to_lowercase().chars().filter(|c| c.is_alphanumeric() || c.is_whitespace()).collect();
+    let allow = match words.split_whitespace().collect::<Vec<_>>().as_slice() {
+        ["approve" | "allow", "claude"] => true,
+        ["deny", "claude"] => false,
+        _ => return None,
+    };
+    let permissions: Vec<_> = open.iter().filter(|(_, kind, _)| *kind == "permission").collect();
+    Some(match permissions.as_slice() {
+        [] => Err("Claude isn't asking for permission right now"),
+        [(_, _, true)] if allow => Err("That one can change things. Read it and tap Allow"),
+        [(id, _, _)] => Ok((*id, allow)),
+        _ => Err("Claude is asking more than one thing. Answer on the cards"),
+    })
+}
+
+/// A spoken answer to Claude's permission card; None when the words are not one.
+pub(crate) fn voice(said: &str) -> Option<Result<String, String>> {
+    let asks: Vec<Ask> = hub().sessions.borrow().iter().filter_map(|session| session.ask.clone()).collect();
+    let open: Vec<(&str, &str, bool)> = asks.iter().map(|ask| (ask.id.as_str(), ask.kind, ask.high_risk)).collect();
+    Some(match voice_choice(said, &open)? {
+        Ok((id, allow)) if decide(id, if allow { Answer::Allow } else { Answer::Deny }) => Ok(if allow { "Approved" } else { "Denied" }.to_owned()),
+        Ok(_) => Err("That question is already gone".to_owned()),
+        Err(reason) => Err(reason.to_owned()),
+    })
+}
+
 /// Withdraws a session's open cards once Claude Code has gone on without them (someone answered at the PC):
 /// with `tool`, only the card of that same request; `keep_reply` leaves a reply card up. Dropping the sender ends
 /// the waiting hook with no decision.
@@ -1263,6 +1291,19 @@ mod tests {
         assert_eq!(extra.as_deref(), Some("Extra usage on · 3%"));
         let (limits, _) = parse_usage(&json!({ "limits": [{ "kind": "weekly_scoped", "percent": 70, "scope": { "model": { "display_name": "Opus" } }, "severity": "warning" }] }));
         assert_eq!((limits[0].label.as_str(), limits[0].severity.as_str()), ("Weekly · Opus", "warning"));
+    }
+
+    #[test]
+    fn a_voice_answer_needs_the_words_and_exactly_one_safe_prompt() {
+        let safe = [("a", "permission", false)];
+        assert_eq!(voice_choice("Approve Claude.", &safe), Some(Ok(("a", true))));
+        assert_eq!(voice_choice("deny claude", &safe), Some(Ok(("a", false))));
+        assert_eq!(voice_choice("open spotify", &safe), None);
+        assert!(matches!(voice_choice("approve claude", &[]), Some(Err(_))));
+        assert!(matches!(voice_choice("approve claude", &[("a", "permission", false), ("b", "permission", false)]), Some(Err(_))));
+        assert!(matches!(voice_choice("approve claude", &[("a", "permission", true)]), Some(Err(_))));
+        assert_eq!(voice_choice("deny claude", &[("a", "permission", true)]), Some(Ok(("a", false))));
+        assert!(matches!(voice_choice("approve claude", &[("q", "question", false)]), Some(Err(_))));
     }
 
     #[test]

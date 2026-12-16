@@ -5116,7 +5116,7 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
             }
             ClientMessage::VoiceCommand { request_id, text } if authenticated => {
                 island::show("working", &text);
-                let result = if valid_id(&request_id) && text.len() <= 500 { run_voice(&text, &state, state.independent_navigation.load(Ordering::Relaxed), &mut selected_profile_id, &mut selected_page_id).await } else { Err("That was too long".to_owned()) };
+                let result = if let Some(answer) = claude::voice(&text) { answer } else if valid_id(&request_id) && text.len() <= 500 { run_voice(&text, &state, state.independent_navigation.load(Ordering::Relaxed), &mut selected_profile_id, &mut selected_page_id).await } else { Err("That was too long".to_owned()) };
                 if result.is_ok() {
                     state.media_refresh.notify_one();
                 }
