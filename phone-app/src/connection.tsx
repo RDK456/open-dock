@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { setPcLink, setRinging } from '../modules/keep-alive';
 import { showPhoneAlert } from './phone-alert';
+import { setAppTint } from './app-tint';
 import Storage from 'expo-sqlite/kv-store';
 import { loadDeckPages } from './deck';
 import { validSurfaceLayout } from './deck-layout';
@@ -764,6 +765,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
             setRinging(true);
             Alert.alert('Your PC is looking for this phone', undefined, [{ text: 'Stop ringing', onPress: () => setRinging(false) }], { onDismiss: () => setRinging(false) });
           }
+          if (message.type === 'app_tint') setAppTint((message as { color?: unknown }).color);
           if (message.type === 'alert') showPhoneAlert(message as { level?: unknown; text?: unknown });
           if (message.type === 'pet_context') setPetWorld({ game: typeof message.game === 'string' && message.game.length <= 64 ? message.game : null });
           if (message.type === 'pc_stats') receivePcStats(message as { history?: unknown; stats?: unknown });

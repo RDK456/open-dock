@@ -508,6 +508,14 @@ pub(crate) fn capture_profile() -> Result<Profile, String> {
     Ok(Profile { id: format!("profile-{:012x}", rand::random::<u64>() >> 16), label: "Audio profile".into(), defaults, levels })
 }
 
+/// An audio profile named "Game" is applied when a game comes to the front.
+pub(crate) fn game_started() {
+    let Some(profile) = settings().profiles.into_iter().find(|profile| profile.label.trim().eq_ignore_ascii_case("game")) else { return };
+    std::thread::spawn(move || {
+        let _ = apply_profile(&profile.id);
+    });
+}
+
 fn apply_profile(id: &str) -> Result<(), String> {
     static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
     let _gate = lock(&ONE_AT_A_TIME);

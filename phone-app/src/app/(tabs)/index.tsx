@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { AppTint } from '../../app-tint';
 import { usePhoneShortcuts } from '../../phone-shortcuts';
 import { appIsOpen, SlowRing, useOpenApps } from '../../key-state';
 import { useIsFocused, useRouter } from 'expo-router';
@@ -781,7 +782,7 @@ export default function DeckScreen() {
         setImmersiveSize((current) => current.width === width && current.height === height ? current : { width, height });
       }}>
         {look === 'signal' ? <Wallpaper /> : <DockBackdrop />}
-        <Pressable style={styles.immersiveBackdrop} onPress={revealImmersiveTools} accessibilityLabel="Deck background. Tap for controls" />
+          <Pressable style={styles.immersiveBackdrop} onPress={revealImmersiveTools} accessibilityLabel="Deck background. Tap for controls" />
         <Animated.View style={[styles.immersiveGrid, pinch.deckStyle]} pointerEvents="box-none" {...pinch.handlers}>
           {surface ? <Animated.View style={[styles.immersiveDeckCanvas, { top: 12, height: immersiveAvailableHeight, opacity: canvasIn, transform: [{ scale: canvasIn.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]} {...pageSwipeResponder.panHandlers}>
             {renderCells(true)}
@@ -810,8 +811,10 @@ export default function DeckScreen() {
 
   return (
     <SafeAreaView {...power.touchProps} style={styles.safe} edges={['top']}>
+      <AppTint />
       <StatusBar style="auto" />
       <Wallpaper />
+      <AppTint />
       <View style={[styles.screen, { paddingBottom: bottomClearance + 6 }]}>
         <View style={[styles.header, short && styles.headerShort]}>
           <Pressable style={styles.connectionPill} onPress={() => router.push('/connect')} accessibilityRole="button" accessibilityLabel={`PC ${connected ? 'connected' : 'disconnected'}. Open connection settings`}>

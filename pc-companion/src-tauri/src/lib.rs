@@ -39,6 +39,7 @@ mod claude;
 mod clipboard;
 mod phone_api;
 mod backup;
+mod app_tint;
 mod guest;
 mod phone_alerts;
 mod key_usage;
@@ -6996,8 +6997,13 @@ pub fn run() {
                 let foreground = foreground_app();
                 if let Some(foreground) = &foreground {
                     switch_profile_for_foreground(&profile_monitor, foreground);
+                    app_tint::follow(&foreground.path);
                 }
                 let game = foreground.as_ref().and_then(game_name);
+                let started = game.is_some() && profile_monitor.pet_context.borrow().is_none();
+                if started {
+                    audio_deck::game_started();
+                }
                 profile_monitor.pet_context.send_if_modified(|current| if *current == game { false } else { *current = game; true });
                 thread::sleep(Duration::from_millis(700));
             });
