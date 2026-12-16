@@ -17,6 +17,8 @@ const native = Platform.OS === 'android' ? requireOptionalNativeModule<{
   applyApkPatch(patchPath: string, outPath: string): Promise<string>;
   webDavStatus(): WebDavStatus;
   setWebDav(on: boolean): void;
+  notificationsToPc(): { enabled: boolean; allowed: boolean };
+  setNotificationsToPc(on: boolean): void;
   setRinging(on: boolean): void;
   setPcLink(host: string, port: number, token: string, name: string): void;
 }>('KeepAlive') : null;
@@ -92,4 +94,12 @@ export function setPcLink(pc: { host: string; port: number; token: string; devic
 
 export function setRinging(on: boolean) {
   try { native?.setRinging(on); } catch { /* older build */ }
+}
+
+export function notificationsToPc() {
+  try { return native ? native.notificationsToPc() : null; } catch { return null; }
+}
+
+export function setNotificationsToPc(on: boolean) {
+  try { native?.setNotificationsToPc(on); } catch { /* older build */ }
 }

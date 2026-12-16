@@ -69,6 +69,7 @@ import { ClipboardSettings } from "./clipboard/ClipboardSettings";
 import { WallpaperSettings } from "./wallpaper/WallpaperSettings";
 import { INFO_ENTRIES } from "./DeckLibrary";
 import { WebDavLog } from "./WebDavLog";
+import { PhoneNotifications } from "./PhoneNotifications";
 import { ProductivitySetting } from "./ProductivitySettings";
 import { InfoPreview } from "./info/InfoPreview";
 import { FaceSection, FinishFrame, type Design } from "./FaceGallery";
@@ -569,6 +570,8 @@ function App() {
           <div className="page-heading"><div><h1>Connections</h1><p>Sign-ins and services behind your tiles. Keys stay on this PC.</p></div></div>
           <h2 className="settings-group">Services</h2>
           <ServicesSettings />
+          <h2 className="settings-group">Notifications from your phone</h2>
+          <PhoneNotifications />
           <h2 className="settings-group">WebDAV server on your phone</h2>
           <WebDavLog />
           <h2 className="settings-group">AI</h2>

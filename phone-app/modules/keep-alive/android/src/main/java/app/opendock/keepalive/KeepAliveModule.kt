@@ -96,6 +96,19 @@ class KeepAliveModule : Module() {
       Unit
     }
 
+    Function("notificationsToPc") {
+      val context = appContext.reactContext ?: throw IllegalStateException("no app context")
+      mapOf("enabled" to PcNotificationListener.enabled(context), "allowed" to PcNotificationListener.allowed(context))
+    }
+
+    Function("setNotificationsToPc") { on: Boolean ->
+      val context = appContext.reactContext ?: throw IllegalStateException("no app context")
+      PcNotificationListener.setEnabled(context, on)
+      if (on && !PcNotificationListener.allowed(context)) {
+        context.startActivity(android.content.Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+      }
+    }
+
     Function("setWebDav") { on: Boolean ->
       appContext.reactContext?.let { WebDavSettings.set(it, on) }
       Unit

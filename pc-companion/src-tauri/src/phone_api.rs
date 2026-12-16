@@ -19,6 +19,96 @@ pub fn ring_phones() -> usize {
     rings().send(()).unwrap_or(0)
 }
 
+/// A notification from the phone, shown under Connections on this PC.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Note {
+    key: String,
+    app: String,
+    title: String,
+    text: String,
+    #[serde(default)]
+    can_reply: bool,
+}
+
+#[derive(Debug, PartialEq, serde::Serialize)]
+pub struct Reply {
+    key: String,
+    text: String,
+}
+
+// Kept in memory only: notifications are private, so nothing is written to disk.
+#[derive(Default)]
+struct Inbox {
+    notes: Vec<Note>,
+    replies: Vec<Reply>,
+}
+
+impl Inbox {
+    fn add(&mut self, note: Note) {
+        self.notes.retain(|old| old.key != note.key);
+        self.notes.insert(0, note);
+        self.notes.truncate(50);
+    }
+
+    fn reply(&mut self, key: &str, text: &str) -> bool {
+        let text = text.trim();
+        if text.is_empty() || !self.notes.iter().any(|note| note.key == key && note.can_reply) {
+            return false;
+        }
+        self.replies.push(Reply { key: key.to_owned(), text: text.to_owned() });
+        true
+    }
+
+    fn take_replies(&mut self) -> Vec<Reply> {
+        std::mem::take(&mut self.replies)
+    }
+}
+
+fn inbox() -> std::sync::MutexGuard<'static, Inbox> {
+    static INBOX: std::sync::OnceLock<std::sync::Mutex<Inbox>> = std::sync::OnceLock::new();
+    INBOX.get_or_init(Default::default).lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// POST /phone/notification with a [`Note`] as JSON.
+pub async fn notification(State(state): State<Arc<AppState>>, headers: HeaderMap, axum::Json(note): axum::Json<Note>) -> Response {
+    if !paired(&state, &headers) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    inbox().add(note);
+    StatusCode::NO_CONTENT.into_response()
+}
+
+/// GET /phone/replies waits up to 25 seconds for something typed on the PC, so the phone does not poll in a loop.
+pub async fn replies(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
+    if !paired(&state, &headers) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    for _ in 0..50 {
+        let waiting = inbox().take_replies();
+        if !waiting.is_empty() {
+            return axum::Json(waiting).into_response();
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    }
+    axum::Json(Vec::<Reply>::new()).into_response()
+}
+
+#[tauri::command]
+pub fn phone_notifications() -> Vec<Note> {
+    inbox().notes.clone()
+}
+
+#[tauri::command]
+pub fn phone_reply(key: String, text: String) -> Result<(), String> {
+    if inbox().reply(&key, &text) { Ok(()) } else { Err("That notification can't be replied to any more.".into()) }
+}
+
+#[tauri::command]
+pub fn clear_phone_notifications() {
+    inbox().notes.clear();
+}
+
 const MAX_FILE: u64 = 2 * 1024 * 1024 * 1024;
 
 fn allowed(header: Option<&str>, key: &str) -> bool {
@@ -130,6 +220,35 @@ pub async fn action(State(state): State<Arc<AppState>>, Query(query): Query<Acti
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn note(key: &str, text: &str) -> Note {
+        Note { key: key.into(), app: "Chat".into(), title: "Asha".into(), text: text.into(), can_reply: true }
+    }
+
+    #[test]
+    fn an_updated_notification_replaces_itself_and_the_list_is_capped() {
+        let mut inbox = Inbox::default();
+        inbox.add(note("a", "hi"));
+        inbox.add(note("a", "hi again"));
+        assert_eq!(inbox.notes.len(), 1);
+        assert_eq!(inbox.notes[0].text, "hi again");
+        for n in 0..80 {
+            inbox.add(note(&n.to_string(), "x"));
+        }
+        assert_eq!(inbox.notes.len(), 50);
+        assert_eq!(inbox.notes[0].key, "79");
+    }
+
+    #[test]
+    fn a_reply_is_handed_over_once_and_only_for_a_known_notification() {
+        let mut inbox = Inbox::default();
+        inbox.add(note("a", "hi"));
+        assert!(!inbox.reply("unknown", "nope"));
+        assert!(!inbox.reply("a", "   "));
+        assert!(inbox.reply("a", "on my way"));
+        assert_eq!(inbox.take_replies(), vec![Reply { key: "a".into(), text: "on my way".into() }]);
+        assert!(inbox.take_replies().is_empty());
+    }
 
     #[test]
     fn only_the_pairing_key_is_allowed() {

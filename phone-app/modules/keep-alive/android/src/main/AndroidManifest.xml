@@ -13,6 +13,15 @@
   <!-- The WebDAV server comes back after a reboot, when it was left on. -->
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <application>
+    <service
+      android:name="app.opendock.keepalive.PcNotificationListener"
+      android:exported="true"
+      android:label="Open Dock: notifications on PC"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+    </service>
     <activity
       android:name="app.opendock.keepalive.ShareToPcActivity"
       android:exported="true"

@@ -6505,6 +6505,8 @@ async fn serve(state: Arc<AppState>) {
         .route("/pi-hook", axum::routing::post(agents::pi_hook))
         .route("/phone/file", axum::routing::post(phone_api::file))
         .route("/phone/action", axum::routing::post(phone_api::action))
+        .route("/phone/notification", axum::routing::post(phone_api::notification))
+        .route("/phone/replies", get(phone_api::replies))
         .route("/listen", get(audio_deck::listen))
         .route("/spotify/callback", get(music::spotify_callback))
         .with_state(state.clone());
@@ -6811,6 +6813,9 @@ pub fn run() {
             install_adb,
             rotate_pairing_key,
             phone_api::ring_phones,
+            phone_api::phone_notifications,
+            phone_api::phone_reply,
+            phone_api::clear_phone_notifications,
             restart_app,
             listen_voice,
             stop_voice,

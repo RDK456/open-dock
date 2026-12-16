@@ -2357,3 +2357,11 @@ html[data-match] body { background-image: radial-gradient(120% 80% at 0% 0%, col
 .now-playing-preview-backdrop.sharp img { opacity: 1; filter: none; }
 .now-playing-preview-art.vinyl { box-shadow: 0 0 0 4px var(--z950), 0 0 0 5px var(--border); }
 .now-playing-preview-copy.over { padding: 8px; border-radius: 14px; background: color-mix(in srgb, var(--card) 80%, transparent); }
+
+.phone-notes { display: grid; gap: 8px; }
+.phone-note { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; }
+.phone-note small { opacity: .7; }
+.phone-note p { margin: 0; overflow-wrap: anywhere; }
+.phone-note form { display: flex; gap: 8px; margin-top: 4px; }
+.phone-note input { flex: 1; min-width: 0; }
+.phone-notes > button { justify-self: start; }

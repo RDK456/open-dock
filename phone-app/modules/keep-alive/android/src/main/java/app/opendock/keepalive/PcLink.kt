@@ -52,5 +52,31 @@ object PcLink {
     }
   }
 
+  /** A small JSON request to the PC. Returns the response body, or null if it failed. Call off the main thread. */
+  fun json(context: Context, path: String, body: String? = null): String? {
+    val saved = prefs(context)
+    val token = saved.getString("token", null) ?: return null
+    val host = saved.getString("host", "")!!.let { if (it.contains(':') && !it.startsWith("[")) "[$it]" else it }
+    var connection: HttpURLConnection? = null
+    return try {
+      connection = URL("http://$host:${saved.getInt("port", 0)}/phone/$path").openConnection() as HttpURLConnection
+      connection.connectTimeout = 5_000
+      connection.readTimeout = 35_000
+      connection.instanceFollowRedirects = false
+      connection.setRequestProperty("Authorization", "Bearer $token")
+      if (body != null) {
+        connection.requestMethod = "POST"
+        connection.doOutput = true
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.outputStream.use { it.write(body.toByteArray()) }
+      }
+      if (connection.responseCode in 200..299) connection.inputStream.use { it.readBytes().decodeToString() } else null
+    } catch (_: Exception) {
+      null
+    } finally {
+      connection?.disconnect()
+    }
+  }
+
   fun encode(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 }
