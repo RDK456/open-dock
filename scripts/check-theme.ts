@@ -108,7 +108,8 @@ for (const [theme, c] of [['phone dark', darkColors], ['phone light', lightColor
 
 // Colors written out in the phone's own code: only where one color is right in both themes.
 const SKIP = new Set(['theme-colors.ts', 'theme.tsx', 'clock-faces-source.ts', 'pc-stats-source.ts', 'pet-source.ts', 'web-fonts-source.ts', 'perf-overlay.tsx', 'media-players.ts']);
-const ALLOWED_LINES = [/badgeLetter:/];
+// Also fixed: QR codes (scanners need black on white) and the full-screen alert flash (white on its own color).
+const ALLOWED_LINES = [/badgeLetter:/, /fill="#(ffffff|000000)"/, /^const COLORS = \{ success:/, /color: '#ffffff', fontSize: 28/];
 const phoneRoot = join(ROOT, 'phone-app/src');
 const phoneStrays: string[] = [];
 for (const entry of readdirSync(phoneRoot, { recursive: true, encoding: 'utf8' })) {

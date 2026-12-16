@@ -2374,7 +2374,7 @@ html[data-match] body { background-image: radial-gradient(120% 80% at 0% 0%, col
 .key-usage i { display: block; min-width: 2px; height: 6px; border-radius: 3px; background: color-mix(in srgb, currentColor 45%, transparent); }
 .key-usage b { font-weight: 500; text-align: right; opacity: .8; }
 .command-palette { width: min(520px, calc(100% - 32px)); margin: 12vh auto auto; padding: 8px; border-radius: 12px; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); background: Canvas; color: CanvasText; }
-.command-palette::backdrop { background: rgb(0 0 0 / .5); }
+.command-palette::backdrop { background: var(--scrim); }
 .command-palette input { box-sizing: border-box; width: 100%; }
 .command-palette ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
 .command-palette li button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; }
@@ -2389,7 +2389,7 @@ html[data-match] body { background-image: radial-gradient(120% 80% at 0% 0%, col
 
 .phone-access { display: grid; gap: 10px; }
 .phone-access p { margin: 0; }
-.guest-qr { justify-self: start; padding: 6px; border-radius: 10px; background: #fff; line-height: 0; }
+.guest-qr { justify-self: start; padding: 6px; line-height: 0; }
 .phone-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 260px; overflow-y: auto; }
 .phone-log li { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .phone-log time, .phone-log span { opacity: .65; }
