@@ -116,6 +116,6 @@ export function onVolumeKey(listener: (up: boolean) => void) {
 }
 
 /** Asks the paired PC to lock, mute or mute its mic. */
-export function pcAction(run: 'lock' | 'mute' | 'mic') {
+export function pcAction(run: 'lock' | 'mute' | 'mic' | 'mic_off' | 'mic_on') {
   try { native?.pcAction(run); } catch { /* older build */ }
 }

@@ -13,6 +13,12 @@ abstract class PcTile(private val run: String, private val done: String) : TileS
   }
 
   override fun onClick() {
+    // Anyone can reach Quick Settings on a locked phone. Locking the PC is safe there; sound and microphone are not.
+    if (isLocked && run != "lock") return unlockAndRun { send() }
+    send()
+  }
+
+  private fun send() {
     val context = applicationContext
     Thread {
       val message = PcLink.post(context, "action?run=$run") ?: done

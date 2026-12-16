@@ -40,7 +40,7 @@ export function usePhoneShortcuts(active: boolean, sendMedia: (command: DeckMedi
   const flip = Platform.OS === 'android' && active && faceDown;
   useEffect(() => {
     if (!flip) return;
-    // Each settled flip toggles the PC's microphone: face down mutes it, picking the phone up unmutes it.
+    // Each settled flip sets the PC's microphone: face down mutes it, picking the phone up unmutes it.
     let down = false;
     let since = 0;
     Accelerometer.setUpdateInterval(250);
@@ -51,7 +51,7 @@ export function usePhoneShortcuts(active: boolean, sendMedia: (command: DeckMedi
       if (Date.now() - since < 700) return;
       down = now;
       since = 0;
-      pcAction('mic');
+      pcAction(down ? 'mic_off' : 'mic_on');
     });
     return () => subscription.remove();
   }, [flip]);

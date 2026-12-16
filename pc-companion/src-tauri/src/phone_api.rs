@@ -235,7 +235,7 @@ pub struct ActionQuery {
     run: String,
 }
 
-/// POST /phone/action?run=lock|mute|mic, for the phone's Quick Settings tiles.
+/// POST /phone/action?run=lock|mute|mic|mic_off|mic_on, for the phone's Quick Settings tiles.
 pub async fn action(State(state): State<Arc<AppState>>, Query(query): Query<ActionQuery>, headers: HeaderMap) -> Response {
     if !paired(&state, &headers) {
         return StatusCode::UNAUTHORIZED.into_response();
@@ -244,6 +244,8 @@ pub async fn action(State(state): State<Arc<AppState>>, Query(query): Query<Acti
         "lock" => || remote::run_system_command(remote::SystemCommand::Lock),
         "mute" => || super::run_action(ClientAction::Media { command: MediaCommand::Mute }),
         "mic" => || remote::run_system_command(remote::SystemCommand::MicMute),
+        "mic_off" => || super::app_volume::set_mic_muted(true),
+        "mic_on" => || super::app_volume::set_mic_muted(false),
         _ => return StatusCode::BAD_REQUEST.into_response(),
     };
     match tokio::task::spawn_blocking(run).await {

@@ -288,6 +288,23 @@ pub(super) fn set_mic(level: u8) -> Result<(), String> {
     }
 }
 
+/// Mutes or unmutes, for callers that know which they want (a phone turned face down must never unmute).
+pub(super) fn set_mic_muted(muted: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        imp::with_com(|| {
+            let mic = imp::mic().ok_or("No microphone")?;
+            // SAFETY: a COM call on a live interface.
+            unsafe { mic.SetMute(muted, std::ptr::null()) }.map_err(|error| error.to_string())
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = muted;
+        Err("No microphone".into())
+    }
+}
+
 pub(super) fn toggle_mic_mute() -> Result<(), String> {
     #[cfg(windows)]
     {
