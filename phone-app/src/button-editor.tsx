@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from './motion';
 import { usePcConnection, type DeckAction, type DeckButton, type DeckMediaCommand, type DeckPlacement, type SystemCommand } from './connection';
 import { useStyles, useTheme, type Colors } from './theme';
@@ -48,8 +48,13 @@ export function ButtonEditor({ target, onClose }: { target: EditTarget; onClose:
     setError('');
     const failure = await editButton({ pageId: target.pageId, folderId: target.folderId, ...edit });
     setBusy(false);
-    if (failure) setError(failure);
-    else onClose();
+    if (failure) return setError(failure);
+    onClose();
+    const deleted = edit.removeId ? target.button : undefined;
+    if (deleted) Alert.alert(`Deleted “${deleted.label}”`, undefined, [
+      { text: 'Undo', onPress: () => void editButton({ pageId: target.pageId, folderId: target.folderId, button: deleted }).then((problem) => { if (problem) Alert.alert('Could not undo', problem); }) },
+      { text: 'OK' },
+    ]);
   };
   const save = () => {
     const next = build();

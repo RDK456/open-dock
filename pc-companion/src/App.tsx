@@ -70,6 +70,8 @@ import { WallpaperSettings } from "./wallpaper/WallpaperSettings";
 import { INFO_ENTRIES } from "./DeckLibrary";
 import { WebDavLog } from "./WebDavLog";
 import { PhoneNotifications } from "./PhoneNotifications";
+import { SetupTools } from "./SetupTools";
+import { CommandPalette } from "./CommandPalette";
 import { ProductivitySetting } from "./ProductivitySettings";
 import { InfoPreview } from "./info/InfoPreview";
 import { FaceSection, FinishFrame, type Design } from "./FaceGallery";
@@ -503,6 +505,16 @@ function App() {
 
   return (
     <main className={`app-shell ${connection?.isMacos ? 'macos-native-sidebar' : connection ? 'glass-window' : ''}`}>
+      <CommandPalette items={() => [
+        { label: "Overview", hint: "Screen", run: () => go('overview') },
+        { label: "Deck", hint: "Screen", run: () => go('deck') },
+        { label: "Camera", hint: "Screen", run: () => go('camera') },
+        { label: "Settings", hint: "Screen", run: () => go('settings') },
+        { label: "Connections", hint: "Screen", run: () => go('connections') },
+        ...[...document.querySelectorAll<HTMLElement>('h2.settings-group')].map((heading) => ({ label: heading.textContent ?? '', hint: "On this screen", run: () => heading.scrollIntoView({ block: 'start' }) })),
+        ...["Appearance", "Phone appearance", "General", "Phones", "Voice", "Backup and key usage", "Plugins"].map((name) => ({ label: name, hint: "Settings", run: () => { go('settings'); setTimeout(() => [...document.querySelectorAll('h2.settings-group')].find((heading) => heading.textContent === name)?.scrollIntoView({ block: 'start' }), 350); } })),
+        ...["Services", "Notifications from your phone", "WebDAV server on your phone", "AI", "Music"].map((name) => ({ label: name, hint: "Connections", run: () => { go('connections'); setTimeout(() => [...document.querySelectorAll('h2.settings-group')].find((heading) => heading.textContent === name)?.scrollIntoView({ block: 'start' }), 350); } })),
+      ]} />
       <aside className="sidebar" data-tauri-drag-region>
         <div className="brand" data-tauri-drag-region>
           <img className="brand-icon" src={appIcon} width={22} height={22} alt="" />
@@ -608,6 +620,8 @@ function App() {
           </section>
           <h2 className="settings-group">Voice</h2>
           <VoiceSettings voice={voice} />
+          <h2 className="settings-group">Backup and key usage</h2>
+          <SetupTools />
           <h2 className="settings-group">Plugins</h2>
           <OpenDockPluginSettings plugins={openDockPlugins} warnings={openDockPluginWarnings} onChange={(plugins, warnings) => { setOpenDockPlugins(plugins); setOpenDockPluginWarnings(warnings); }} />
           </> : <>

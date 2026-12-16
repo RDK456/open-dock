@@ -38,6 +38,8 @@ mod agents;
 mod claude;
 mod clipboard;
 mod phone_api;
+mod backup;
+mod key_usage;
 mod delta;
 mod icon_png;
 mod island;
@@ -4562,6 +4564,7 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 let changed_selection = matches!(&result, Ok(true));
                 // A button may be a media key (play/pause on the grid): show its effect quickly.
                 if result.is_ok() {
+                    key_usage::record(&state, &button_id);
                     state.media_refresh.notify_one();
                     fast_checks_until = tokio::time::Instant::now() + Duration::from_secs(2);
                     next_playback_check = tokio::time::Instant::now() + Duration::from_millis(60);
@@ -6813,6 +6816,9 @@ pub fn run() {
             install_adb,
             rotate_pairing_key,
             phone_api::ring_phones,
+            backup::backup_setup,
+            key_usage::key_usage,
+            backup::restore_setup,
             phone_api::phone_notifications,
             phone_api::phone_reply,
             phone_api::clear_phone_notifications,
