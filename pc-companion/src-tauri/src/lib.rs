@@ -2870,6 +2870,11 @@ enum ClientMessage {
         button: Option<DeckButton>,
         #[serde(default, rename = "removeId")]
         remove_id: Option<String>,
+        /// A key to move and the page it goes to. Not `removeId`: a PC that does not know these would delete the key.
+        #[serde(default, rename = "moveId")]
+        move_id: Option<String>,
+        #[serde(default, rename = "moveTo")]
+        move_to: Option<String>,
     },
     /// Adds a ready-made page to a profile. The phone names the template only; the page itself comes from this PC.
     AddTemplate {
@@ -5155,8 +5160,21 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 folder_id,
                 button,
                 remove_id,
+                move_id,
+                move_to,
             } if authenticated => {
-                let result = if valid_id(&request_id) {
+                let result = if let (true, Some(id), Some(to)) = (valid_id(&request_id), move_id.as_deref(), move_to.as_deref()) {
+                    mutate_deck(&state, &deck_key(&state, &device_id), |config| {
+                        if config.revision != revision {
+                            return Err("stale_revision".into());
+                        }
+                        let mut next = config.clone();
+                        move_button(&mut next, &page_id, id, to)?;
+                        validate_deck_config(&next)?;
+                        *config = next;
+                        Ok(())
+                    })
+                } else if valid_id(&request_id) {
                     edit_button(&state, &deck_key(&state, &device_id), revision, &page_id, folder_id.as_deref(), button, remove_id.as_deref())
                 } else {
                     Err("invalid_request".into())
@@ -5520,6 +5538,31 @@ fn apply_button_edit(
             }
             Some(index) => buttons[index] = button,
             None => buttons.push(button),
+        }
+    }
+    Ok(())
+}
+
+/// Moves a key from one page's grid to the first free cell of another. Nothing changes if it does not fit.
+fn move_button(config: &mut DeckConfig, page_id: &str, button_id: &str, to_page: &str) -> Result<(), String> {
+    let pages = || config.profiles.iter().flat_map(|profile| profile.pages.iter());
+    let button = pages().find(|page| page.id == page_id).and_then(|page| page.buttons.iter().find(|button| button.id == button_id)).ok_or("unknown_button")?;
+    if matches!(button.action, DeckAction::OpenFolder { .. }) {
+        return Err("Move folders in Open Dock on the PC".into());
+    }
+    let mut button = button.clone();
+    let target = pages().find(|page| page.id == to_page).ok_or("unknown_page")?;
+    let taken: Vec<&DeckPlacement> = target.buttons.iter().filter_map(|item| item.placement.as_ref()).chain(target.widgets.iter().map(|widget| &widget.placement)).collect();
+    let free = (0..target.rows).flat_map(|row| (0..target.columns).map(move |column| (row, column)))
+        .find(|(row, column)| !taken.iter().any(|p| *row >= p.row && *row < p.row + p.row_span && *column >= p.column && *column < p.column + p.column_span))
+        .ok_or("That page is full")?;
+    button.placement = Some(DeckPlacement { row: free.0, column: free.1, row_span: 1, column_span: 1 });
+    for page in config.profiles.iter_mut().flat_map(|profile| profile.pages.iter_mut()) {
+        if page.id == page_id {
+            page.buttons.retain(|item| item.id != button_id);
+        }
+        if page.id == to_page {
+            page.buttons.push(button.clone());
         }
     }
     Ok(())
@@ -7488,3 +7531,31 @@ async fn webdav_log(address: String, password: String) -> Result<String, String>
         code => Err(format!("The phone answered {code}.")),
     }
 }
+
+#[cfg(test)]
+mod move_key_tests {
+    use super::*;
+
+    #[test]
+    fn a_key_moves_to_the_first_free_cell_or_not_at_all() {
+        let mut config = default_deck_config();
+        let mut second = config.profiles[0].pages[0].clone();
+        second.id = "two".into();
+        second.buttons.truncate(1);
+        second.buttons[0].id = "other".into();
+        config.profiles[0].pages.push(second);
+        move_button(&mut config, "main", "mute", "two").unwrap();
+        let pages = &config.profiles[0].pages;
+        assert!(!pages[0].buttons.iter().any(|button| button.id == "mute"));
+        let moved = pages[1].buttons.iter().find(|button| button.id == "mute").unwrap();
+        let cell = moved.placement.as_ref().unwrap();
+        assert_eq!((cell.row, cell.column), (0, 1));
+
+        config.profiles[0].pages[1].rows = 1;
+        config.profiles[0].pages[1].columns = 2;
+        assert!(move_button(&mut config, "main", "next-track", "two").is_err());
+        assert!(config.profiles[0].pages[0].buttons.iter().any(|button| button.id == "next-track"));
+        assert!(move_button(&mut config, "main", "next-track", "missing").is_err());
+    }
+}
+

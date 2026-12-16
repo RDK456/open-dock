@@ -241,7 +241,7 @@ type ConnectionContextValue = {
   /** Pastes a drawn signature on the PC. Strokes are points on a 1600×600 canvas. Resolves to an error, or null when pasted. */
   sendSignature: (strokes: [number, number][][]) => Promise<string | null>;
   /** Adds or replaces `button` and/or removes `removeId` on a page (or a folder in it). Resolves to an error, or null when saved. */
-  editButton: (edit: { pageId: string; folderId?: string; button?: DeckButton; removeId?: string }) => Promise<string | null>;
+  editButton: (edit: { pageId: string; folderId?: string; button?: DeckButton; removeId?: string; moveId?: string; moveTo?: string }) => Promise<string | null>;
   /** Adds a ready-made page; resolves to its id, or an error. */
   addTemplate: (profileId: string, template: string) => Promise<{ error?: string }>;
   /** Sends a spoken sentence ("open spotify"); resolves with what the PC did, or why it could not. */
@@ -1212,7 +1212,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     }
   }), [status]);
 
-  const editButton = useCallback((edit: { pageId: string; folderId?: string; button?: DeckButton; removeId?: string }) => new Promise<string | null>((resolve) => {
+  const editButton = useCallback((edit: { pageId: string; folderId?: string; button?: DeckButton; removeId?: string; moveId?: string; moveTo?: string }) => new Promise<string | null>((resolve) => {
     const socket = socketRef.current;
     if (status !== 'connected' || socket?.readyState !== WebSocket.OPEN || !deckConfig) return resolve('Connect to your PC first');
     const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;

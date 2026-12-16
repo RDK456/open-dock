@@ -19,7 +19,8 @@ const SYSTEM: [SystemCommand, string][] = [['screenshot', 'Screenshot'], ['lock'
 export function ButtonEditor({ target, onClose }: { target: EditTarget; onClose: () => void }) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
-  const { editButton } = usePcConnection();
+  const { editButton, deckConfig } = usePcConnection();
+  const otherPages = target.folderId ? [] : (deckConfig?.profiles.find((profile) => profile.pages.some((page) => page.id === target.pageId))?.pages ?? []).filter((page) => page.id !== target.pageId);
   const action = target.button?.action;
   const editable = !action || EDITABLE.has(action.type);
   const [label, setLabel] = useState(target.button?.label ?? '');
@@ -43,7 +44,7 @@ export function ButtonEditor({ target, onClose }: { target: EditTarget; onClose:
   };
   const fallbackLabel = () => kind === 'media' ? MEDIA.find(([value]) => value === media)![1] : kind === 'system' ? (SYSTEM.find(([value]) => value === system)?.[1] ?? system) : kind === 'hotkey' ? keys.toUpperCase() : kind === 'open_url' ? url.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0] : text;
 
-  const run = async (edit: { button?: DeckButton; removeId?: string }) => {
+  const run = async (edit: { button?: DeckButton; removeId?: string; moveId?: string; moveTo?: string }) => {
     setBusy(true);
     setError('');
     const failure = await editButton({ pageId: target.pageId, folderId: target.folderId, ...edit });
@@ -87,6 +88,12 @@ export function ButtonEditor({ target, onClose }: { target: EditTarget; onClose:
             <Text style={styles.label}>Border</Text>
             {chips([['boxed', 'Boxed'], ['bare', 'Borderless']], edge, setEdge)}
           </> : <Text style={styles.note}>{target.button?.label} opens apps, files, scripts or plugins. Change it in Open Dock on the PC.</Text>}
+          {target.button && action?.type !== 'open_folder' && otherPages.length ? <>
+            <Text style={styles.label}>Move to page</Text>
+            <View style={styles.chips}>
+              {otherPages.map((page) => <Pressable key={page.id} style={styles.chip} disabled={busy} onPress={() => void run({ moveId: target.button!.id, moveTo: page.id })} accessibilityRole="button"><Text style={styles.chipText}>{page.name}</Text></Pressable>)}
+            </View>
+          </> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </ScrollView>
         <View style={styles.actions}>
