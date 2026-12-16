@@ -39,6 +39,7 @@ mod claude;
 mod clipboard;
 mod phone_api;
 mod backup;
+mod guest;
 mod phone_alerts;
 mod key_usage;
 mod delta;
@@ -4399,6 +4400,10 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                         .await;
                     break;
                 }
+                if guest::is_guest(&state, &token) {
+                    guest::serve(socket, state, protocol_version.unwrap_or(1)).await;
+                    return;
+                }
                 if state
                     .token
                     .read()
@@ -4566,6 +4571,7 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 // A button may be a media key (play/pause on the grid): show its effect quickly.
                 if result.is_ok() {
                     key_usage::record(&state, &button_id);
+                    guest::note_button(&state, &device_id, &button_id);
                     state.media_refresh.notify_one();
                     fast_checks_until = tokio::time::Instant::now() + Duration::from_secs(2);
                     next_playback_check = tokio::time::Instant::now() + Duration::from_millis(60);
@@ -6820,6 +6826,9 @@ pub fn run() {
             rotate_pairing_key,
             phone_api::ring_phones,
             backup::backup_setup,
+            guest::guest_key,
+            guest::set_guest_access,
+            guest::phone_actions,
             phone_alerts::get_phone_alerts,
             phone_alerts::set_phone_alerts,
             key_usage::key_usage,

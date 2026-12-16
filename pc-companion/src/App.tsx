@@ -71,6 +71,7 @@ import { INFO_ENTRIES } from "./DeckLibrary";
 import { WebDavLog } from "./WebDavLog";
 import { PhoneNotifications } from "./PhoneNotifications";
 import { SetupTools } from "./SetupTools";
+import { PhoneAccess } from "./PhoneAccess";
 import { PhoneAlerts } from "./PhoneAlerts";
 import { CommandPalette } from "./CommandPalette";
 import { ProductivitySetting } from "./ProductivitySettings";
@@ -621,6 +622,7 @@ function App() {
             <button className={`setting-switch ${independentNavigation ? 'enabled' : ''}`} type="button" role="switch" aria-checked={independentNavigation} aria-label="Independent device navigation" disabled={navigationSettingBusy} onClick={() => void saveIndependentNavigation(!independentNavigation)}><span /></button>
             {navigationSettingError ? <p className="setting-error" role="alert">{navigationSettingError}</p> : null}
           </section>
+          <PhoneAccess pc={connection} />
           <h2 className="settings-group">Voice</h2>
           <VoiceSettings voice={voice} />
           <h2 className="settings-group">Backup and key usage</h2>

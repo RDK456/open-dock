@@ -2386,3 +2386,11 @@ html[data-match] body { background-image: radial-gradient(120% 80% at 0% 0%, col
 .phone-alerts p { margin: 4px 0 0; }
 .phone-alerts code { overflow-wrap: anywhere; user-select: all; }
 .phone-alert-row { display: flex; gap: 10px; align-items: center; min-height: 32px; }
+
+.phone-access { display: grid; gap: 10px; }
+.phone-access p { margin: 0; }
+.guest-qr { justify-self: start; padding: 6px; border-radius: 10px; background: #fff; line-height: 0; }
+.phone-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 260px; overflow-y: auto; }
+.phone-log li { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.phone-log time, .phone-log span { opacity: .65; }
+.phone-log b { font-weight: 500; overflow-wrap: anywhere; }
