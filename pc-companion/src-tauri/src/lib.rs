@@ -4103,6 +4103,7 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
     let mut pc_stats_needs = pc_stats::Needs::default();
     let mut pc_stats_history_sent = false;
     let mut clipboard_updates = state.clipboard.subscribe();
+    let mut ring_requests = phone_api::rings().subscribe();
     // Whether this phone is showing a clipboard widget (it sends clipboard_subscribe).
     let mut clipboard_on = false;
     loop {
@@ -4243,6 +4244,12 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                         }
                         last_players_sent = Some(players);
                     }
+                }
+                continue;
+            }
+            Ok(()) = ring_requests.recv(), if authenticated => {
+                if socket.send(Message::Text(r#"{"type":"ring"}"#.into())).await.is_err() {
+                    break;
                 }
                 continue;
             }
@@ -6803,6 +6810,7 @@ pub fn run() {
             adb_status,
             install_adb,
             rotate_pairing_key,
+            phone_api::ring_phones,
             restart_app,
             listen_voice,
             stop_voice,

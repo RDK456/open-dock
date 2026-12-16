@@ -1,11 +1,11 @@
 import * as SecureStore from 'expo-secure-store';
-import { setPcLink } from '../modules/keep-alive';
+import { setPcLink, setRinging } from '../modules/keep-alive';
 import Storage from 'expo-sqlite/kv-store';
 import { loadDeckPages } from './deck';
 import { validSurfaceLayout } from './deck-layout';
 import { expire, parsePlayers, settle, type PlayersState } from './media-players';
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import type { WidgetSurface } from './now-playing-layout';
 import { clearClipboard, receiveClipboard, receiveClipboardResult, setClipboardSender } from './clipboard-feed';
 import { clearServices, receiveServices, setServiceSender } from './services-feed';
@@ -752,6 +752,10 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
           if (message.type === 'claude_sessions') setClaudeSessions(readClaudeSessions((message as { sessions?: unknown }).sessions));
           if (message.type === 'claude_usage') setClaudeUsage(readClaudeUsage((message as { usage?: unknown }).usage));
           if (message.type === 'ai_agents') setAiAgents(readAiAgents((message as { view?: unknown }).view));
+          if (message.type === 'ring') {
+            setRinging(true);
+            Alert.alert('Your PC is looking for this phone', undefined, [{ text: 'Stop ringing', onPress: () => setRinging(false) }], { onDismiss: () => setRinging(false) });
+          }
           if (message.type === 'pet_context') setPetWorld({ game: typeof message.game === 'string' && message.game.length <= 64 ? message.game : null });
           if (message.type === 'pc_stats') receivePcStats(message as { history?: unknown; stats?: unknown });
           if (message.type === 'services' || message.type === 'service') receiveServices(message as { type?: string; services?: unknown; id?: unknown; data?: unknown });

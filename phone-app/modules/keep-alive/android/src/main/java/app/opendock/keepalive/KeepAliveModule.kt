@@ -91,6 +91,11 @@ class KeepAliveModule : Module() {
       Unit
     }
 
+    Function("setRinging") { on: Boolean ->
+      appContext.reactContext?.let { if (on) PhoneRinger.start(it) else PhoneRinger.stop() }
+      Unit
+    }
+
     Function("setWebDav") { on: Boolean ->
       appContext.reactContext?.let { WebDavSettings.set(it, on) }
       Unit

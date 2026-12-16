@@ -7,6 +7,18 @@ use futures_util::StreamExt;
 use std::{path::{Path, PathBuf}, sync::Arc};
 use tokio::io::AsyncWriteExt;
 
+/// "Find my phone": every connected phone listens here and rings when something is sent.
+pub fn rings() -> &'static tokio::sync::broadcast::Sender<()> {
+    static RINGS: std::sync::OnceLock<tokio::sync::broadcast::Sender<()>> = std::sync::OnceLock::new();
+    RINGS.get_or_init(|| tokio::sync::broadcast::channel(4).0)
+}
+
+/// Rings every connected phone and says how many there were.
+#[tauri::command]
+pub fn ring_phones() -> usize {
+    rings().send(()).unwrap_or(0)
+}
+
 const MAX_FILE: u64 = 2 * 1024 * 1024 * 1024;
 
 fn allowed(header: Option<&str>, key: &str) -> bool {

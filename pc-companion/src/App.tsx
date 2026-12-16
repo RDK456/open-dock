@@ -725,6 +725,7 @@ function App() {
               <span className="card-foot">
                 {connection?.activeDevices ?? 0} phones connected
               </span>
+              {connection?.activeDevices ? <button type="button" className="secondary-button" onClick={() => void invoke("ring_phones")}>Ring my phone</button> : null}
             </article>
             <article className="status-card">
               <div className="card-heading">
