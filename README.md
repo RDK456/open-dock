@@ -44,6 +44,20 @@
 - **Private by design.** Runs on your local network. No cloud, no sign-up, no tracking.
 - **Updates itself** on Windows and Android.
 
+## New in 0.0.25
+
+- **Send files to your PC.** Share anything from Android to **Send to PC**; it lands in `Downloads/Open Dock`.
+- **Phone notifications on the PC**, with replies. Off until you turn it on in **Settings → This phone**. They travel over your local network unencrypted.
+- **Outside the app.** Quick Settings tiles (lock, mute, mic), a home-screen widget with deck keys, and NFC or link shortcuts to a profile (`opendock://profile?name=Gaming`).
+- **Phone as hardware.** Volume buttons control the PC, and turning the phone face down mutes the PC's mic.
+- **A smarter deck.** Dots on keys whose app is open, a spinner on slow keys, taps held while reconnecting, undo for deleted keys, move a key to another page, and a tint from the app in front.
+- **Alerts.** The phone flashes when a download finishes, the GPU runs hot, or a script says a build ended.
+- **Dev tile.** Hold to stop a dev server or push a git repository.
+- **Claude Code by voice.** Say "approve Claude" or "deny Claude"; risky requests still need a tap.
+- **On the PC.** Ctrl+K search, deck backup and restore, key usage, **Ring my phone**, a media-only guest code and a log of what phones did.
+- **Game audio.** Name an audio profile **Game** and it applies when a game opens.
+- **WebDAV server on the phone.** File version history with restore, a login per app, and a QR code to connect.
+
 <p align="center"><img src="docs/media/pc-appearance.png" width="80%" alt="PC app: appearance settings with Match PC wallpaper"></p>
 
 ## Install
