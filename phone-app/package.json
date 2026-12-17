@@ -1,6 +1,6 @@
 {
   "name": "open-dock-phone",
-  "version": "0.0.24",
+  "version": "0.0.25",
   "main": "expo-router/entry",
   "dependencies": {
     "expo": "~57.0.26",
