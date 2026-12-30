@@ -27,6 +27,8 @@
   <img src="site/assets/s_connect.png" width="49%" alt="Connect">
 </p>
 
+New here? Read the [quick start](docs/quick-start.md).
+
 ## How it compares
 
 | | Open Dock | Stream Deck Mobile | Touch Portal | Macro Deck |

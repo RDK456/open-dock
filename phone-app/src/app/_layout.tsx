@@ -7,6 +7,7 @@ import * as SystemUI from 'expo-system-ui';
 import { Platform } from 'react-native';
 import { AppLockGate } from '../app-lock';
 import { FirstRunTour } from '../first-run';
+import { SetupPicker } from '../setup-picker';
 import { ConnectionProvider } from '../connection';
 import { HandsFreeProvider } from '../hands-free';
 import { setLyricsUserAgent } from '../lyrics';
@@ -40,6 +41,7 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
             </Stack>
             <FirstRunTour />
+            <SetupPicker />
           </AppLockGate>
         </HandsFreeProvider>
       </ConnectionProvider>

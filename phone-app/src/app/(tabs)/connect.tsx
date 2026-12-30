@@ -1,6 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../../motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTabBarClearance } from '../../tab-inset';
@@ -288,6 +288,7 @@ export default function ConnectScreen() {
           <Entrance index={8}><ScreenSettingsSection /></Entrance>
           <Text style={styles.group}>About</Text>
           <Entrance index={8}><AppUpdatesSection /></Entrance>
+          <Pressable style={styles.feedback} accessibilityRole="link" onPress={() => void Linking.openURL('https://github.com/RDK456/open-dock/issues/new?template=feedback.yml').catch(() => undefined)}><Text style={styles.feedbackText}>Send feedback or an idea</Text></Pressable>
 
           </> : null}
 
@@ -303,6 +304,8 @@ export default function ConnectScreen() {
 }
 
 const makeStyles = (colors: Colors) => StyleSheet.create({
+  feedback: { minHeight: 48, borderRadius: 12, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
+  feedbackText: { color: colors.text, fontSize: 15, fontWeight: '600' },
   sections: { flexDirection: 'row', gap: 4, padding: 4, marginVertical: 14, borderRadius: 999, backgroundColor: colors.panel },
   section: { flex: 1, minHeight: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   sectionOn: { backgroundColor: colors.accent },
