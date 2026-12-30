@@ -1,0 +1,19 @@
+name: Feedback or idea
+description: Something missing, confusing or broken? Tell us in your own words.
+labels: [feedback]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What were you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, or what is missing?
+  - type: input
+    id: version
+    attributes:
+      label: Open Dock version
+      placeholder: "0.0.25"

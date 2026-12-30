@@ -27,6 +27,18 @@
   <img src="site/assets/s_connect.png" width="49%" alt="Connect">
 </p>
 
+## How it compares
+
+| | Open Dock | Stream Deck Mobile | Touch Portal | Macro Deck |
+|---|---|---|---|---|
+| Price | Free | 6 keys free; Pro $2.99/month or $49.99 once | Free tier; one-time Pro | Free |
+| Account or cloud | None | Elgato app | None | None |
+| Open source | Yes (GPL-3.0) | No | No | Yes |
+| Phone | Android | iOS, Android | iOS, Android | iOS, Android |
+| PC | Windows | Windows, Mac | Windows, Mac | Windows, Linux |
+
+Prices and platforms are from public pages and may be out of date. Open Dock is Android and Windows only for now.
+
 ## Why Open Dock
 
 - **Free Stream Deck.** Keys, pages and profiles on a phone you already own.
