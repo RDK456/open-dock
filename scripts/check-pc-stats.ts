@@ -116,6 +116,15 @@ host.append(overview);
 OpenDockStats.mount(overview, { style: 'overview', width: 380, height: 180, columns: 4, rows: 2 });
 if (!(overview.textContent.includes('Intel') && overview.textContent.includes('NVIDIA'))) failures.push('overview: two GPUs not shown side by side: ' + overview.textContent);
 overview.remove();
+// With no reading an arc is gone: a round line cap would leave a dot at each end of it.
+OpenDockStats.setHistory(${JSON.stringify([{ ...base, gpus: [] }])});
+for (const style of ['ring', 'dial', 'gauge']) {
+  const el = document.createElement('div');
+  host.append(el);
+  OpenDockStats.mount(el, { style, metric: 'fps', width: 180, height: 180, columns: 2, rows: 2 });
+  if (getComputedStyle(el.querySelector('.arcv, .ringv')).visibility !== 'hidden') failures.push(style + ': draws a dot with no reading');
+  el.remove();
+}
 
 // needs() must list everything a widget reads: rendered from a sample trimmed to its needs, every
 // widget must look the same as from a full sample. FIELDS mirrors pc_stats::PcStats in Rust.

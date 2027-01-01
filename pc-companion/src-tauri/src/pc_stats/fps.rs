@@ -9,6 +9,7 @@ use std::{
     path::Path,
     sync::{Mutex, OnceLock},
     thread::JoinHandle,
+    time::{Duration, Instant},
 };
 use windows::{
     core::{GUID, PCWSTR, PWSTR},
@@ -37,6 +38,9 @@ const DXGKRNL: GUID = GUID::from_u128(0x802EC45A_1E99_4B83_9920_87C98277BA9D);
 const DXGI_PRESENT: u16 = 42;
 const D3D9_PRESENT: u16 = 1;
 const KERNEL_PRESENT: u16 = 184;
+/// The keywords those events carry. Anything wider floods the trace while a game draws, and it drops frames.
+const DXGI_EVENTS: u64 = 0x2;
+const KERNEL_PRESENTS: u64 = 0x800_0000;
 /// Windowed programs that present constantly but are not games.
 const NOT_GAMES: &[&str] = &["explorer", "dwm", "chrome", "msedge", "firefox", "brave", "opera", "code", "claude", "discord", "spotify", "slack", "teams", "msedgewebview2", "vlc", "mpv", "obs64", "taskmgr"];
 /// A windowed program that is not a known game shows an FPS only above this.
@@ -57,6 +61,24 @@ impl Presents {
             return 0.0;
         }
         (self.n - 1) as f32 * 1e7 / (self.last - self.first) as f32
+    }
+}
+
+/// Windows hands over about a second of presents at a time and the sampler reads once a second, so a
+/// read can come up empty while the game runs. The game's last rate then stands for this long.
+const HOLD: Duration = Duration::from_secs(3);
+
+/// The last rate seen: process, frames per second, when.
+#[derive(Default)]
+struct LastRate(Option<(u32, f32, Instant)>);
+
+impl LastRate {
+    fn steady(&mut self, pid: u32, fps: f32, now: Instant) -> f32 {
+        if fps > 0.0 {
+            self.0 = Some((pid, fps, now));
+            return fps;
+        }
+        self.0.filter(|(id, _, at)| *id == pid && now.duration_since(*at) < HOLD).map_or(0.0, |(_, fps, _)| fps)
     }
 }
 
@@ -126,6 +148,7 @@ fn stop_session(handle: CONTROLTRACE_HANDLE) {
 pub(super) struct FpsMeter {
     session: CONTROLTRACE_HANDLE,
     consumer: Option<JoinHandle<()>>,
+    last: LastRate,
 }
 
 /// What the game in front is doing.
@@ -147,7 +170,7 @@ impl FpsMeter {
             if StartTraceW(&mut session, PCWSTR(name.as_ptr()), buffer.as_mut_ptr().cast()).is_err() {
                 return None;
             }
-            for (provider, keywords) in [(DXGI, 0), (D3D9, 0), (DXGKRNL, 1)] {
+            for (provider, keywords) in [(DXGI, DXGI_EVENTS), (D3D9, 0), (DXGKRNL, KERNEL_PRESENTS)] {
                 let _ = EnableTraceEx2(session, &provider, EVENT_CONTROL_CODE_ENABLE_PROVIDER.0, 4, keywords, 0, 0, None);
             }
         }
@@ -164,7 +187,7 @@ impl FpsMeter {
             let _ = ProcessTrace(&[trace], None, None);
             let _ = CloseTrace(trace);
         });
-        Some(FpsMeter { session, consumer: Some(consumer) })
+        Some(FpsMeter { session, consumer: Some(consumer), last: LastRate::default() })
     }
 
     /// The game in front and its frame rate over the last `seconds`; None when nothing in front is a game.
@@ -172,7 +195,7 @@ impl FpsMeter {
         let seen = std::mem::take(&mut *counts().lock().ok()?);
         let (window, pid) = foreground()?;
         let [primary, kernel] = seen.get(&pid).copied().unwrap_or_default();
-        let fps = if primary.n > 0 { primary } else { kernel }.rate();
+        let fps = self.last.steady(pid, if primary.n > 0 { primary } else { kernel }.rate(), Instant::now());
         let app = crate::foreground_app()?;
         let known = crate::game_name(&app);
         let stem = Path::new(&app.path).file_stem()?.to_str()?.to_lowercase();
@@ -226,6 +249,18 @@ fn window_mode(window: HWND) -> &'static str {
 mod tests {
     use super::*;
 
+    #[test]
+    fn an_empty_read_keeps_the_games_rate_for_a_moment() {
+        let (mut last, start) = (LastRate::default(), Instant::now());
+        let at = |seconds| start + Duration::from_secs(seconds);
+        assert_eq!(last.steady(7, 0.0, at(0)), 0.0, "nothing seen yet");
+        assert_eq!(last.steady(7, 144.0, at(1)), 144.0);
+        assert_eq!(last.steady(7, 0.0, at(2)), 144.0, "one empty read");
+        assert_eq!(last.steady(8, 0.0, at(2)), 0.0, "another program in front");
+        assert_eq!(last.steady(7, 120.0, at(3)), 120.0);
+        assert_eq!(last.steady(7, 0.0, at(6)), 0.0, "the game stopped drawing");
+    }
+
     /// Counts presents for 4 s with admin rights: `cargo test --lib fps_live -- --ignored --nocapture`.
     #[test]
     #[ignore = "needs admin rights and a program drawing"]
@@ -239,6 +274,10 @@ mod tests {
             println!("pid {pid}: dxgi/d3d9 {}, kernel {}", primary.n, kernel.n);
         }
         println!("{:?}", meter.read().map(|r| (r.fps, r.game, r.mode)));
+        for _ in 0..12 {
+            std::thread::sleep(Duration::from_secs(1));
+            println!("{:?}", meter.read().map(|r| (r.fps, r.game, r.mode)));
+        }
         assert!(!rows.is_empty(), "no present events seen");
     }
 }

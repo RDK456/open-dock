@@ -140,7 +140,8 @@ const arc = (cx, cy, r, a0, a1) => { const [x0, y0] = polar(cx, cy, r, a0), [x1,
 // The fade under a graph. Its colour is set on each stop per update (graph()) rather than inherited,
 // which some Android WebViews resolve differently in gradient stops.
 const grad = (id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop class="g0" offset="0" stop-opacity=".32"/><stop class="g1" offset="1" stop-opacity="0"/></linearGradient></defs>`;
-const setArc = (node, k) => { node.style.strokeDasharray = `${frac(k) > 0 ? Math.max(0.01, frac(k) * 100) : 0} 100`; node.style.stroke = tone(k); };
+// Hidden at zero: the round line cap would still draw a dot.
+const setArc = (node, k) => { const f = frac(k); node.style.visibility = f > 0 ? '' : 'hidden'; node.style.strokeDasharray = `${Math.max(0.01, f * 100)} 100`; node.style.stroke = tone(k); };
 
 // --- Layout helpers -------------------------------------------------------
 // Blocks run from about 45 × 46 px (a 1×1 on a 6×6 grid) to 780 × 375 px, at any shape. So every
