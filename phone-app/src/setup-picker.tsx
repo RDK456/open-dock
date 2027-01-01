@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
-import { usePcConnection } from './connection';
+import * as SecureStore from 'expo-secure-store';
+import { PAIRED_KEY, usePcConnection } from './connection';
 import { DECK_TEMPLATES } from './deck-templates';
 import { Pressable } from './motion';
 import { useStyles, type Colors } from './theme';
@@ -21,22 +22,33 @@ export function SetupPicker() {
   const [done, setDone] = useState(() => { try { return Storage.getItemSync(KEY) === 'yes'; } catch { return true; } });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Someone who had already paired before this existed has their deck set up; the saved list is read before anything shows.
+  const [neverPaired, setNeverPaired] = useState(false);
+  useEffect(() => {
+    if (done) return;
+    void SecureStore.getItemAsync(PAIRED_KEY).then((saved) => setNeverPaired(!saved || saved === '[]')).catch(() => setNeverPaired(false));
+  }, [done]);
+  const revision = deckConfig?.revision;
+  const latest = useRef({ addTemplate, revision });
+  useEffect(() => { latest.current = { addTemplate, revision }; }, [addTemplate, revision]);
   const profileId = selectedProfileId ?? deckConfig?.profiles[0]?.id;
-  if (done || status !== 'connected' || !profileId) return null;
+  if (done || !neverPaired || status !== 'connected' || !profileId) return null;
   const close = () => { try { Storage.setItemSync(KEY, 'yes'); } catch { /* asks again next launch */ } setDone(true); };
   const pick = async (pages: string[]) => {
     setBusy(true);
     setError('');
-    // Pages are added one after another: each reply carries the new revision the next one needs.
+    // The PC refuses an edit made against an old deck, so each page waits for the deck the one before it made.
     for (const page of pages) {
-      const { error: failed } = await addTemplate(profileId, page);
+      const before = latest.current;
+      const { error: failed } = await before.addTemplate(profileId, page);
       if (failed) { setError(failed); setBusy(false); return; }
+      for (let tries = 0; tries < 50 && latest.current.revision === before.revision; tries++) await new Promise((resolve) => setTimeout(resolve, 100));
     }
     setBusy(false);
     close();
   };
   return (
-    <View style={styles.cover} accessibilityViewIsModal>
+    <ScrollView style={styles.cover} contentContainerStyle={styles.content} accessibilityViewIsModal>
       <View style={styles.card}>
         <Text style={styles.title} accessibilityRole="header">How do you use your PC?</Text>
         <Text style={styles.body}>Pick one and Open Dock adds ready-made pages. You can change them any time.</Text>
@@ -49,12 +61,14 @@ export function SetupPicker() {
         {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
         <Pressable style={styles.skip} disabled={busy} onPress={close} accessibilityRole="button"><Text style={styles.skipText}>Not now</Text></Pressable>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const makeStyles = (colors: Colors) => StyleSheet.create({
-  cover: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  cover: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg },
+  // Scrolls on a phone held sideways, where the four choices are taller than the screen.
+  content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 420, gap: 12 },
   title: { color: colors.text, fontSize: 22, fontWeight: '700', textAlign: 'center' },
   body: { color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 6 },
