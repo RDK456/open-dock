@@ -58,6 +58,11 @@ Prices and platforms are from public pages and may be out of date. Open Dock is 
 - **Private by design.** Runs on your local network. No cloud, no sign-up, no tracking.
 - **Updates itself** on Windows and Android.
 
+## New in 0.0.26
+
+- **Quick setup.** The first time a phone pairs, pick Streamer, Coder, Gamer or Desk and Open Dock adds ready-made pages.
+- **Send feedback** from the Connect tab.
+
 ## New in 0.0.25
 
 - **Send files to your PC.** Share anything from Android to **Send to PC**; it lands in `Downloads/Open Dock`.
