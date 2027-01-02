@@ -185,7 +185,7 @@ export function ClipboardWidget({ connected, focused, face, scroll, color, immer
 }
 
 const makeStyles = (colors: Colors) => StyleSheet.create({
-  root: { flex: 1, overflow: 'hidden' },
+  root: { flex: 1, width: '100%', overflow: 'hidden' },
   gap: { height: 6 },
   accent: { color: colors.accent },
   tapped: { backgroundColor: colors.glow },
