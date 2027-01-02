@@ -6883,6 +6883,7 @@ fn show_main_window(app: &tauri::AppHandle) {
 /// process would find this one still running, hand off to it and exit, leaving nothing open.
 #[tauri::command]
 fn restart_app(app: tauri::AppHandle) {
+    remote::CLOSING.store(true, Ordering::Relaxed);
     tauri_plugin_single_instance::destroy(&app);
     app.restart();
 }
@@ -6942,16 +6943,21 @@ async fn audio_apps() -> Vec<String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // Open Dock runs as administrator so it can read the CPU temperature: a manual launch asks once,
-    // before anything else starts. Declining keeps it running without admin rights.
+    // Open Dock runs as administrator so it can read the CPU temperature and the game's FPS: opening it goes
+    // through the logon task, or asks once without one, before anything else starts. Declining keeps it running
+    // without admin rights.
     let quiet_start = std::env::args().any(|arg| arg == "--autostart" || arg == "--no-elevate");
     // The updater restarts Open Dock with its --autostart arguments but without admin rights; the
     // elevated logon task brings admin back without a prompt (the task's own run is already elevated).
     if std::env::args().any(|arg| arg == "--autostart") && !remote::is_elevated() && remote::run_startup_task() {
         return;
     }
-    if !quiet_start && !remote::is_elevated() && remote::relaunch_elevated() {
+    if !quiet_start && !remote::is_elevated() && (remote::open_through_task() || remote::relaunch_elevated()) {
         return;
+    }
+    if remote::is_elevated() {
+        // Tells the copy that asked the task for this one that it came.
+        remote::take_open_note();
     }
     let host = local_ip_address::local_ip()
         .map(|address| address.to_string())
@@ -7188,7 +7194,12 @@ pub fn run() {
             });
 
             let profile_monitor = state.clone();
+            let opener = app.handle().clone();
             thread::spawn(move || loop {
+                // Opened again while it runs: the second copy, without admin rights, cannot reach this window itself.
+                if remote::take_open_note() {
+                    show_main_window(&opener);
+                }
                 let foreground = foreground_app();
                 if let Some(foreground) = &foreground {
                     switch_profile_for_foreground(&profile_monitor, foreground);

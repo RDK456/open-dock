@@ -21,20 +21,24 @@ export function useUpdater() {
   const [state, setState] = useState<UpdateState>({ kind: "idle" });
   const [auto, setAutoState] = useState(() => { try { return localStorage.getItem(AUTO_KEY) !== "off"; } catch { return true; } });
   const busy = useRef(false);
-  const ready = useRef<Update | "delta" | null>(null);
+  /** The downloaded update waiting for a restart. */
+  const ready = useRef<{ update: Update | "delta"; version: string; notes: string } | null>(null);
 
   const checkNow = useCallback(async () => {
-    if (busy.current || ready.current) return;
+    if (busy.current) return;
     busy.current = true;
-    setState({ kind: "checking" });
+    // An update that is already here stays offered unless a newer one can replace it.
+    const waiting = ready.current;
+    if (!waiting) setState({ kind: "checking" });
     try {
-      const delta = await invoke<{ version: string; notes: string } | null>("download_delta_update").catch(() => null);
+      const delta = waiting ? null : await invoke<{ version: string; notes: string } | null>("download_delta_update").catch(() => null);
       if (delta) {
-        ready.current = "delta";
+        ready.current = { update: "delta", ...delta };
         setState({ kind: "ready", version: delta.version, notes: delta.notes });
         return;
       }
       const update = await check();
+      if (waiting && (!update || update.version === waiting.version)) return;
       if (!update) { setState({ kind: "current", checkedAt: Date.now() }); return; }
       let total = 0, done = 0, shown = -1;
       setState({ kind: "downloading", version: update.version, percent: 0 });
@@ -45,9 +49,10 @@ export function useUpdater() {
         const percent = Math.floor((done / total) * 100);
         if (percent !== shown) { shown = percent; setState({ kind: "downloading", version: update.version, percent }); }
       });
-      ready.current = update;
+      ready.current = { update, version: update.version, notes: update.body ?? "" };
       setState({ kind: "ready", version: update.version, notes: update.body ?? "" });
     } catch (error) {
+      if (waiting) { setState({ kind: "ready", version: waiting.version, notes: waiting.notes }); return; }
       // The updater reports ReleaseNotFound when GitHub answers without a release file (404: nothing
       // published yet, or the repo isn't public), so there's nothing newer. Network failures differ.
       // An Android-only release lists no PC file, so the updater sees a newer version with nothing to download.
@@ -61,12 +66,14 @@ export function useUpdater() {
   // On Windows install() hands over to the installer, which closes and reopens Open Dock itself.
   const restart = useCallback(async () => {
     try {
-      if (ready.current === "delta") { await invoke("install_delta_update"); return; }
-      await ready.current?.install();
+      // It may have waited for days: install the newest one, not the one from back then.
+      await checkNow();
+      if (ready.current?.update === "delta") { await invoke("install_delta_update"); return; }
+      await ready.current?.update.install();
       await invoke("restart_app");
     }
     catch (error) { setState({ kind: "error", message: String(error) }); }
-  }, []);
+  }, [checkNow]);
 
   const setAuto = (next: boolean) => {
     setAutoState(next);

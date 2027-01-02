@@ -88,7 +88,7 @@ function reason(k) {
     if (g.state === 'no-driver') return 'No driver';
     if (g.state === 'sleeping') return 'Asleep';
   }
-  if (k === 'fps') return history.length ? 'No game' : '';
+  if (k === 'fps') return last().fpsBlocked ? 'No admin' : history.length ? 'No game' : '';
   return history.length ? 'No sensor' : '';
 }
 const num = (k, v = val(k)) => (!has(v) ? '–' : M[k].rate ? rateText(v) : M[k].dec ? v.toFixed(M[k].dec) : String(Math.round(v)));
@@ -124,7 +124,7 @@ const detail = {
   disk: () => gb(last().diskUsed, last().diskTotal),
   net: () => (has(last().netUp) ? `↑ ${rateText(last().netUp)} ${unit('net', last().netUp)}` : ''),
   diskio: () => (has(last().diskRead) && has(last().diskWrite) ? `Read ${rateText(last().diskRead)} ${unit('diskio', last().diskRead)} · Write ${rateText(last().diskWrite)} ${unit('diskio', last().diskWrite)}` : ''),
-  fps: () => (last().fpsGame ? `${last().fpsGame}${last().fpsMode ? ` · ${last().fpsMode}` : ''}` : ''),
+  fps: () => (last().fpsBlocked ? 'Reopen Open Dock and allow admin' : last().fpsGame ? `${last().fpsGame}${last().fpsMode ? ` · ${last().fpsMode}` : ''}` : ''),
   power: () => { const g = gpuOf(last()); return gpuNote(powerPercent(g) ? 'of power limit' : g && has(g.powerLimit) ? `of ${Math.round(g.powerLimit)} W` : ''); },
 };
 const q = (s, r) => r.querySelector(s);

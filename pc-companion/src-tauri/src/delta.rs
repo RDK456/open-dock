@@ -97,6 +97,7 @@ pub fn install_delta_update(app: tauri::AppHandle) -> Result<(), String> {
         return Err(format!("Could not replace Open Dock: {error}"));
     }
     // ponytail: the uninstall entry keeps showing the installed version until the next full install.
+    super::remote::CLOSING.store(true, std::sync::atomic::Ordering::Relaxed);
     tauri_plugin_single_instance::destroy(&app);
     std::process::Command::new(&exe).spawn().map_err(|error| error.to_string())?;
     app.exit(0);

@@ -55,6 +55,7 @@ const rtx = gpu({ id: '10de-1f15-14421025-0', name: 'NVIDIA GeForce RTX 2060', v
 // Each scenario: samples, the widget's gpu option, and text every GPU-reading widget must show.
 const scenarios = [
   { name: 'nothing received yet', samples: [], gpu: 'auto', expect: {} },
+  { name: 'no admin rights', samples: [{ ...base, fpsBlocked: true }], gpu: 'auto', expect: { fps: 'No admin' } },
   { name: 'no GPUs', samples: [{ ...base, gpus: [] }], gpu: 'auto', expect: { gpu: 'No GPU' } },
   { name: 'desktop NVIDIA', samples: [{ ...base, gpus: [rtx] }], gpu: 'auto', expect: { gpu: '45', gputemp: '66', power: '80', vram: '50', ram: '51', net: '1.2', diskio: '350' } },
   { name: 'laptop, NVIDIA driver missing (auto)', samples: [{ ...base, cputempApprox: true, gpus: [intel, gpu({ id: '10de-1f15-14421025-0', name: 'NVIDIA GPU', vendor: 'nvidia', kind: 'discrete', state: 'no-driver' })] }], gpu: 'auto', expect: { gpu: '16', gputemp: '≈', cputemp: '≈', power: 'No sensor' } },

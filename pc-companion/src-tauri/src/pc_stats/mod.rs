@@ -313,6 +313,9 @@ pub(super) struct PcStats {
     fps_game: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     fps_mode: Option<&'static str>,
+    /// Windows refused the frame trace: Open Dock runs without admin rights.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    fps_blocked: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(super) gpus: Vec<GpuStats>,
 }
@@ -548,6 +551,7 @@ pub(super) fn spawn_pc_stats_monitor(updates: watch::Sender<PcStatsHistory>, dem
                 // Refused without admin rights; it is tried again each second.
                 if frames.is_none() {
                     frames = fps::FpsMeter::new();
+                    stats.fps_blocked = frames.is_none();
                 }
                 if let (Some(meter), false) = (&mut frames, fresh.has(Needs::FPS)) {
                     if let Some(reading) = meter.read() {

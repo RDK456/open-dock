@@ -349,7 +349,11 @@ pub(super) fn set_autostart(on: bool) -> Result<(), String> {
         return Ok(());
     }
     let saved = if is_elevated() {
-        run_quiet("schtasks.exe", &["/Create", "/TN", TASK_NAME, "/TR", &launch, "/SC", "ONLOGON", "/DELAY", "0000:20", "/RL", "HIGHEST", "/F"])
+        let made = run_quiet("schtasks.exe", &["/Create", "/TN", TASK_NAME, "/TR", &launch, "/SC", "ONLOGON", "/DELAY", "0000:20", "/RL", "HIGHEST", "/F"]);
+        if made {
+            keep_task_running();
+        }
+        made
     } else {
         run_quiet("reg.exe", &["add", RUN_KEY, "/v", RUN_VALUE, "/t", "REG_SZ", "/d", &launch, "/f"])
     };
@@ -360,6 +364,80 @@ pub(super) fn set_autostart(on: bool) -> Result<(), String> {
 #[cfg(windows)]
 pub(super) fn run_startup_task() -> bool {
     run_quiet("schtasks.exe", &["/Run", "/TN", TASK_NAME])
+}
+
+/// The logon task as Windows describes it. None without a task, or when its text has letters schtasks garbles.
+#[cfg(windows)]
+fn task_xml() -> Option<String> {
+    let mut query = Command::new("schtasks.exe");
+    quiet(&mut query);
+    let task = query.args(["/Query", "/TN", TASK_NAME, "/XML"]).output().ok()?;
+    (task.status.success() && task.stdout.is_ascii()).then(|| String::from_utf8_lossy(&task.stdout).into_owned())
+}
+
+/// A task made by schtasks will not start on battery, and ends its program when a laptop is unplugged and after three days.
+#[cfg(windows)]
+fn lasting_task(xml: &str) -> String {
+    // Left out, the time limit is three days.
+    let limit = if xml.contains("<ExecutionTimeLimit>") { "</Settings>" } else { "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit></Settings>" };
+    xml.replace("</Settings>", limit)
+        .replace("<DisallowStartIfOnBatteries>true<", "<DisallowStartIfOnBatteries>false<")
+        .replace("<StopIfGoingOnBatteries>true<", "<StopIfGoingOnBatteries>false<")
+        .replace("<ExecutionTimeLimit>PT72H<", "<ExecutionTimeLimit>PT0S<")
+}
+
+/// Takes those limits off. If it fails, the task stays as it was.
+#[cfg(windows)]
+fn keep_task_running() {
+    let Some(xml) = task_xml() else { return };
+    let file = std::env::temp_dir().join("open-dock-task.xml");
+    // The text says it is UTF-16, so the file has to be.
+    let bytes: Vec<u8> = std::iter::once(0xFEFF).chain(lasting_task(&xml).encode_utf16()).flat_map(u16::to_le_bytes).collect();
+    if std::fs::write(&file, bytes).is_ok() {
+        run_quiet("schtasks.exe", &["/Create", "/TN", TASK_NAME, "/XML", &file.display().to_string(), "/F"]);
+    }
+    let _ = std::fs::remove_file(&file);
+}
+
+/// Left for the copy with admin rights when someone opens Open Dock: show the window.
+fn open_note() -> std::path::PathBuf {
+    std::env::temp_dir().join("open-dock-open-window")
+}
+
+/// Set while this copy closes for an update, so it leaves the note to the new one.
+pub(super) static CLOSING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// True once for each time Open Dock was opened through `open_through_task`.
+pub(super) fn take_open_note() -> bool {
+    !CLOSING.load(std::sync::atomic::Ordering::Relaxed) && std::fs::remove_file(open_note()).is_ok()
+}
+
+/// Opens Open Dock with admin rights and no prompt: the logon task starts it, or the copy already running shows its
+/// window. False when neither took the note in time (no task for this program, or one that refuses on battery).
+#[cfg(windows)]
+pub(super) fn open_through_task() -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let ours = task_xml().is_some_and(|task| task.to_lowercase().contains(&exe.display().to_string().to_lowercase()));
+    if !ours || std::fs::write(open_note(), "").is_err() {
+        return false;
+    }
+    for wait in 0..60 {
+        // Asked again each second: Windows ignores the request while the copy being updated is still closing.
+        if wait % 10 == 0 && !run_startup_task() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        if !open_note().exists() {
+            return true;
+        }
+    }
+    let _ = std::fs::remove_file(open_note());
+    false
+}
+
+#[cfg(not(windows))]
+pub(super) fn open_through_task() -> bool {
+    false
 }
 
 #[cfg(not(windows))]
@@ -635,6 +713,16 @@ impl PinPairing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn the_logon_task_has_no_limits() {
+        let task = |flag: &str, limit: &str| format!("<Settings><DisallowStartIfOnBatteries>{flag}</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>{flag}</StopIfGoingOnBatteries>{limit}</Settings>");
+        let lasting = task("false", "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>");
+        assert_eq!(lasting_task(&task("true", "")), lasting);
+        assert_eq!(lasting_task(&task("true", "<ExecutionTimeLimit>PT72H</ExecutionTimeLimit>")), lasting);
+        assert_eq!(lasting_task(&lasting), lasting);
+    }
 
     #[test]
     fn a_pin_works_once_and_five_misses_change_it() {
