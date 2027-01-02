@@ -19,8 +19,8 @@ use windows::{
         System::Diagnostics::Etw::{
             CloseTrace, ControlTraceW, EnableTraceEx2, OpenTraceW, ProcessTrace, StartTraceW,
             CONTROLTRACE_HANDLE, EVENT_CONTROL_CODE_ENABLE_PROVIDER, EVENT_RECORD,
-            EVENT_TRACE_CONTROL_STOP, EVENT_TRACE_LOGFILEW, EVENT_TRACE_PROPERTIES,
-            EVENT_TRACE_REAL_TIME_MODE, PROCESS_TRACE_MODE_EVENT_RECORD,
+            EVENT_TRACE_CONTROL_STOP, EVENT_TRACE_INDEPENDENT_SESSION_MODE, EVENT_TRACE_LOGFILEW,
+            EVENT_TRACE_PROPERTIES, EVENT_TRACE_REAL_TIME_MODE, PROCESS_TRACE_MODE_EVENT_RECORD,
             PROCESS_TRACE_MODE_REAL_TIME, PROCESSTRACE_HANDLE, WNODE_FLAG_TRACED_GUID,
         },
         UI::{
@@ -38,7 +38,7 @@ const DXGKRNL: GUID = GUID::from_u128(0x802EC45A_1E99_4B83_9920_87C98277BA9D);
 const DXGI_PRESENT: u16 = 42;
 const D3D9_PRESENT: u16 = 1;
 const KERNEL_PRESENT: u16 = 184;
-/// The keywords those events carry. Anything wider floods the trace while a game draws, and it drops frames.
+/// The keywords those events carry. Anything wider brings several times the events.
 const DXGI_EVENTS: u64 = 0x2;
 const KERNEL_PRESENTS: u64 = 0x800_0000;
 /// Windowed programs that present constantly but are not games.
@@ -124,7 +124,8 @@ fn properties() -> Vec<u64> {
         // Event times in system time (100 ns), and buffers handed over every second.
         (*properties).Wnode.ClientContext = 2;
         (*properties).FlushTimer = 1;
-        (*properties).LogFileMode = EVENT_TRACE_REAL_TIME_MODE;
+        // Independent: without it, another program's stuck trace of the same events empties this one too.
+        (*properties).LogFileMode = EVENT_TRACE_REAL_TIME_MODE | EVENT_TRACE_INDEPENDENT_SESSION_MODE;
         (*properties).LoggerNameOffset = std::mem::size_of::<EVENT_TRACE_PROPERTIES>() as u32;
     }
     buffer
@@ -210,7 +211,10 @@ impl FpsMeter {
 
 impl Drop for FpsMeter {
     fn drop(&mut self) {
-        stop_session(self.session);
+        // A trace that already ended was taken over by another Open Dock: stopping now would end that one.
+        if self.consumer.as_ref().is_some_and(|consumer| !consumer.is_finished()) {
+            stop_session(self.session);
+        }
         if let Some(consumer) = self.consumer.take() {
             let _ = consumer.join();
         }
