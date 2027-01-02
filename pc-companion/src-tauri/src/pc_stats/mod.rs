@@ -548,13 +548,11 @@ pub(super) fn spawn_pc_stats_monitor(updates: watch::Sender<PcStatsHistory>, dem
             #[cfg(windows)]
             if needs.has(Needs::FPS) {
                 // Frames counted since the last tick; the trace starts this second and reports from the next.
-                // Refused without admin rights; it is tried again each second.
-                if frames.is_none() {
-                    frames = fps::FpsMeter::new();
-                    stats.fps_blocked = frames.is_none();
-                }
-                if let (Some(meter), false) = (&mut frames, fresh.has(Needs::FPS)) {
-                    if let Some(reading) = meter.read() {
+                let meter = frames.get_or_insert_with(fps::FpsMeter::new);
+                if !fresh.has(Needs::FPS) {
+                    let reading = meter.read();
+                    stats.fps_blocked = reading.is_none() && meter.refused() && !crate::remote::is_elevated();
+                    if let Some(reading) = reading {
                         stats.fps = Some(reading.fps);
                         stats.fps_game = Some(reading.game);
                         stats.fps_mode = Some(reading.mode);

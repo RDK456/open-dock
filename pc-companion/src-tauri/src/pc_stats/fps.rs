@@ -4,6 +4,8 @@
 //! per process; the foreground window's process is the game. The window decides the mode: a window the
 //! size of its monitor is Fullscreen when Windows reports exclusive Direct3D, else Borderless; any
 //! other window is Windowed. Tracing needs admin rights, which the app has when it starts with Windows.
+//! Windows can refuse the trace even then (seen while EA's anti-cheat runs). A game that covers its screen is
+//! then read from that screen's own count of frames shown, which needs neither rights nor the game.
 use std::{
     collections::HashMap,
     path::Path,
@@ -13,9 +15,14 @@ use std::{
 };
 use windows::{
     core::{GUID, PCWSTR, PWSTR},
+    Wdk::Graphics::Direct3D::{
+        D3DKMTCloseAdapter, D3DKMTOpenAdapterFromGdiDisplayName, D3DKMTQueryStatistics, D3DKMT_CLOSEADAPTER,
+        D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME, D3DKMT_QUERYSTATISTICS, D3DKMT_QUERYSTATISTICS_QUERY_VIDPNSOURCE,
+        D3DKMT_QUERYSTATISTICS_VIDPNSOURCE,
+    },
     Win32::{
-        Foundation::{HWND, RECT},
-        Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST},
+        Foundation::{HWND, LUID, RECT},
+        Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, HMONITOR, MONITORINFO, MONITORINFOEXW, MONITOR_DEFAULTTONEAREST},
         System::Diagnostics::Etw::{
             CloseTrace, ControlTraceW, EnableTraceEx2, OpenTraceW, ProcessTrace, StartTraceW,
             CONTROLTRACE_HANDLE, EVENT_CONTROL_CODE_ENABLE_PROVIDER, EVENT_RECORD,
@@ -30,7 +37,8 @@ use windows::{
     },
 };
 
-const SESSION: &str = "OpenDockFps";
+/// Tests use a name of their own: starting a trace ends the one with the same name, which is the running app's.
+const SESSION: &str = if cfg!(test) { "OpenDockFpsTest" } else { "OpenDockFps" };
 const DXGI: GUID = GUID::from_u128(0xCA11C036_0102_4A2D_A6AD_F03CFED5D3C9);
 const D3D9: GUID = GUID::from_u128(0x783ACA0A_790E_4D7F_8451_AA850511C6B9);
 const DXGKRNL: GUID = GUID::from_u128(0x802EC45A_1E99_4B83_9920_87C98277BA9D);
@@ -157,10 +165,64 @@ pub(crate) fn stop_on_quit() {
 }
 
 /// A running trace. Dropping it stops the session.
-pub(super) struct FpsMeter {
+struct Trace {
     session: CONTROLTRACE_HANDLE,
     consumer: Option<JoinHandle<()>>,
+}
+
+/// A refused trace is asked for again this often.
+const RETRY: Duration = Duration::from_secs(30);
+
+pub(super) struct FpsMeter {
+    /// None while Windows refuses it.
+    trace: Option<Trace>,
+    tried: Instant,
     last: LastRate,
+    screen: Option<Screen>,
+}
+
+/// A screen's count of the frames it showed, as of the last read.
+struct Screen {
+    monitor: HMONITOR,
+    adapter: LUID,
+    source: u32,
+    seen: (u32, Instant),
+}
+
+impl Screen {
+    fn open(monitor: HMONITOR) -> Option<Self> {
+        unsafe {
+            let mut info = MONITORINFOEXW::default();
+            info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+            if !GetMonitorInfoW(monitor, &mut info.monitorInfo).as_bool() {
+                return None;
+            }
+            let mut open = D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME { DeviceName: info.szDevice, ..Default::default() };
+            if D3DKMTOpenAdapterFromGdiDisplayName(&mut open).is_err() {
+                return None;
+            }
+            let _ = D3DKMTCloseAdapter(&D3DKMT_CLOSEADAPTER { hAdapter: open.hAdapter });
+            let (adapter, source) = (open.AdapterLuid, open.VidPnSourceId);
+            Some(Screen { monitor, adapter, source, seen: (shown(adapter, source)?, Instant::now()) })
+        }
+    }
+
+    /// Frames per second since the last read.
+    fn rate(&mut self) -> Option<f32> {
+        let now = (shown(self.adapter, self.source)?, Instant::now());
+        Some(shown_rate(std::mem::replace(&mut self.seen, now), now))
+    }
+}
+
+fn shown(adapter: LUID, source: u32) -> Option<u32> {
+    let mut query = D3DKMT_QUERYSTATISTICS { Type: D3DKMT_QUERYSTATISTICS_VIDPNSOURCE, AdapterLuid: adapter, ..Default::default() };
+    query.Anonymous.QueryVidPnSource = D3DKMT_QUERYSTATISTICS_QUERY_VIDPNSOURCE { VidPnSourceId: source };
+    unsafe { D3DKMTQueryStatistics(&query).is_ok().then(|| query.QueryResult.VidPnSourceInformation.GlobalInformation.Frame) }
+}
+
+fn shown_rate((before, from): (u32, Instant), (after, to): (u32, Instant)) -> f32 {
+    let (frames, seconds) = (after.wrapping_sub(before), to.duration_since(from).as_secs_f32());
+    if seconds <= 0.0 || frames as f32 / seconds > 2000.0 { 0.0 } else { frames as f32 / seconds }
 }
 
 /// What the game in front is doing.
@@ -170,9 +232,9 @@ pub(super) struct FpsReading {
     pub(super) mode: &'static str,
 }
 
-impl FpsMeter {
+impl Trace {
     /// None when tracing is refused, which is the case without admin rights.
-    pub(super) fn new() -> Option<Self> {
+    fn start() -> Option<Self> {
         stop_session(CONTROLTRACE_HANDLE::default());
         counts().lock().ok()?.clear();
         let mut buffer = properties();
@@ -200,20 +262,49 @@ impl FpsMeter {
             let _ = CloseTrace(trace);
         });
         RUNNING.store(session.Value, Ordering::Relaxed);
-        Some(FpsMeter { session, consumer: Some(consumer), last: LastRate::default() })
+        Some(Trace { session, consumer: Some(consumer) })
+    }
+}
+
+impl FpsMeter {
+    pub(super) fn new() -> Self {
+        FpsMeter { trace: Trace::start(), tried: Instant::now(), last: LastRate::default(), screen: None }
+    }
+
+    /// Windows refuses the trace, so only games that cover their screen are read.
+    pub(super) fn refused(&self) -> bool {
+        self.trace.is_none()
+    }
+
+    /// The frame rate of the screen that `window` covers; 0 on the first read of a screen.
+    fn screen_rate(&mut self, window: HWND) -> f32 {
+        let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST) };
+        if let Some(rate) = self.screen.as_mut().filter(|screen| screen.monitor == monitor).and_then(Screen::rate) {
+            return rate;
+        }
+        self.screen = Screen::open(monitor);
+        0.0
     }
 
     /// The game in front and its frame rate over the last `seconds`; None when nothing in front is a game.
     pub(super) fn read(&mut self) -> Option<FpsReading> {
+        if self.trace.is_none() && self.tried.elapsed() >= RETRY {
+            self.trace = Trace::start();
+            self.tried = Instant::now();
+        }
         let seen = std::mem::take(&mut *counts().lock().ok()?);
         let (window, pid) = foreground()?;
         let [primary, kernel] = seen.get(&pid).copied().unwrap_or_default();
-        let fps = self.last.steady(pid, if primary.n > 0 { primary } else { kernel }.rate(), Instant::now());
         let app = crate::foreground_app()?;
         let known = crate::game_name(&app);
         let stem = Path::new(&app.path).file_stem()?.to_str()?.to_lowercase();
         let mode = window_mode(window);
-        let game = known.is_some() || mode != "Windowed";
+        let traced = if primary.n > 0 { primary } else { kernel }.rate();
+        // The screen also counts what other programs draw on it, so it stands in only for a window that covers it.
+        let by_screen = self.trace.is_none() && mode != "Windowed";
+        let now = if by_screen { self.screen_rate(window) } else { self.screen = None; traced };
+        let fps = self.last.steady(pid, now, Instant::now());
+        let game = known.is_some() || (mode != "Windowed" && !by_screen);
         if fps <= 0.0 || (!game && (fps < WINDOWED_MIN_FPS || NOT_GAMES.contains(&stem.as_str()))) {
             return None;
         }
@@ -221,7 +312,7 @@ impl FpsMeter {
     }
 }
 
-impl Drop for FpsMeter {
+impl Drop for Trace {
     fn drop(&mut self) {
         RUNNING.store(0, Ordering::Relaxed);
         // A trace that already ended was taken over by another Open Dock: stopping now would end that one.
@@ -278,11 +369,35 @@ mod tests {
         assert_eq!(last.steady(7, 0.0, at(6)), 0.0, "the game stopped drawing");
     }
 
+    #[test]
+    fn screen_rate_survives_a_counter_that_wraps() {
+        let at = Instant::now();
+        let second = at + Duration::from_secs(1);
+        assert_eq!(shown_rate((100, at), (172, second)), 72.0);
+        assert_eq!(shown_rate((u32::MAX - 9, at), (62, second)), 72.0);
+        // A driver restart sets the counter back: that is no frame rate.
+        assert_eq!(shown_rate((5000, at), (3, second)), 0.0);
+        assert_eq!(shown_rate((100, at), (172, at)), 0.0);
+    }
+
+    /// Reads the game in front for 8 s from the screen's counter, as without a trace. Needs no admin rights.
+    #[test]
+    #[ignore]
+    fn fps_screen_live() {
+        let mut meter = FpsMeter { trace: None, tried: Instant::now(), last: LastRate::default(), screen: None };
+        for _ in 0..9 {
+            let window = foreground().map(|(window, _)| window);
+            println!("{:?} in front {:?} {:?}", meter.read().map(|r| (r.fps, r.game, r.mode)), crate::foreground_app().map(|app| app.path), window.map(window_mode));
+            std::thread::sleep(Duration::from_secs(1));
+        }
+    }
+
     /// Counts presents for 4 s with admin rights: `cargo test --lib fps_live -- --ignored --nocapture`.
     #[test]
     #[ignore = "needs admin rights and a program drawing"]
     fn fps_live() {
-        let mut meter = FpsMeter::new().expect("no trace session (run as admin)");
+        let mut meter = FpsMeter::new();
+        assert!(!meter.refused(), "no trace session (run as admin)");
         std::thread::sleep(std::time::Duration::from_secs(4));
         let seen = counts().lock().unwrap().clone();
         let mut rows: Vec<_> = seen.into_iter().collect();
