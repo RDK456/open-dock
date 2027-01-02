@@ -3604,5 +3604,317 @@
 "Pede sua digital, rosto ou PIN do celular ao abrir o app ou voltar após 15 segundos. O pareamento e o painel não mudam.",
 "Fragt beim Öffnen oder nach 15 Sekunden Abwesenheit nach Fingerabdruck, Gesicht oder Handy-PIN. Kopplung und Deck bleiben unverändert.",
 "ऐप खोलने पर या 15 सेकंड बाद लौटने पर फ़िंगरप्रिंट, चेहरा या फ़ोन PIN माँगता है। पेयरिंग और डेक वैसे ही रहते हैं।"
+],
+"page":[
+"página",
+"página",
+"Seite",
+"पेज"
+],
+"folder":[
+"carpeta",
+"pasta",
+"Ordner",
+"फ़ोल्डर"
+],
+"All changes saved":[
+"Todo guardado",
+"Tudo salvo",
+"Alles gespeichert",
+"सब सेव है"
+],
+"Could not save":[
+"No se pudo guardar",
+"Não foi possível salvar",
+"Speichern fehlgeschlagen",
+"सेव नहीं हुआ"
+],
+"{0} items · {1} of {2} cells · Drag to move or resize":[
+"{0} elementos · {1} de {2} celdas · Arrastra para mover o cambiar el tamaño",
+"{0} itens · {1} de {2} células · Arraste para mover ou redimensionar",
+"{0} Elemente · {1} von {2} Feldern · Ziehen zum Verschieben oder Ändern der Größe",
+"{0} आइटम · {2} में से {1} खाने · हिलाने या आकार बदलने के लिए खींचें"
+],
+"Buttons":[
+"Botones",
+"Botões",
+"Tasten",
+"बटन"
+],
+"Button":[
+"Botón",
+"Botão",
+"Taste",
+"बटन"
+],
+"Choose an application":[
+"Elige una aplicación",
+"Escolha um aplicativo",
+"Anwendung wählen",
+"ऐप्लिकेशन चुनें"
+],
+"Choose a file":[
+"Elige un archivo",
+"Escolha um arquivo",
+"Datei wählen",
+"फ़ाइल चुनें"
+],
+"Needs a second profile":[
+"Necesita un segundo perfil",
+"Precisa de um segundo perfil",
+"Braucht ein zweites Profil",
+"दूसरी प्रोफ़ाइल चाहिए"
+],
+"Needs a second page":[
+"Necesita una segunda página",
+"Precisa de uma segunda página",
+"Braucht eine zweite Seite",
+"दूसरा पेज चाहिए"
+],
+"Automatic by action":[
+"Automático según la acción",
+"Automático pela ação",
+"Automatisch nach Aktion",
+"एक्शन के अनुसार अपने आप"
+],
+"Your image":[
+"Tu imagen",
+"Sua imagem",
+"Dein Bild",
+"आपकी इमेज"
+],
+"Needs USB debugging turned on in the phone's Developer options.":[
+"Necesita la depuración USB activada en las Opciones de desarrollador del teléfono.",
+"Precisa da depuração USB ligada nas Opções do desenvolvedor do celular.",
+"USB-Debugging muss in den Entwickleroptionen des Handys eingeschaltet sein.",
+"फ़ोन के डेवलपर विकल्पों में USB डीबगिंग चालू होनी चाहिए।"
+],
+"iPhone USB data control needs a compatible MFi accessory. Use Wi-Fi on iOS.":[
+"El control por USB en iPhone necesita un accesorio MFi compatible. Usa Wi-Fi en iOS.",
+"O controle por USB no iPhone precisa de um acessório MFi compatível. Use Wi-Fi no iOS.",
+"USB-Steuerung am iPhone braucht kompatibles MFi-Zubehör. Nutze unter iOS WLAN.",
+"iPhone पर USB कंट्रोल के लिए MFi एक्सेसरी चाहिए। iOS पर Wi-Fi इस्तेमाल करें।"
+],
+"Page transitions, fades and previews that move. Turn off for a still, quieter app.":[
+"Transiciones, fundidos y vistas previas animadas. Desactívalo para una app más tranquila.",
+"Transições, efeitos e prévias animadas. Desligue para um app mais calmo.",
+"Seitenübergänge, Überblendungen und bewegte Vorschauen. Ausschalten für eine ruhigere App.",
+"पेज ट्रांज़िशन, फ़ेड और चलते प्रीव्यू। शांत ऐप के लिए बंद करें।"
+],
+"Pure AMOLED black, orange when on.":[
+"Negro AMOLED puro, naranja al activarse.",
+"Preto AMOLED puro, laranja quando ligado.",
+"Reines AMOLED-Schwarz, aktiv orange.",
+"शुद्ध AMOLED काला, चालू होने पर नारंगी।"
+],
+"Your phone picks its own.":[
+"Tu teléfono elige el suyo.",
+"O celular escolhe o dele.",
+"Dein Handy wählt sein eigenes.",
+"आपका फ़ोन अपना खुद चुनता है।"
+],
+"Light, dark, or match this PC.":[
+"Claro, oscuro o igual que este PC.",
+"Claro, escuro ou igual a este PC.",
+"Hell, dunkel oder wie dieser PC.",
+"लाइट, डार्क या इस PC जैसा।"
+],
+"This app and the phone take their accent colour from the wallpaper on your main display, the phone shows it as its background, and keys turn light or dark to stay readable on it. Follows Wallpaper Engine.":[
+"Esta app y el teléfono toman el color de acento del fondo de tu pantalla principal, el teléfono lo muestra de fondo y las teclas se aclaran u oscurecen para leerse bien. Sigue a Wallpaper Engine.",
+"Este app e o celular usam a cor de destaque do papel de parede da tela principal, o celular o mostra como fundo e as teclas clareiam ou escurecem para continuar legíveis. Segue o Wallpaper Engine.",
+"Diese App und das Handy übernehmen die Akzentfarbe vom Hintergrund deines Hauptbildschirms, das Handy zeigt ihn als Hintergrund, und Tasten werden heller oder dunkler, damit sie lesbar bleiben. Folgt Wallpaper Engine.",
+"यह ऐप और फ़ोन आपके मुख्य डिस्प्ले के वॉलपेपर से एक्सेंट रंग लेते हैं, फ़ोन उसे बैकग्राउंड में दिखाता है, और बटन पढ़ने लायक रहने के लिए हल्के या गहरे होते हैं। Wallpaper Engine के साथ चलता है।"
+],
+"Connect your phone once to load its current settings.":[
+"Conecta tu teléfono una vez para cargar sus ajustes.",
+"Conecte o celular uma vez para carregar as configurações dele.",
+"Verbinde dein Handy einmal, um seine Einstellungen zu laden.",
+"मौजूदा सेटिंग्स लोड करने के लिए फ़ोन एक बार कनेक्ट करें।"
+],
+"How the deck looks on your phone.":[
+"Cómo se ve el panel en tu teléfono.",
+"Como o painel aparece no celular.",
+"So sieht das Deck auf deinem Handy aus.",
+"आपके फ़ोन पर डेक कैसा दिखे।"
+],
+"Auto turns with the phone.":[
+"Automático gira con el teléfono.",
+"Automático gira com o celular.",
+"Automatisch dreht sich mit dem Handy.",
+"ऑटो फ़ोन के साथ घूमता है।"
+],
+"System follows the phone's own setting.":[
+"Sistema sigue el ajuste del teléfono.",
+"Sistema segue a configuração do celular.",
+"System folgt der Einstellung des Handys.",
+"सिस्टम फ़ोन की सेटिंग के अनुसार चलता है।"
+],
+"Match PC wallpaper, when on, uses the wallpaper's colour instead.":[
+"Si «Igualar el fondo del PC» está activado, se usa el color del fondo.",
+"Com “Combinar com o papel de parede do PC” ligado, usa a cor dele.",
+"Ist „An PC-Hintergrund anpassen“ an, gilt die Farbe des Hintergrunds.",
+"'PC वॉलपेपर से मिलाएँ' चालू होने पर वॉलपेपर का रंग इस्तेमाल होता है।"
+],
+"Behind the Deck and Touch screens, in the Classic look.":[
+"Detrás de las pantallas Panel y Táctil, en el estilo Clásico.",
+"Atrás das telas Painel e Toque, no visual Clássico.",
+"Hinter Deck und Touch, im Look „Klassisch“.",
+"क्लासिक लुक में डेक और टच स्क्रीन के पीछे।"
+],
+"Your own two colours behind the deck, in every look but Signal.":[
+"Tus dos colores detrás del panel, en todos los estilos menos Signal.",
+"Suas duas cores atrás do painel, em todos os visuais exceto Signal.",
+"Deine zwei Farben hinter dem Deck, in jedem Look außer Signal.",
+"Signal को छोड़कर हर लुक में डेक के पीछे आपके दो रंग।"
+],
+"Background image opacity":[
+"Opacidad de la imagen de fondo",
+"Opacidade da imagem de fundo",
+"Deckkraft des Hintergrundbilds",
+"बैकग्राउंड इमेज की अपारदर्शिता"
+],
+"For a picture chosen on the phone, or the PC wallpaper.":[
+"Para una imagen elegida en el teléfono o el fondo del PC.",
+"Para uma imagem escolhida no celular ou o papel de parede do PC.",
+"Für ein am Handy gewähltes Bild oder den PC-Hintergrund.",
+"फ़ोन पर चुनी इमेज या PC वॉलपेपर के लिए।"
+],
+"Gradient over image":[
+"Degradado sobre la imagen",
+"Gradiente sobre a imagem",
+"Verlauf über dem Bild",
+"इमेज के ऊपर ग्रेडिएंट"
+],
+"Low":[
+"Bajo",
+"Baixo",
+"Niedrig",
+"कम"
+],
+"Medium":[
+"Medio",
+"Médio",
+"Mittel",
+"मध्यम"
+],
+"High":[
+"Alto",
+"Alto",
+"Hoch",
+"ज़्यादा"
+],
+"Open Dock starts hidden in the tray (the taskbar's hidden icons) when you sign in, so your phone connects as soon as the PC is on.":[
+"Open Dock se inicia oculto en la bandeja (los iconos ocultos de la barra de tareas) al iniciar sesión, así tu teléfono se conecta en cuanto el PC está encendido.",
+"O Open Dock inicia oculto na bandeja (os ícones ocultos da barra de tarefas) quando você entra, e o celular conecta assim que o PC liga.",
+"Open Dock startet beim Anmelden versteckt im Infobereich (ausgeblendete Symbole der Taskleiste), damit sich dein Handy verbindet, sobald der PC an ist.",
+"साइन इन करते ही Open Dock ट्रे (टास्कबार के छिपे आइकन) में शुरू होता है, ताकि PC चालू होते ही फ़ोन कनेक्ट हो जाए।"
+],
+"AI control":[
+"Control por IA",
+"Controle por IA",
+"KI-Steuerung",
+"AI कंट्रोल"
+],
+"Let Claude, or any MCP client on this PC, list and press your deck keys. Only this PC can connect.":[
+"Permite que Claude, o cualquier cliente MCP de este PC, vea y pulse las teclas de tu panel. Solo este PC puede conectarse.",
+"Permite que o Claude, ou qualquer cliente MCP neste PC, liste e pressione as teclas do painel. Só este PC pode conectar.",
+"Erlaubt Claude oder einem MCP-Client auf diesem PC, deine Deck-Tasten zu sehen und zu drücken. Nur dieser PC kann sich verbinden.",
+"इस PC पर Claude या कोई MCP क्लाइंट आपके डेक के बटन देख और दबा सके। सिर्फ़ यही PC कनेक्ट हो सकता है।"
+],
+"Opens a GitHub issue with this PC’s Open Dock version and Windows build filled in. No names or files are included.":[
+"Abre un informe en GitHub con la versión de Open Dock y de Windows ya rellenadas. No incluye nombres ni archivos.",
+"Abre um relato no GitHub com a versão do Open Dock e do Windows preenchidas. Nenhum nome ou arquivo é incluído.",
+"Öffnet ein GitHub-Issue mit ausgefüllter Open-Dock- und Windows-Version. Ohne Namen oder Dateien.",
+"Open Dock और Windows का वर्शन भरकर GitHub issue खोलता है। कोई नाम या फ़ाइल शामिल नहीं होती।"
+],
+"Updates":[
+"Actualizaciones",
+"Atualizações",
+"Updates",
+"अपडेट"
+],
+"Check for updates automatically":[
+"Buscar actualizaciones automáticamente",
+"Procurar atualizações automaticamente",
+"Automatisch nach Updates suchen",
+"अपडेट अपने आप देखें"
+],
+"A guest phone gets play, skip and volume. Nothing else on this PC.":[
+"Un teléfono invitado controla la reproducción y el volumen. Nada más de este PC.",
+"Um celular convidado controla reprodução e volume. Nada mais neste PC.",
+"Ein Gasthandy steuert nur Wiedergabe und Lautstärke. Sonst nichts an diesem PC.",
+"गेस्ट फ़ोन सिर्फ़ चलाना, आगे बढ़ाना और वॉल्यूम कर सकता है। इस PC पर और कुछ नहीं।"
+],
+"Make a guest code":[
+"Crear un código de invitado",
+"Criar código de convidado",
+"Gastcode erstellen",
+"गेस्ट कोड बनाएँ"
+],
+"Phone activity":[
+"Actividad del teléfono",
+"Atividade do celular",
+"Handyaktivität",
+"फ़ोन की गतिविधि"
+],
+"Voice button":[
+"Botón de voz",
+"Botão de voz",
+"Sprachtaste",
+"आवाज़ बटन"
+],
+"Show Voice in the sidebar. Click it, then say commands into this PC’s mic until you click it again.":[
+"Muestra Voz en la barra. Haz clic y di comandos al micrófono de este PC hasta que vuelvas a hacer clic.",
+"Mostra Voz na barra. Clique e fale comandos no microfone deste PC até clicar de novo.",
+"Zeigt Sprache in der Leiste. Klicken und Befehle ins Mikrofon dieses PCs sprechen, bis du erneut klickst.",
+"बार में आवाज़ दिखाएँ। क्लिक करें, फिर दोबारा क्लिक करने तक इस PC के माइक में कमांड बोलें।"
+],
+"Back up decks…":[
+"Guardar copia de los paneles…",
+"Fazer backup dos painéis…",
+"Decks sichern…",
+"डेक का बैकअप लें…"
+],
+"Restore…":[
+"Restaurar…",
+"Restaurar…",
+"Wiederherstellen…",
+"रिस्टोर करें…"
+],
+"Key usage":[
+"Uso de teclas",
+"Uso das teclas",
+"Tastennutzung",
+"बटन का इस्तेमाल"
+],
+"Open Dock plugins":[
+"Plugins de Open Dock",
+"Plugins do Open Dock",
+"Open-Dock-Plugins",
+"Open Dock प्लगइन"
+],
+"Install Open Dock-native actions and widgets for your deck.":[
+"Instala acciones y widgets de Open Dock para tu panel.",
+"Instale ações e widgets do Open Dock no seu painel.",
+"Installiere Open-Dock-Aktionen und -Widgets für dein Deck.",
+"अपने डेक के लिए Open Dock एक्शन और विजेट इंस्टॉल करें।"
+],
+"Only install code from people you trust. Plugin scripts run as your PC user and may access your files and applications. Each deck button requires separate permission before it can run. Elgato Stream Deck packages are not supported.":[
+"Instala solo código de personas de confianza. Los scripts se ejecutan con tu usuario y pueden acceder a tus archivos y aplicaciones. Cada botón necesita permiso propio antes de ejecutarse. No se admiten paquetes de Elgato Stream Deck.",
+"Instale só código de pessoas em quem confia. Os scripts rodam com seu usuário e podem acessar seus arquivos e aplicativos. Cada botão precisa de permissão própria antes de rodar. Pacotes do Elgato Stream Deck não são compatíveis.",
+"Installiere nur Code von Personen, denen du vertraust. Plugin-Skripte laufen unter deinem Benutzerkonto und können auf Dateien und Programme zugreifen. Jede Taste braucht eine eigene Erlaubnis. Elgato-Stream-Deck-Pakete werden nicht unterstützt.",
+"सिर्फ़ भरोसेमंद लोगों का कोड इंस्टॉल करें। प्लगइन स्क्रिप्ट आपके PC यूज़र के रूप में चलती हैं और आपकी फ़ाइलों व ऐप्स तक पहुँच सकती हैं। हर बटन को चलने से पहले अलग अनुमति चाहिए। Elgato Stream Deck पैकेज समर्थित नहीं हैं।"
+],
+"No Open Dock plugins installed.":[
+"No hay plugins de Open Dock instalados.",
+"Nenhum plugin do Open Dock instalado.",
+"Keine Open-Dock-Plugins installiert.",
+"कोई Open Dock प्लगइन इंस्टॉल नहीं है।"
+],
+"My PC":[
+"Mi PC",
+"Meu PC",
+"Mein PC",
+"मेरा PC"
 ]
 }
