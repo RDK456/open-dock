@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PRODUCTIVITY_ENTRIES } from './info/productivity';
-import { ChevronDown, Plus, AppWindow, Bot, Clock, Disc3, Volume2, ClipboardList, File, FolderClosed, FolderOpen, Gauge, Globe, Image as ImageIcon, Info, Keyboard, Layers, Layers2, ListOrdered, MicVocal, Music, Package, Play, Search, Settings2, SlidersHorizontal, Terminal, TextCursorInput } from 'lucide-react';
+import { ChevronDown, Clapperboard, Plus, AppWindow, Bot, Clock, Disc3, Volume2, ClipboardList, File, FolderClosed, FolderOpen, Gauge, Globe, Image as ImageIcon, Info, Keyboard, Layers, Layers2, ListOrdered, MicVocal, Music, Package, Play, Search, Settings2, SlidersHorizontal, Terminal, TextCursorInput } from 'lucide-react';
 import { WIDGET_DESIGNS } from './SliderSettings';
 import { WIDGET_CATEGORIES, widgetMeta, type WidgetCategory } from './widget-catalog';
 
@@ -40,7 +40,7 @@ export const INFO_ENTRIES: [string, string, string][] = [
 ];
 
 export type WidgetChoice = { kind: 'clock' } | { kind: 'now_playing' } | { kind: 'lyrics' } | { kind: 'windows' } | { kind: 'claude' } | { kind: 'clipboard' } | { kind: 'wallpaper' } | { kind: 'info'; face: string } | { kind: 'slider'; face: string } | { kind: 'audio'; face: string } | { kind: 'music'; face: string } | { kind: 'pc_stats' } | { kind: 'pet' } | { kind: 'plugin'; pluginId: string; widgetId: string };
-export type ButtonPreset = 'hotkey' | 'media' | 'launch_app' | 'launch_file' | 'launch_folder' | 'type_text' | 'open_url' | 'run_script' | 'sequence' | 'select_page' | 'select_profile';
+export type ButtonPreset = 'hotkey' | 'media' | 'launch_app' | 'launch_file' | 'launch_folder' | 'type_text' | 'open_url' | 'run_script' | 'sequence' | 'macro' | 'select_page' | 'select_profile';
 export type LibraryChoice = WidgetChoice | { kind: 'button'; preset: ButtonPreset } | { kind: 'plugin_action'; pluginId: string; actionId: string } | { kind: 'folder' };
 
 type Entry = { key: string; icon: React.ReactNode; title: string; detail: string; choice: LibraryChoice; disabled?: string };
@@ -72,6 +72,7 @@ export function DeckLibrary({ shelf = false, pluginActions, pluginWidgets, targe
     { key: 'open_url', icon: <Globe size={16} />, title: 'Open website', detail: 'A page in your browser', choice: { kind: 'button', preset: 'open_url' } },
     { key: 'run_script', icon: <Terminal size={16} />, title: 'Run script', detail: 'A local script on this PC', choice: { kind: 'button', preset: 'run_script' } },
     { key: 'sequence', icon: <ListOrdered size={16} />, title: 'Sequence', detail: 'Several steps in a row', choice: { kind: 'button', preset: 'sequence' } },
+    { key: 'macro', icon: <Clapperboard size={16} />, title: 'Record a macro', detail: 'Your keys and clicks, played back', choice: { kind: 'button', preset: 'macro' } },
     { key: 'select_page', icon: <Layers size={16} />, title: 'Switch page', detail: 'Jump to another page', choice: { kind: 'button', preset: 'select_page' }, disabled: canSwitchPage ? undefined : 'Needs a second page' },
     { key: 'select_profile', icon: <Layers2 size={16} />, title: 'Switch profile', detail: 'Jump to another profile', choice: { kind: 'button', preset: 'select_profile' }, disabled: canSwitchProfile ? undefined : 'Needs a second profile' },
     { key: 'folder', icon: <FolderClosed size={16} />, title: 'Folder', detail: 'Opens its own grid', choice: { kind: 'folder' }, disabled: inFolder ? 'Folders cannot hold folders' : undefined },

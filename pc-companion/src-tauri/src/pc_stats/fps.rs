@@ -7,7 +7,7 @@
 use std::{
     collections::HashMap,
     path::Path,
-    sync::{Mutex, OnceLock},
+    sync::{atomic::{AtomicU64, Ordering}, Mutex, OnceLock},
     thread::JoinHandle,
     time::{Duration, Instant},
 };
@@ -145,6 +145,17 @@ fn stop_session(handle: CONTROLTRACE_HANDLE) {
     }
 }
 
+/// The running trace's handle, 0 without one: quitting ends the app before the meter is dropped.
+static RUNNING: AtomicU64 = AtomicU64::new(0);
+
+/// Ends the trace when the app quits; Windows would keep it running otherwise.
+pub(crate) fn stop_on_quit() {
+    let handle = RUNNING.swap(0, Ordering::Relaxed);
+    if handle != 0 {
+        stop_session(CONTROLTRACE_HANDLE { Value: handle });
+    }
+}
+
 /// A running trace. Dropping it stops the session.
 pub(super) struct FpsMeter {
     session: CONTROLTRACE_HANDLE,
@@ -188,6 +199,7 @@ impl FpsMeter {
             let _ = ProcessTrace(&[trace], None, None);
             let _ = CloseTrace(trace);
         });
+        RUNNING.store(session.Value, Ordering::Relaxed);
         Some(FpsMeter { session, consumer: Some(consumer), last: LastRate::default() })
     }
 
@@ -211,6 +223,7 @@ impl FpsMeter {
 
 impl Drop for FpsMeter {
     fn drop(&mut self) {
+        RUNNING.store(0, Ordering::Relaxed);
         // A trace that already ended was taken over by another Open Dock: stopping now would end that one.
         if self.consumer.as_ref().is_some_and(|consumer| !consumer.is_finished()) {
             stop_session(self.session);

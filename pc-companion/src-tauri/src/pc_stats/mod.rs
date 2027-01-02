@@ -12,6 +12,8 @@ mod amd;
 #[cfg(windows)]
 mod fps;
 #[cfg(windows)]
+pub(crate) use fps::stop_on_quit as stop_fps_trace;
+#[cfg(windows)]
 mod intel;
 #[cfg(target_os = "macos")]
 mod macos;

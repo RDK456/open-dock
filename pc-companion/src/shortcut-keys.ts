@@ -15,12 +15,12 @@ export function mainKey(code: string): string | null {
   return NAMED[code] ?? null;
 }
 
-/** A recorded press as the PC's key list: modifiers in a fixed order, then the key. Null without a modifier. */
+/** A recorded press as the PC's key list: modifiers in a fixed order, then the key. Null for a key that can't be sent. */
 export function shortcutFromPress(press: { code: string; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; metaKey: boolean }): string[] | null {
   const key = mainKey(press.code);
   const held = [press.ctrlKey, press.altKey, press.shiftKey, press.metaKey];
   const modifiers = MODIFIERS.filter((_, index) => held[index]);
-  return key && modifiers.length ? [...modifiers, key] : null;
+  return key ? [...modifiers, key] : null;
 }
 
 /** Shortcuts people reach for, grouped for the list. Ctrl+Alt+Delete is missing on purpose: Windows lets no app send it. */

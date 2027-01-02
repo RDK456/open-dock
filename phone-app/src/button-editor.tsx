@@ -40,7 +40,7 @@ export function ButtonEditor({ target, onClose }: { target: EditTarget; onClose:
     if (kind === 'type_text') return text.trim() ? { type: 'type_text', text } : 'Enter the text to type';
     if (kind === 'open_url') return /^https?:\/\/\S+$/i.test(url.trim()) ? { type: 'open_url', url: url.trim() } : 'Enter a web address starting with https://';
     const parts = keys.toUpperCase().split('+').map((key) => key.trim()).filter(Boolean);
-    return parts.length >= 2 ? { type: 'hotkey', keys: parts } : 'Enter a shortcut such as CTRL+C';
+    return parts.length ? { type: 'hotkey', keys: parts } : 'Enter a shortcut such as CTRL+C, or one key such as F5';
   };
   const fallbackLabel = () => kind === 'media' ? MEDIA.find(([value]) => value === media)![1] : kind === 'system' ? (SYSTEM.find(([value]) => value === system)?.[1] ?? system) : kind === 'hotkey' ? keys.toUpperCase() : kind === 'open_url' ? url.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0] : text;
 
@@ -87,7 +87,7 @@ export function ButtonEditor({ target, onClose }: { target: EditTarget; onClose:
             {kind === 'open_url' ? <TextInput style={styles.input} value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://" placeholderTextColor={colors.faint} /> : null}
             <Text style={styles.label}>Border</Text>
             {chips([['boxed', 'Boxed'], ['bare', 'Borderless']], edge, setEdge)}
-          </> : <Text style={styles.note}>{target.button?.label} opens apps, files, scripts or plugins. Change it in Open Dock on the PC.</Text>}
+          </> : <Text style={styles.note}>{target.button?.label} opens apps, files, scripts, macros or plugins. Change it in Open Dock on the PC.</Text>}
           {target.button && action?.type !== 'open_folder' && otherPages.length ? <>
             <Text style={styles.label}>Move to page</Text>
             <View style={styles.chips}>

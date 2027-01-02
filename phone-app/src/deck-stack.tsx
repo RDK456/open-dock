@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { pageTabs } from './key-drag';
 import { haptic, motionOn, setPrefs, TURNS, usePrefs } from './prefs';
 import { WidgetInk, type Scheme, useStyles, useTheme, type Colors } from './theme';
 
@@ -12,7 +13,7 @@ export function PageChips({ pages, index, onChange, onLongPress, style }: { page
   // Console draws pages as plain tabs with a line under the current one.
   const plain = look === 'faceplate';
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.chipScroll, style]} contentContainerStyle={styles.chips}>
-    {pages.map((page, at) => <Pressable key={page.id} style={[styles.chip, { borderRadius: surface.chipRadius >= 100 ? 999 : surface.chipRadius + 7 }, at === index && styles.chipOn, plain && { borderRadius: 0, backgroundColor: 'transparent', paddingHorizontal: 6, borderBottomWidth: 3, borderBottomColor: at === index ? colors.accent : 'transparent' }]} onPress={() => { if (at !== index) { haptic.select(); onChange(at); } }} onLongPress={onLongPress} accessibilityRole="tab" accessibilityLabel={`${page.name}, page ${at + 1} of ${pages.length}`} accessibilityState={{ selected: at === index }}>
+    {pages.map((page, at) => <Pressable key={page.id} ref={(tab) => { if (tab) pageTabs.set(page.id, tab); else pageTabs.delete(page.id); }} style={[styles.chip, { borderRadius: surface.chipRadius >= 100 ? 999 : surface.chipRadius + 7 }, at === index && styles.chipOn, plain && { borderRadius: 0, backgroundColor: 'transparent', paddingHorizontal: 6, borderBottomWidth: 3, borderBottomColor: at === index ? colors.accent : 'transparent' }]} onPress={() => { if (at !== index) { haptic.select(); onChange(at); } }} onLongPress={onLongPress} accessibilityRole="tab" accessibilityLabel={`${page.name}, page ${at + 1} of ${pages.length}`} accessibilityState={{ selected: at === index }}>
       <Text style={[styles.chipText, at === index && styles.chipTextOn, plain && at === index && { color: colors.text }]} numberOfLines={1}>{page.name}</Text>
     </Pressable>)}
   </ScrollView>;

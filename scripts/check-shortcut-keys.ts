@@ -11,7 +11,7 @@ assert.deepEqual(press('Delete', { altKey: true, ctrlKey: true }), ['CTRL', 'ALT
 assert.deepEqual(press('ArrowRight', { metaKey: true, ctrlKey: true }), ['CTRL', 'META', 'RIGHT']);
 assert.deepEqual(press('Numpad7', { altKey: true }), ['ALT', '7']);
 // A key alone, a modifier alone, or a key the PC can't send records nothing.
-assert.equal(press('KeyA'), null);
+assert.deepEqual(press('F5'), ['F5']);
 assert.equal(press('ControlLeft', { ctrlKey: true }), null);
 assert.equal(press('Semicolon', { ctrlKey: true }), null);
 

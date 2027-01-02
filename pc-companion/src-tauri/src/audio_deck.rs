@@ -62,6 +62,8 @@ pub(crate) struct Settings {
     pub(crate) profiles: Vec<Profile>,
     /// Phones may listen to this PC's sound (off until turned on here).
     pub(crate) allow_listening: bool,
+    /// Windows' Do Not Disturb goes on while a game is in front (off until turned on here).
+    pub(crate) quiet_games: bool,
     /// The output listening captures; "" is the default output.
     pub(crate) listen_device: String,
     /// SoundVolumeView.exe, which app routing uses (Windows has no public call to route one app).
@@ -80,6 +82,7 @@ impl Default for Settings {
             pads: Vec::new(),
             profiles: Vec::new(),
             allow_listening: false,
+            quiet_games: false,
             listen_device: String::new(),
             sound_volume_view: String::new(),
             spotify_client_id: String::new(),
@@ -506,6 +509,11 @@ pub(crate) fn capture_profile() -> Result<Profile, String> {
         .chain(audio.apps.iter().map(|a| Level { kind: "app".into(), id: a.app.clone(), volume: a.volume, muted: a.muted }))
         .collect();
     Ok(Profile { id: format!("profile-{:012x}", rand::random::<u64>() >> 16), label: "Audio profile".into(), defaults, levels })
+}
+
+#[cfg(windows)]
+pub(crate) fn quiet_games() -> bool {
+    settings().quiet_games
 }
 
 /// An audio profile named "Game" is applied when a game comes to the front.

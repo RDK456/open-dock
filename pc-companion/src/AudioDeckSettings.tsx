@@ -8,7 +8,7 @@ import { PanelSection } from './SettingsPanel';
 type Pad = { id: string; kind: string; label: string; target: string; device: string; value: number };
 type Profile = { id: string; label: string; defaults: Record<string, string>; levels: unknown[] };
 type Settings = {
-  pads: Pad[]; profiles: Profile[]; allowListening: boolean; listenDevice: string; soundVolumeView: string;
+  pads: Pad[]; profiles: Profile[]; allowListening: boolean; quietGames: boolean; listenDevice: string; soundVolumeView: string;
   spotifyClientId: string; spotifyDevice: string; plexUrl: string; plexToken: string; plexPlayer: string;
 };
 type Status = { devices: { id: string; name: string; direction: string }[]; apps: { app: string }[]; midi: string[]; spotify: boolean; redirect: string };
@@ -65,6 +65,7 @@ export function AudioDeckSettings({ face }: { face: string }) {
   if (face === 'listen') {
     return <PanelSection title="Listening">
       <label className="widget-screen-toggle"><input type="checkbox" checked={settings.allowListening} onChange={(event) => save({ ...settings, allowListening: event.target.checked })} /> Let phones listen to this PC’s sound</label>
+      <label className="widget-screen-toggle"><input type="checkbox" checked={settings.quietGames} onChange={(event) => save({ ...settings, quietGames: event.target.checked })} /> Do Not Disturb while a game is in front</label>
       <div className="panel-field"><span className="clock-settings-label">Output</span>
         <DeckSelect value={settings.listenDevice} options={[{ value: '', label: 'Default output' }, ...outputs.map((device) => ({ value: device.id, label: device.name }))]} onChange={(value) => save({ ...settings, listenDevice: value })} />
       </div>

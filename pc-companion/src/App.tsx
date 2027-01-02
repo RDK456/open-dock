@@ -19,6 +19,7 @@ import {
   Package,
   LayoutDashboard,
   ListOrdered,
+  Clapperboard,
   Mic,
   Monitor,
   Music,
@@ -100,12 +101,13 @@ import type { PetOptions } from "./pet";
 import { DeckLibrary, type LibraryChoice } from "./DeckLibrary";
 import { AppPicker } from "./AppPicker";
 import { DeckSelect } from "./DeckSelect";
+import { MacroEditor, type MacroAction } from "./MacroEditor";
 import { PanelHeader, PanelSection } from "./SettingsPanel";
 import { CameraPanel } from "./CameraPanel";
 import { ServicesSettings } from "./ServicesSettings";
-import { applyPageMove, clonePage, copyName, fitBytes, freshId, planPageMove, reorderProfile, type MoveDecisions, type MoveRequest, type Resolution } from "./deck-move";
+import { MAX_PAGES, applyPageMove, clonePage, copyName, fitBytes, freshId, planPageMove, reorderProfile, type MoveDecisions, type MoveRequest, type Resolution } from "./deck-move";
 import { canReceiveIcon, type IconTarget } from "./deck-icons";
-import { COMMON_SHORTCUTS, mainKey, shortcutFromPress } from "./shortcut-keys";
+import { COMMON_SHORTCUTS, shortcutFromPress } from "./shortcut-keys";
 import { buttonPlacement, canPlaceWidgetItem, defaultSpan, firstWidgetPlacement, fitPlacement, swapPlacements } from "./deck-grid";
 import { phoneGridShape, widgetBlockSize, type WidgetSurface } from "./now-playing-layout";
 import { version } from "../package.json";
@@ -137,7 +139,7 @@ const SYSTEM_COMMANDS: [SystemCommand, string][] = [['screenshot', 'Screenshot']
 type MediaCommand = 'play_pause' | 'next_track' | 'previous_track' | 'volume_up' | 'volume_down' | 'mute';
 const MEDIA_COMMANDS: [MediaCommand, string][] = [['play_pause', 'Play / Pause'], ['next_track', 'Next track'], ['previous_track', 'Previous track'], ['volume_up', 'Volume up'], ['volume_down', 'Volume down'], ['mute', 'Mute']];
 type DeckStep = { type: 'media'; command: MediaCommand } | { type: 'hotkey'; keys: string[] } | { type: 'launch_app'; app: string } | { type: 'launch_file'; path: string } | { type: 'launch_folder'; path: string } | { type: 'type_text'; text: string } | { type: 'open_url'; url: string } | { type: 'delay'; ms: number };
-type DeckAction = DeckStep | { type: 'run_script'; path: string; allowOnPc: boolean } | { type: 'plugin_action'; pluginId: string; actionId: string; allowOnPc: boolean; inputs: Record<string, string> } | { type: 'launch_app'; app: string } | { type: 'sequence'; steps: DeckStep[] } | { type: 'select_profile'; profileId: string } | { type: 'select_page'; pageId: string } | { type: 'open_folder'; folderId: string } | { type: 'system'; command: SystemCommand };
+type DeckAction = DeckStep | MacroAction | { type: 'run_script'; path: string; allowOnPc: boolean } | { type: 'plugin_action'; pluginId: string; actionId: string; allowOnPc: boolean; inputs: Record<string, string> } | { type: 'launch_app'; app: string } | { type: 'sequence'; steps: DeckStep[] } | { type: 'select_profile'; profileId: string } | { type: 'select_page'; pageId: string } | { type: 'open_folder'; folderId: string } | { type: 'system'; command: SystemCommand };
 type OpenDockPluginInput = { id: string; label: string; type: 'text' | 'number' | 'select'; default: string; options: string[]; optionLabels: string[] };
 type OpenDockPluginWidget = { id: string; name: string; description: string; type: 'text'; inputs: OpenDockPluginInput[] };
 type OpenDockPlugin = { id: string; name: string; version: string; description: string; actions: { id: string; name: string; description: string; script: string; inputs: OpenDockPluginInput[] }[]; widgets: OpenDockPluginWidget[] };
@@ -1196,6 +1198,7 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
       if (preset === 'type_text') return spec('Type text', { type: 'type_text', text: 'Hello from Open Dock' });
       if (preset === 'open_url') return spec('Website', { type: 'open_url', url: 'https://www.google.com' });
       if (preset === 'sequence') return spec('Sequence', { type: 'sequence', steps: [{ type: 'media', command: 'play_pause' }] });
+      if (preset === 'macro') return spec('Macro', { type: 'macro', events: [], allowOnPc: true });
       if (preset === 'select_page') {
         const other = profile.pages.find((item) => item.id !== page.id);
         if (!other) return setError('Add a second page first.');
@@ -1876,13 +1879,15 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
   }
 
   // --- Sharing a profile as a file. Auto-switch apps stay behind (they name apps on this PC), and imports can't run scripts until you allow it.
-  async function exportProfile(source: DeckProfile) {
+  // With `only`, the file holds that page alone; importing it adds the page to the open profile.
+  async function exportProfile(source: DeckProfile, only?: DeckPage) {
     setMenu(null);
     try {
-      const path = await saveFileDialog({ defaultPath: `${source.name.replace(/[\/:*?"<>|]/g, '_')}.json`, filters: [{ name: 'Open Dock profile', extensions: ['json'] }] });
+      const path = await saveFileDialog({ defaultPath: `${(only ?? source).name.replace(/[\/:*?"<>|]/g, '_')}.json`, filters: [{ name: only ? 'Open Dock page' : 'Open Dock profile', extensions: ['json'] }] });
       if (!path) return;
-      const data = { format: PROFILE_FILE_FORMAT, version: 1, profile: { ...source, autoSwitchApps: [], autoSwitchEnabled: false } };
+      const data = { format: PROFILE_FILE_FORMAT, version: 1, ...(only ? { kind: 'page' } : {}), profile: { ...source, ...(only ? { name: only.name, pages: [only], activePageId: only.id, defaultPageId: only.id } : {}), autoSwitchApps: [], autoSwitchEnabled: false } };
       await invoke('write_text_file', { path, contents: JSON.stringify(data, null, 2) });
+      if (/"type":"(type_text|macro)"/.test(JSON.stringify(data))) setError('Saved. This file includes text or macros from your keys, so check it holds nothing private before sharing it.');
     } catch (cause) {
       setError(String(cause));
     }
@@ -1890,55 +1895,81 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
 
   async function importProfile(file: File) {
     if (file.size > 5_000_000) return setError('That file is too large to be an Open Dock profile.');
-    if (deck.profiles.length >= 32) return setError('You can create up to 32 profiles.');
     try {
       const data = JSON.parse(await file.text());
       const raw = data?.format === PROFILE_FILE_FORMAT && data.version === 1 ? data.profile : null;
       const wellFormed = raw && typeof raw.name === 'string' && Array.isArray(raw.pages) && raw.pages.length > 0 && raw.pages.length <= 32
         && raw.pages.every((item: DeckPage) => item && typeof item.name === 'string' && Array.isArray(item.buttons) && Array.isArray(item.widgets) && Array.isArray(item.folders));
       if (!wellFormed) return setError('This is not an Open Dock profile file.');
-      const source = raw as DeckProfile;
-      const pages = source.pages.map((item) => clonePage(item, item.name));
-      const pageIds = new Map(source.pages.map((item, index) => [item.id, pages[index].id]));
-      const indexOf = (id: string) => Math.max(0, source.pages.findIndex((item) => item.id === id));
-      let switchedOff = 0;
-      let dropped = 0;
-      // Returns null when the action can't mean anything on this PC (it points at a profile or page that isn't here).
-      const adapt = (action: DeckAction): DeckAction | null => {
-        if (action.type === 'select_profile') return null;
-        if (action.type === 'select_page') return pageIds.has(action.pageId) ? { ...action, pageId: pageIds.get(action.pageId)! } : null;
-        if ((action.type === 'run_script' || action.type === 'plugin_action') && action.allowOnPc) { switchedOff++; return { ...action, allowOnPc: false }; }
-        return action;
-      };
-      const taken = deck.profiles.map((item) => item.name);
-      const base = fitBytes(source.name, 32) || 'Imported profile';
-      const imported: DeckProfile = {
-        id: freshId('profile'),
-        name: taken.some((name) => name.toLowerCase() === base.toLowerCase()) ? copyName(base, taken, 32) : base,
-        pages,
-        activePageId: pages[indexOf(source.defaultPageId || source.activePageId)].id,
-        defaultPageId: pages[indexOf(source.defaultPageId || source.pages[0].id)].id,
-        autoSwitchApps: [],
-        autoSwitchEnabled: false,
-      };
-      const [rewritten] = rewriteButtons([imported], (button) => {
-        const action = adapt(button.action);
-        if (!action) { dropped++; return null; }
-        const { longPress, ...rest } = button;
-        const press = longPress ? adapt(longPress) : null;
-        return { ...rest, action, ...(press ? { longPress: press } : {}) };
-      });
-      const next = { ...deck, activeProfileId: rewritten.id, profiles: [...deck.profiles, rewritten] };
-      setWorkingConfig(next);
-      setProfileId(rewritten.id);
-      setPageId(rewritten.activePageId);
-      setButtonId('');
-      setWidgetId('');
-      await save(next);
-      if (switchedOff || dropped) setError(`Imported “${rewritten.name}”.${switchedOff ? ` ${switchedOff} script or plugin key${switchedOff === 1 ? ' is' : 's are'} switched off until you allow ${switchedOff === 1 ? 'it' : 'them'}.` : ''}${dropped ? ` ${dropped} key${dropped === 1 ? '' : 's'} that switched to profiles or pages not in this file ${dropped === 1 ? 'was' : 'were'} removed.` : ''}`);
+      await addShared(raw as DeckProfile, data.kind === 'page');
     } catch (cause) {
       setError(cause instanceof SyntaxError ? 'That file is not valid JSON.' : String(cause));
     }
+  }
+
+  async function importStreamDeck() {
+    setError('');
+    try {
+      const found = await invoke<{ profile: DeckProfile; skipped: string[] } | null>('read_stream_deck_profile');
+      if (!found) return;
+      const pictures: Promise<void>[] = [];
+      rewriteButtons([found.profile], (button) => {
+        if (button.appIconData) pictures.push(fitKeyImage(button.appIconData).then((data) => { button.appIconData = data; }, () => { button.appIconData = undefined; button.icon = 'auto'; }));
+        return button;
+      });
+      await Promise.all(pictures);
+      const { skipped } = found;
+      await addShared(found.profile, false, skipped.length ? ` Open Dock has no match for ${skipped.length} ${skipped.length === 1 ? 'key' : 'keys'}: ${skipped.slice(0, 5).join(', ')}${skipped.length > 5 ? '…' : ''}.` : '');
+    } catch (cause) {
+      setError(String(cause));
+    }
+  }
+
+  // Adds a profile made elsewhere, or only its page to the open profile. Nothing in it may run scripts, plugins or macros until allowed here.
+  async function addShared(source: DeckProfile, asPage: boolean, note = '') {
+    if (!asPage && deck.profiles.length >= 32) return setError('You can create up to 32 profiles.');
+    if (asPage && profile.pages.length >= MAX_PAGES) return setError(`Profiles can have up to ${MAX_PAGES} pages.`);
+    const pageNames = profile.pages.map((item) => item.name);
+    const pages = source.pages.map((item) => clonePage(item, asPage && pageNames.some((name) => name.toLowerCase() === item.name.toLowerCase()) ? copyName(item.name, pageNames, 24, 'number') : item.name));
+    const pageIds = new Map(source.pages.map((item, index) => [item.id, pages[index].id]));
+    const indexOf = (id: string) => Math.max(0, source.pages.findIndex((item) => item.id === id));
+    let switchedOff = 0;
+    let dropped = 0;
+    // Returns null when the action can't mean anything on this PC (it points at a profile or page that isn't here).
+    const adapt = (action: DeckAction): DeckAction | null => {
+      if (action.type === 'select_profile') return null;
+      if (action.type === 'select_page') return pageIds.has(action.pageId) ? { ...action, pageId: pageIds.get(action.pageId)! } : null;
+      if ((action.type === 'run_script' || action.type === 'plugin_action' || action.type === 'macro') && action.allowOnPc) { switchedOff++; return { ...action, allowOnPc: false }; }
+      return action;
+    };
+    const taken = deck.profiles.map((item) => item.name);
+    const base = fitBytes(source.name, 32) || 'Imported profile';
+    const imported: DeckProfile = {
+      id: freshId('profile'),
+      name: taken.some((name) => name.toLowerCase() === base.toLowerCase()) ? copyName(base, taken, 32) : base,
+      pages,
+      activePageId: pages[indexOf(source.defaultPageId || source.activePageId)].id,
+      defaultPageId: pages[indexOf(source.defaultPageId || source.pages[0].id)].id,
+      autoSwitchApps: [],
+      autoSwitchEnabled: false,
+    };
+    const [rewritten] = rewriteButtons([imported], (button) => {
+      const action = adapt(button.action);
+      if (!action) { dropped++; return null; }
+      const { longPress, ...rest } = button;
+      const press = longPress ? adapt(longPress) : null;
+      return { ...rest, action, ...(press ? { longPress: press } : {}) };
+    });
+    const next = asPage
+      ? { ...deck, activeProfileId: profile.id, profiles: deck.profiles.map((item) => item.id === profile.id ? { ...item, pages: [...item.pages, rewritten.pages[0]], activePageId: rewritten.pages[0].id } : item) }
+      : { ...deck, activeProfileId: rewritten.id, profiles: [...deck.profiles, rewritten] };
+    setWorkingConfig(next);
+    setProfileId(next.activeProfileId);
+    setPageId(rewritten.activePageId);
+    setButtonId('');
+    setWidgetId('');
+    await save(next);
+    if (switchedOff || dropped || note) setError(`Imported “${rewritten.name}”.${switchedOff ? ` ${switchedOff} script, plugin or macro key${switchedOff === 1 ? ' is' : 's are'} switched off until you allow ${switchedOff === 1 ? 'it' : 'them'}.` : ''}${dropped ? ` ${dropped} key${dropped === 1 ? '' : 's'} that switched to profiles or pages not in this file ${dropped === 1 ? 'was' : 'were'} removed.` : ''}${note}`);
   }
 
   // --- Reordering and moving pages and profiles.
@@ -2165,7 +2196,7 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
           </div>;
         })}
       </div>
-      <div className="deck-rail-foot"><button type="button" className="secondary-button" onClick={addProfile} disabled={busy || deck.profiles.length >= 32}><Plus size={14} /> New profile</button><button type="button" className="secondary-button" onClick={() => importInputRef.current?.click()} disabled={busy || deck.profiles.length >= 32}>Import…</button><input ref={importInputRef} type="file" accept=".json,application/json" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void importProfile(file); }} /></div>
+      <div className="deck-rail-foot"><button type="button" className="secondary-button" onClick={addProfile} disabled={busy || deck.profiles.length >= 32}><Plus size={14} /> New profile</button><button type="button" className="secondary-button" onClick={() => importInputRef.current?.click()} disabled={busy}>Import…</button><button type="button" className="secondary-button" onClick={() => void importStreamDeck()} disabled={busy || deck.profiles.length >= 32}>From Stream Deck…</button><input ref={importInputRef} type="file" accept=".json,application/json" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void importProfile(file); }} /></div>
     </aside>
     <div className="deck-main">
       <div className="deck-main-head">
@@ -2272,6 +2303,7 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
         {menu.kind === 'page' && menuPage ? <>
           <button type="button" role="menuitem" onClick={() => startRename('page', menuPage.id, menuProfile.id, menuPage.name)}>Rename</button>
           <button type="button" role="menuitem" disabled={menuProfile.pages.length >= 8} onClick={() => duplicatePage(menuProfile, menuPage)}>Duplicate</button>
+          <button type="button" role="menuitem" onClick={() => void exportProfile(menuProfile, menuPage)}>Share as file…</button>
           <button type="button" role="menuitem" disabled={(menuProfile.defaultPageId || menuProfile.pages[0].id) === menuPage.id} onClick={() => setDefaultPage(menuProfile, menuPage.id)}>Set as default page</button>
           <hr />
           <button type="button" role="menuitem" disabled={menuProfile.pages[0].id === menuPage.id} onClick={() => stepRow('page', menuProfile.id, menuPage.id, -1)}>Move up <kbd>Alt ↑</kbd></button>
@@ -2438,6 +2470,7 @@ function autoIcon(action: DeckAction, playback: PlaybackState) {
   if (action.type === 'plugin_action') return Package;
   if (action.type === 'run_script') return File;
   if (action.type === 'sequence') return ListOrdered;
+  if (action.type === 'macro') return Clapperboard;
   if (action.type === 'open_folder') return FolderClosed;
   if (action.type === 'select_profile') return Layers2;
   if (action.type === 'select_page') return PanelsTopLeft;
@@ -2472,7 +2505,7 @@ function ShortcutField({ label, keys, disabled, onChange }: { label: string; key
     if (event.code === 'Escape' && !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) return stop();
     const next = shortcutFromPress(event);
     if (next) { onChange(next); stop(); return; }
-    setHint(mainKey(event.code) ? 'Hold Ctrl, Alt, Shift or Win with the key.' : "That key can't be sent. Use a letter, number, F-key, arrow or Enter, Tab, Delete…");
+    setHint("That key can't be sent. Use a letter, number, F-key, arrow or Enter, Tab, Delete…");
   }
   return <div className="shortcut-field">
     <span className="shortcut-field-label">{label}</span>
@@ -2485,10 +2518,13 @@ function ShortcutField({ label, keys, disabled, onChange }: { label: string; key
   </div>;
 }
 
-// A color icon (Papirus, GPL-3.0, like this app) becomes the key's image: drawn to a PNG, as big as a button can carry.
-async function colorIconPng(svg: string): Promise<string> {
+// A color icon (Papirus, GPL-3.0, like this app) becomes the key's image.
+const colorIconPng = (svg: string) => fitKeyImage(`data:image/svg+xml,${encodeURIComponent(svg)}`);
+
+// Draws a picture to a PNG as big as a button can carry.
+async function fitKeyImage(source: string): Promise<string> {
   const image = new Image();
-  image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  image.src = source;
   await image.decode();
   for (const size of [256, 160, 96]) {
     const canvas = document.createElement('canvas');
@@ -2647,7 +2683,7 @@ function ButtonProperties({ button, busy, isMacos, profiles, pages, plugins, onC
     }
   }
   const isWindowsShortcut = !isMacos && app.toLowerCase().endsWith('.lnk');
-  const actionOptions = [['media', 'Media'], ['hotkey', 'Keyboard shortcut'], ['launch_app', 'Launch app'], ['launch_file', 'Launch file'], ['launch_folder', 'Launch folder'], ['type_text', 'Type text'], ['open_url', 'Open website'], ['run_script', 'Run local script'], ['sequence', 'Sequence'], ['select_profile', 'Select profile'], ['select_page', 'Select page'], ['system', 'System & power']].map(([value, label]) => ({ value, label }));
+  const actionOptions = [['media', 'Media'], ['hotkey', 'Keyboard shortcut'], ['launch_app', 'Launch app'], ['launch_file', 'Launch file'], ['launch_folder', 'Launch folder'], ['type_text', 'Type text'], ['open_url', 'Open website'], ['run_script', 'Run local script'], ['sequence', 'Sequence'], ['macro', 'Recorded macro'], ['select_profile', 'Select profile'], ['select_page', 'Select page'], ['system', 'System & power']].map(([value, label]) => ({ value, label }));
   actionOptions.push(...plugins.flatMap((plugin) => plugin.actions.map((pluginAction) => ({ value: `plugin:${plugin.id}:${pluginAction.id}`, label: `${plugin.name} / ${pluginAction.name}` }))));
   const setKind = (value: string) => {
     thumbnailRequestRef.current += 1;
@@ -2672,6 +2708,7 @@ function ButtonProperties({ button, busy, isMacos, profiles, pages, plugins, onC
       {action.type === 'type_text' ? <><label>Text<textarea rows={4} value={action.text} maxLength={2000} disabled={busy} onChange={(event) => onChange({ action: { type: 'type_text', text: event.target.value } })} /></label><small>Types into whatever has focus on the PC. Line breaks press Enter.</small></> : null}
       {action.type === 'open_url' ? <label>Web address<input type="url" value={action.url} maxLength={2048} disabled={busy} placeholder="https://" onChange={(event) => onChange({ action: { type: 'open_url', url: event.target.value.trim() } })} /></label> : null}
       {kind === 'sequence' && action.type === 'sequence' ? <SequenceEditor steps={action.steps} disabled={busy} isMacos={isMacos} onChange={(steps) => onChange({ action: { type: 'sequence', steps } })} /> : null}
+      {action.type === 'macro' ? <MacroEditor key={button.id} action={action} disabled={busy} canRecord={!isMacos} onChange={(action) => onChange({ action })} /> : null}
       {kind === 'select_profile' && action.type === 'select_profile' ? <label>Profile<DeckSelect value={action.profileId} options={profiles.map((item) => ({ value: item.id, label: item.name }))} onChange={(profileId) => onChange({ action: { type: 'select_profile', profileId } })} disabled={busy} /></label> : null}
       {kind === 'select_page' && action.type === 'select_page' ? <label>Page<DeckSelect value={action.pageId} options={pages.map((item) => ({ value: item.id, label: item.name }))} onChange={(pageId) => onChange({ action: { type: 'select_page', pageId } })} disabled={busy} /></label> : null}
     </PanelSection>

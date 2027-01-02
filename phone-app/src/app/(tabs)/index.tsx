@@ -3,7 +3,7 @@ import { AppTint } from '../../app-tint';
 import { usePhoneShortcuts } from '../../phone-shortcuts';
 import { appIsOpen, SlowRing, useOpenApps } from '../../key-state';
 import { useIsFocused, useRouter } from 'expo-router';
-import { Animated, BackHandler, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Alert, Animated, BackHandler, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { haptic, usePrefs } from '../../prefs';
 import { WindowsWidget } from '../../windows-widget';
@@ -12,7 +12,7 @@ import { ClaudeWidget } from '../../claude-widget';
 import { PageOverview, usePageOverview, type FingerControl } from '../../page-overview';
 import { useTones } from '../../backdrop-tones';
 import { greyOf, INK, inkOver, solidity, toneUnder } from '../../see-through';
-import { AppWindow, ChevronLeft, ChevronRight, FolderClosed, Command, File, FolderOpen, Globe, Headphones, Keyboard, Layers2, ListOrdered, Maximize2, Mic, MicOff, Minimize2, Monitor, Music, Package, Palette, Pencil, Check, Plus, TextCursorInput, PanelsTopLeft, Pause, Play, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, Wifi, Ellipsis, LayoutGrid } from 'lucide-react-native';
+import { AppWindow, ChevronLeft, ChevronRight, FolderClosed, Command, File, FolderOpen, Globe, Headphones, Keyboard, Layers2, Clapperboard, ListOrdered, Maximize2, Mic, MicOff, Minimize2, Monitor, Music, Package, Palette, Pencil, Check, Plus, TextCursorInput, PanelsTopLeft, Pause, Play, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, Wifi, Ellipsis, LayoutGrid } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { NavigationBar } from 'expo-navigation-bar';
@@ -31,6 +31,7 @@ import { FinishDecor } from '../../finish-decor';
 import { Vinyl } from '../../vinyl';
 import { DockBackdrop, fade, lockOrientation, useWallpaperSettings, Wallpaper } from '../../wallpaper';
 import { ButtonEditor, type EditTarget } from '../../button-editor';
+import { useKeyDrag } from '../../key-drag';
 import { DeckStack, PageChips, usePageTurn } from '../../deck-stack';
 import { PuckRail, usePins } from '../../puck-rail';
 import { buttonPlacement, centeringShift, surfaceOccupancy, type SurfaceItem } from '../../deck-layout';
@@ -169,6 +170,7 @@ function controlIcon(button: DeckButton, playback: PlaybackState, muted?: boolea
   if (action.type === 'run_script') return File;
   if (action.type === 'plugin_action') return Package;
   if (action.type === 'sequence') return ListOrdered;
+  if (action.type === 'macro') return Clapperboard;
   if (action.type === 'select_profile') return Layers2;
   if (action.type === 'select_page') return PanelsTopLeft;
   if (action.type === 'open_folder') return FolderClosed;
@@ -475,7 +477,7 @@ export default function DeckScreen() {
   const router = useRouter();
   const isFocused = useIsFocused();
   const setTabBarHidden = useContext(TabBarHiddenContext);
-  const { connection, status, playbackState, actionError, deckConfig, independentNavigation, selectedProfileId, selectedPageId, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, sendLevel, toggleMute, seekMedia, selectPage, selectProfile, reportWidgetSurface, addTemplate, listWindows, busyButtons } = usePcConnection();
+  const { connection, status, playbackState, actionError, deckConfig, independentNavigation, selectedProfileId, selectedPageId, sendButton, editButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, sendLevel, toggleMute, seekMedia, selectPage, selectProfile, reportWidgetSurface, addTemplate, listWindows, busyButtons } = usePcConnection();
   const [feedback, setFeedback] = useState('');
   const [immersive, setImmersive] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -690,6 +692,19 @@ export default function DeckScreen() {
   const centred = surface && !editing ? centeringShift(surface) : { rows: 0, columns: 0 };
   // A page too tall to fit scrolls, so centring it would only push keys below the fold.
   const shift = !immersive && fitCellHeight < 54 ? { ...centred, rows: 0 } : centred;
+  const keyDrag = useKeyDrag({
+    enabled: editing && !immersive && !folder && connected && fitCellHeight >= 54,
+    area: gridArea,
+    grid: { rows, columns, cellWidth: regularCellWidth, cellHeight: regularCellHeight, gap: regularGap },
+    buttonAt: (row, column) => { const item = occupied.get(row * columns + column); return item?.type === 'button' ? item.button : null; },
+    pageId: activePage?.id,
+    pageName: (id) => activeProfile?.pages.find((page) => page.id === id)?.name ?? '',
+    onDrop: (button, to) => {
+      if (!activePage) return;
+      void editButton({ pageId: activePage.id, moveId: button.id, ...('page' in to ? { moveTo: to.page } : { moveTo: activePage.id, moveCell: to.cell }) })
+        .then((error) => error && Alert.alert('That key did not move', error));
+    },
+  });
   const cellFrame = (row: number, column: number, rowSpan = 1, columnSpan = 1, cellWidth = regularCellWidth, cellHeight = regularCellHeight, gap = regularGap, inset = 0, offsetY = 0, by = shift) => ({
     position: 'absolute' as const,
     left: inset + (column + by.columns) * (cellWidth + gap),
@@ -914,7 +929,7 @@ export default function DeckScreen() {
         {folder ? <View style={styles.sectionRow}>
           <Pressable style={styles.backButton} onPress={closeFolder} accessibilityRole="button" accessibilityLabel={`Back to ${activePage?.name}`}><ChevronLeft size={16} color={colors.muted} /><Text style={styles.backText} numberOfLines={1}>{activePage?.name}</Text></Pressable>
         </View> : null}
-        {editing ? <Text style={styles.editHint}>Tap a key to change it, + to add one, long-press to pin it to the rail.</Text> : null}
+        {editing ? <Text style={styles.editHint}>Tap a key to change it, drag it to move it (or onto a page’s name), + to add one, long-press to pin it to the rail.</Text> : null}
         <View style={[styles.deckRow, wide && styles.deckRowWide, power.shift]}>
         <Animated.View style={[styles.stackArea, pinch.deckStyle]} {...pinch.handlers}>
           {surface ? <DeckStack hideChips={short} chipInk={headInk} pages={(folder ? [{ id: folder.id, name: folder.name }] : activeProfile?.pages ?? [])} index={folder ? 0 : Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile?.pages[at]; if (page && !folder) void selectPage(page.id); }}>
@@ -923,7 +938,7 @@ export default function DeckScreen() {
               setRegularGridHeight((current) => Math.abs(current - height) < 0.5 ? current : height);
               placeGrid();
             }}>
-              {hasItems || editing ? <View ref={gridArea} collapsable={false} style={[styles.grid, { height: rows * regularCellHeight + Math.max(0, rows - 1) * regularGap }]} onLayout={(event) => {
+              {hasItems || editing ? <View ref={gridArea} collapsable={false} {...keyDrag.handlers} style={[styles.grid, { height: rows * regularCellHeight + Math.max(0, rows - 1) * regularGap }]} onLayout={(event) => {
                 const width = event.nativeEvent.layout.width;
                 setRegularGridWidth((current) => Math.abs(current - width) < 0.5 ? current : width);
                 placeGrid();
@@ -945,6 +960,7 @@ export default function DeckScreen() {
         </View>}
       </View>
       <MediaToastView toast={mediaSource.toast} bottom={bottomClearance} onSwitch={(player) => mediaSource.choose(player.id, player.name)} onDismiss={mediaSource.dismissToast} />
+      {keyDrag.ghost}
       {editTarget ? <ButtonEditor key={editTarget.button?.id ?? `${editTarget.placement.row}-${editTarget.placement.column}`} target={editTarget} onClose={() => setEditTarget(null)} /> : null}
       <PlayerSheet visible={mediaSource.sheetOpen} landscape={wide} state={mediaSource.players} onChoose={mediaSource.choose} onClose={mediaSource.closeSheet} />
       <PageOverview control={pinch} profiles={deckConfig?.profiles ?? []} profileId={activeProfile?.id} activeId={activePage?.id} onPick={showPage} bottom={bottomClearance} renderPage={renderPage} onTemplate={addTemplatePage} />

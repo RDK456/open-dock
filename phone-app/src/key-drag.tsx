@@ -1,0 +1,84 @@
+import { useRef, useState, type RefObject } from 'react';
+import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
+import type { DeckButton } from './connection';
+import { haptic } from './prefs';
+import { useStyles, type Colors } from './theme';
+
+type Rect = { x: number; y: number; width: number; height: number };
+const inside = (rect: Rect, x: number, y: number) => x >= rect.x && y >= rect.y && x <= rect.x + rect.width && y <= rect.y + rect.height;
+
+/** The page tabs on screen, so a dragged key can be dropped on one. */
+export const pageTabs = new Map<string, View>();
+
+type Options = {
+  enabled: boolean;
+  area: RefObject<View | null>;
+  grid: { rows: number; columns: number; cellWidth: number; cellHeight: number; gap: number };
+  buttonAt: (row: number, column: number) => DeckButton | null;
+  pageId?: string;
+  pageName: (id: string) => string;
+  onDrop: (button: DeckButton, to: { page: string } | { cell: [number, number] }) => void;
+};
+
+/** While editing: drag a key to another cell, or onto a page's tab. Spread `handlers` around the grid and draw `ghost` over the screen. */
+export function useKeyDrag(options: Options) {
+  const styles = useStyles(makeStyles);
+  const [held, setHeld] = useState<{ button: DeckButton; over: string } | null>(null);
+  const [at] = useState(() => new Animated.ValueXY());
+  const latest = useRef(options);
+  // eslint-disable-next-line react-hooks/refs
+  latest.current = options;
+  // PanResponder calls these after render, when the refs hold the live props.
+  // eslint-disable-next-line react-hooks/refs
+  const [responder] = useState(() => {
+    let origin: Rect | null = null, tabs: [string, Rect][] = [], button: DeckButton | null = null, over = '';
+    const cell = (x: number, y: number): [number, number] | null => {
+      const { grid } = latest.current;
+      if (!origin || !inside(origin, x, y)) return null;
+      const column = Math.floor((x - origin.x) / (grid.cellWidth + grid.gap)), row = Math.floor((y - origin.y) / (grid.cellHeight + grid.gap));
+      return row < grid.rows && column < grid.columns ? [row, column] : null;
+    };
+    const end = () => { button = null; over = ''; setHeld(null); };
+    return PanResponder.create({
+      onStartShouldSetPanResponderCapture: () => {
+        if (!latest.current.enabled) return false;
+        latest.current.area.current?.measureInWindow((x, y, width, height) => { origin = { x, y, width, height }; });
+        tabs = [];
+        pageTabs.forEach((tab, id) => tab.measureInWindow((x, y, width, height) => { tabs.push([id, { x, y, width, height }]); }));
+        return false;
+      },
+      onMoveShouldSetPanResponderCapture: (_, g) => {
+        if (!latest.current.enabled || g.numberActiveTouches !== 1 || Math.hypot(g.dx, g.dy) < 10) return false;
+        const from = cell(g.x0, g.y0);
+        button = from && latest.current.buttonAt(...from);
+        return !!button;
+      },
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (_, g) => { haptic.select(); at.setValue({ x: g.moveX, y: g.moveY }); if (button) setHeld({ button, over: '' }); },
+      onPanResponderMove: (_, g) => {
+        at.setValue({ x: g.moveX, y: g.moveY });
+        const tab = tabs.find(([id, rect]) => id !== latest.current.pageId && inside(rect, g.moveX, g.moveY))?.[0] ?? '';
+        if (button && tab !== over) { over = tab; if (tab) haptic.select(); setHeld({ button, over }); }
+      },
+      onPanResponderRelease: (_, g) => {
+        const moved = button, page = over, spot = cell(g.moveX, g.moveY);
+        end();
+        if (moved && page) latest.current.onDrop(moved, { page });
+        else if (moved && spot && latest.current.buttonAt(...spot)?.id !== moved.id) latest.current.onDrop(moved, { cell: spot });
+      },
+      onPanResponderTerminate: end,
+    });
+  });
+  return {
+    handlers: responder.panHandlers,
+    ghost: held ? <Animated.View pointerEvents="none" style={[styles.ghost, held.over !== '' && styles.ghostOver, { transform: at.getTranslateTransform() }]}>
+      <Text style={styles.name} numberOfLines={1}>{held.over ? `Move to ${options.pageName(held.over)}` : held.button.label}</Text>
+    </Animated.View> : null,
+  };
+}
+
+const makeStyles = (colors: Colors) => StyleSheet.create({
+  ghost: { position: 'absolute', left: -70, top: -58, width: 140, minHeight: 44, paddingHorizontal: 10, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panelRaised, borderWidth: 1.5, borderColor: colors.accent, zIndex: 50 },
+  ghostOver: { backgroundColor: colors.accent },
+  name: { color: colors.text, fontSize: 14, fontWeight: '600' },
+});

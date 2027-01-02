@@ -22,7 +22,7 @@ import { findPcs } from './discovery';
 export type PcConnection = { host: string; port: number; token: string; deviceName?: string; transport?: 'wifi' | 'usb' };
 export type DeckMediaCommand = 'play_pause' | 'next_track' | 'previous_track' | 'volume_up' | 'volume_down' | 'mute';
 export type DeckStep = { type: 'media'; command: DeckMediaCommand } | { type: 'hotkey'; keys: string[] } | { type: 'launch_app'; app: string } | { type: 'launch_file'; path: string } | { type: 'launch_folder'; path: string } | { type: 'type_text'; text: string } | { type: 'open_url'; url: string } | { type: 'delay'; ms: number };
-export type DeckAction = DeckStep | { type: 'run_script'; path: string; allowOnPc: boolean } | { type: 'plugin_action'; pluginId: string; actionId: string; allowOnPc: boolean; inputs?: Record<string, string> } | { type: 'sequence'; steps: DeckStep[] } | { type: 'select_profile'; profileId: string } | { type: 'select_page'; pageId: string } | { type: 'open_folder'; folderId: string } | { type: 'system'; command: SystemCommand };
+export type DeckAction = DeckStep | { type: 'run_script'; path: string; allowOnPc: boolean } | { type: 'plugin_action'; pluginId: string; actionId: string; allowOnPc: boolean; inputs?: Record<string, string> } | { type: 'sequence'; steps: DeckStep[] } | { type: 'macro' } | { type: 'select_profile'; profileId: string } | { type: 'select_page'; pageId: string } | { type: 'open_folder'; folderId: string } | { type: 'system'; command: SystemCommand };
 export type SystemCommand = 'lock' | 'sleep' | 'restart' | 'shutdown' | 'sign_out' | 'brightness_up' | 'brightness_down' | 'screenshot' | 'next_audio_output' | 'mic_mute';
 /** Touchpad and keyboard input; `move` and `scroll` are in PC pixels and wheel steps. */
 export type PointerEvent = { kind: 'move' | 'scroll'; dx: number; dy: number } | { kind: 'zoom'; steps: number } | { kind: 'click' | 'press' | 'release'; button: 'left' | 'right' | 'middle' } | { kind: 'text'; text: string } | { kind: 'key'; key: string };
@@ -242,7 +242,7 @@ type ConnectionContextValue = {
   /** Pastes a drawn signature on the PC. Strokes are points on a 1600×600 canvas. Resolves to an error, or null when pasted. */
   sendSignature: (strokes: [number, number][][]) => Promise<string | null>;
   /** Adds or replaces `button` and/or removes `removeId` on a page (or a folder in it). Resolves to an error, or null when saved. */
-  editButton: (edit: { pageId: string; folderId?: string; button?: DeckButton; removeId?: string; moveId?: string; moveTo?: string }) => Promise<string | null>;
+  editButton: (edit: { pageId: string; folderId?: string; button?: DeckButton; removeId?: string; moveId?: string; moveTo?: string; moveCell?: [number, number] }) => Promise<string | null>;
   /** Adds a ready-made page; resolves to its id, or an error. */
   addTemplate: (profileId: string, template: string) => Promise<{ error?: string }>;
   /** Sends a spoken sentence ("open spotify"); resolves with what the PC did, or why it could not. */
@@ -1214,7 +1214,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     }
   }), [status]);
 
-  const editButton = useCallback((edit: { pageId: string; folderId?: string; button?: DeckButton; removeId?: string; moveId?: string; moveTo?: string }) => new Promise<string | null>((resolve) => {
+  const editButton = useCallback((edit: { pageId: string; folderId?: string; button?: DeckButton; removeId?: string; moveId?: string; moveTo?: string; moveCell?: [number, number] }) => new Promise<string | null>((resolve) => {
     const socket = socketRef.current;
     if (status !== 'connected' || socket?.readyState !== WebSocket.OPEN || !deckConfig) return resolve('Connect to your PC first');
     const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;

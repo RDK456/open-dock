@@ -39,6 +39,10 @@ mod claude;
 mod clipboard;
 mod phone_api;
 mod backup;
+mod macros;
+mod stream_deck;
+#[cfg(windows)]
+mod quiet_hours;
 mod app_tint;
 mod guest;
 mod phone_alerts;
@@ -774,6 +778,11 @@ enum DeckAction {
     /// Opens a web page in the default browser.
     OpenUrl {
         url: String,
+    },
+    /// Keys and clicks recorded on this PC, played back with their timing. Phones get it without the events.
+    Macro {
+        events: Vec<macros::MacroEvent>,
+        allow_on_pc: bool,
     },
 }
 
@@ -1640,6 +1649,7 @@ fn validate_action(action: &DeckAction) -> Result<(), String> {
         DeckAction::LaunchFolder { path } => validate_file_target(path),
         DeckAction::RunScript { path, .. } => validate_script_target(path),
         DeckAction::TypeText { text } => validate_snippet(text),
+        DeckAction::Macro { events, .. } => macros::validate(events),
         DeckAction::OpenUrl { url } => validate_url(url),
         DeckAction::PluginAction {
             plugin_id,
@@ -1682,7 +1692,7 @@ fn validate_action(action: &DeckAction) -> Result<(), String> {
 }
 
 fn validate_hotkey(keys: &[String]) -> Result<(), String> {
-    if keys.len() < 2
+    if keys.is_empty()
         || keys.len() > 5
         || keys[..keys.len() - 1]
             .iter()
@@ -2346,9 +2356,25 @@ fn set_pc_name(name: String, state: tauri::State<'_, Arc<AppState>>) -> Result<S
 /// The deck config as a phone speaking `protocol` understands it. Protocol 2 gets the config as stored,
 /// minus what only the PC needs. Protocol 1 phones know nothing of widgets on the page grid or of folders:
 /// widgets move into a one-page widget area of the same size, and folder buttons are left out.
+/// A macro holds everything typed while it was recorded, so phones only learn that the key has one.
+fn without_macro_events(value: &mut serde_json::Value) {
+    use serde_json::Value;
+    match value {
+        Value::Object(object) => {
+            if object.get("type").and_then(Value::as_str) == Some("macro") {
+                object.insert("events".into(), Value::Array(Vec::new()));
+            }
+            object.values_mut().for_each(without_macro_events);
+        }
+        Value::Array(items) => items.iter_mut().for_each(without_macro_events),
+        _ => (),
+    }
+}
+
 fn config_for_protocol(config: &DeckConfig, protocol: u32) -> serde_json::Value {
     use serde_json::{json, Value};
     let mut value = serde_json::to_value(config).unwrap_or(Value::Null);
+    without_macro_events(&mut value);
     if let Some(object) = value.as_object_mut() {
         object.remove("migrationNotes");
     }
@@ -2880,6 +2906,9 @@ enum ClientMessage {
         move_id: Option<String>,
         #[serde(default, rename = "moveTo")]
         move_to: Option<String>,
+        /// The cell it goes to: [row, column]. Without it, the first free one.
+        #[serde(default, rename = "moveCell")]
+        move_cell: Option<(u8, u8)>,
     },
     /// Adds a ready-made page to a profile. The phone names the template only; the page itself comes from this PC.
     AddTemplate {
@@ -5167,6 +5196,7 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 remove_id,
                 move_id,
                 move_to,
+                move_cell,
             } if authenticated => {
                 let result = if let (true, Some(id), Some(to)) = (valid_id(&request_id), move_id.as_deref(), move_to.as_deref()) {
                     mutate_deck(&state, &deck_key(&state, &device_id), |config| {
@@ -5174,7 +5204,7 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                             return Err("stale_revision".into());
                         }
                         let mut next = config.clone();
-                        move_button(&mut next, &page_id, id, to)?;
+                        move_button(&mut next, &page_id, id, to, move_cell)?;
                         validate_deck_config(&next)?;
                         *config = next;
                         Ok(())
@@ -5548,10 +5578,24 @@ fn apply_button_edit(
     Ok(())
 }
 
-/// Moves a key from one page's grid to the first free cell of another. Nothing changes if it does not fit.
-fn move_button(config: &mut DeckConfig, page_id: &str, button_id: &str, to_page: &str) -> Result<(), String> {
+/// Moves a key to the first free cell of another page, or to `cell` on its own page, trading places with a key
+/// already there. Nothing changes if it does not fit.
+fn move_button(config: &mut DeckConfig, page_id: &str, button_id: &str, to_page: &str, cell: Option<(u8, u8)>) -> Result<(), String> {
     let pages = || config.profiles.iter().flat_map(|profile| profile.pages.iter());
     let button = pages().find(|page| page.id == page_id).and_then(|page| page.buttons.iter().find(|button| button.id == button_id)).ok_or("unknown_button")?;
+    if let (true, Some((row, column))) = (page_id == to_page, cell) {
+        let from = button.placement.ok_or("unknown_button")?;
+        let goal = DeckPlacement { row, column, ..from };
+        let page = config.profiles.iter_mut().flat_map(|profile| profile.pages.iter_mut()).find(|page| page.id == page_id).ok_or("unknown_page")?;
+        for item in &mut page.buttons {
+            if item.id == button_id {
+                item.placement = Some(goal);
+            } else if item.placement.is_some_and(|p| (p.row, p.column) == (row, column) && (p.row_span, p.column_span) == (from.row_span, from.column_span)) {
+                item.placement = Some(from);
+            }
+        }
+        return Ok(());
+    }
     if matches!(button.action, DeckAction::OpenFolder { .. }) {
         return Err("Move folders in Open Dock on the PC".into());
     }
@@ -5855,6 +5899,17 @@ fn run_deck_action(
         DeckAction::OpenFolder { .. } => Ok(()),
         DeckAction::System { command } => remote::run_system_command(*command),
         DeckAction::TypeText { text } => run_action(ClientAction::TypeText { text: text.clone() }),
+        DeckAction::Macro { events, allow_on_pc } => {
+            if !allow_on_pc {
+                return Err("Allow this macro to run on this PC in its button settings".into());
+            }
+            if events.is_empty() {
+                return Err("Record this macro in Open Dock on the PC first".into());
+            }
+            #[cfg(windows)]
+            macros::play(events.clone());
+            Ok(())
+        }
         DeckAction::OpenUrl { url } => run_action(ClientAction::OpenUrl { url: url.clone() }),
     }
 }
@@ -5890,8 +5945,8 @@ fn run_action(action: ClientAction) -> Result<(), String> {
     match action {
         ClientAction::Hotkey { keys } => {
             let mut enigo = Enigo::new(&Settings::default()).map_err(|error| error.to_string())?;
-            if keys.len() < 2 || keys.len() > 5 {
-                return Err("A shortcut must contain a modifier and one key".into());
+            if keys.is_empty() || keys.len() > 5 {
+                return Err("A shortcut must contain one key, with up to 4 modifiers".into());
             }
             let mut modifiers = Vec::with_capacity(keys.len() - 1);
             for (index, modifier) in keys[..keys.len() - 1].iter().enumerate() {
@@ -6485,7 +6540,7 @@ $null = [OpenDockShellThumbnail]::DeleteObject($hbitmap)
 }
 
 fn parse_key(key: &str) -> Result<Key, String> {
-    if key.len() == 1 && key.as_bytes()[0].is_ascii_alphanumeric() {
+    if key.len() == 1 && key.as_bytes()[0].is_ascii_graphic() {
         return Ok(Key::Unicode(
             key.to_ascii_lowercase().chars().next().unwrap(),
         ));
@@ -6517,6 +6572,22 @@ fn parse_key(key: &str) -> Result<Key, String> {
         "F10" => Key::F10,
         "F11" => Key::F11,
         "F12" => Key::F12,
+        "F13" => Key::F13,
+        "F14" => Key::F14,
+        "F15" => Key::F15,
+        "F16" => Key::F16,
+        "F17" => Key::F17,
+        "F18" => Key::F18,
+        "F19" => Key::F19,
+        "F20" => Key::F20,
+        #[cfg(windows)]
+        "F21" => Key::F21,
+        #[cfg(windows)]
+        "F22" => Key::F22,
+        #[cfg(windows)]
+        "F23" => Key::F23,
+        #[cfg(windows)]
+        "F24" => Key::F24,
         _ => return Err("Unsupported key".into()),
     };
     Ok(special)
@@ -6876,6 +6947,10 @@ pub fn run() {
             rotate_pairing_key,
             phone_api::ring_phones,
             backup::backup_setup,
+            stream_deck::read_stream_deck_profile,
+            macros::macro_start,
+            macros::macro_progress,
+            macros::macro_stop,
             guest::guest_key,
             guest::set_guest_access,
             guest::phone_actions,
@@ -7008,6 +7083,12 @@ pub fn run() {
                 if started {
                     audio_deck::game_started();
                 }
+                #[cfg(windows)]
+                if started && audio_deck::quiet_games() {
+                    quiet_hours::game_started();
+                } else if game.is_none() {
+                    quiet_hours::game_ended();
+                }
                 profile_monitor.pet_context.send_if_modified(|current| if *current == game { false } else { *current = game; true });
                 thread::sleep(Duration::from_millis(700));
             });
@@ -7093,6 +7174,11 @@ pub fn run() {
         .run(|_, event| {
             if let tauri::RunEvent::Exit = event {
                 system_media::shutdown();
+                #[cfg(windows)]
+                {
+                    pc_stats::stop_fps_trace();
+                    quiet_hours::game_ended();
+                }
             }
         });
 }
@@ -7549,6 +7635,20 @@ mod move_key_tests {
     use super::*;
 
     #[test]
+    fn phones_never_get_what_a_macro_typed() {
+        let mut config = default_deck_config();
+        let action: DeckAction = serde_json::from_value(serde_json::json!({ "type": "macro", "allowOnPc": true, "events": [{ "kind": "key", "wait": 0, "code": 65, "down": true }] })).unwrap();
+        config.profiles[0].pages[0].buttons[0].long_press = Some(action.clone());
+        config.profiles[0].pages[0].buttons[1].action = action;
+        assert!(validate_deck_config(&config).is_ok());
+        assert!(serde_json::to_string(&config).unwrap().contains("\"code\":65"), "the PC keeps it");
+        for protocol in [1, 2] {
+            let sent = config_for_protocol(&config, protocol).to_string();
+            assert!(sent.contains("\"macro\"") && !sent.contains("\"code\":65"));
+        }
+    }
+
+    #[test]
     fn a_key_moves_to_the_first_free_cell_or_not_at_all() {
         let mut config = default_deck_config();
         let mut second = config.profiles[0].pages[0].clone();
@@ -7556,7 +7656,7 @@ mod move_key_tests {
         second.buttons.truncate(1);
         second.buttons[0].id = "other".into();
         config.profiles[0].pages.push(second);
-        move_button(&mut config, "main", "mute", "two").unwrap();
+        move_button(&mut config, "main", "mute", "two", None).unwrap();
         let pages = &config.profiles[0].pages;
         assert!(!pages[0].buttons.iter().any(|button| button.id == "mute"));
         let moved = pages[1].buttons.iter().find(|button| button.id == "mute").unwrap();
@@ -7565,9 +7665,23 @@ mod move_key_tests {
 
         config.profiles[0].pages[1].rows = 1;
         config.profiles[0].pages[1].columns = 2;
-        assert!(move_button(&mut config, "main", "next-track", "two").is_err());
+        assert!(move_button(&mut config, "main", "next-track", "two", None).is_err());
         assert!(config.profiles[0].pages[0].buttons.iter().any(|button| button.id == "next-track"));
-        assert!(move_button(&mut config, "main", "next-track", "missing").is_err());
+        assert!(move_button(&mut config, "main", "next-track", "missing", None).is_err());
+    }
+
+    #[test]
+    fn a_key_dropped_on_its_own_page_takes_the_cell_or_trades_places() {
+        let mut config = default_deck_config();
+        config.profiles[0].pages[0].rows = 3;
+        let at = |config: &DeckConfig, id: &str| config.profiles[0].pages[0].buttons.iter().find(|button| button.id == id).and_then(|button| button.placement).map(|p| (p.row, p.column));
+        move_button(&mut config, "main", "mute", "main", Some((2, 0))).unwrap();
+        assert_eq!(at(&config, "mute"), Some((2, 0)));
+        move_button(&mut config, "main", "mute", "main", Some((0, 1))).unwrap();
+        assert_eq!((at(&config, "mute"), at(&config, "next-track")), (Some((0, 1)), Some((2, 0))));
+        assert!(validate_deck_config(&config).is_ok());
+        move_button(&mut config, "main", "mute", "main", Some((5, 5))).unwrap();
+        assert!(validate_deck_config(&config).is_err(), "off the grid is refused when the deck is checked");
     }
 }
 
