@@ -36,11 +36,27 @@ const PALETTES = {
   dark: { light: false, plate: '#111215', plate2: '#0d0e12', fg: '#ececef', muted: '#a1a1aa', faint: '#5c5c66', line: '#2a2b31', line2: '#24252c', track: '#1f2026', dim: '#2c2d34', dim2: '#3a3b44', dial: '#16171b', dial2: '#16171c', stripDim: '#3f3f46', onAccent: '#0b0b0e', tile: '#f3f1ea', onWater: 'rgba(8,9,12,0.9)', fade: 'rgba(10,10,13,0.32)', cover: '#0a0a0d', thread: 'rgba(255,255,255,0.05)' },
   light: { light: true, plate: '#fafafa', plate2: '#f4f4f6', fg: '#18181b', muted: '#52525b', faint: '#8a8a94', line: '#d4d4da', line2: '#d4d4da', track: '#e6e6eb', dim: '#d9d9df', dim2: '#b4b4bd', dial: '#ffffff', dial2: '#ffffff', stripDim: '#b4b4bd', onAccent: '#ffffff', tile: '#ffffff', onWater: 'rgba(255,255,255,0.95)', fade: 'rgba(244,244,246,0.32)', cover: '#f4f4f6', thread: 'rgba(24,24,27,0.09)' },
 };
-const SCENE = new Set(['flip', 'orbit', 'led', 'nixie', 'sky', 'tape', 'radar', 'swarm', 'lava', 'aurora', 'slots', 'crt', 'ferro', 'pong', 'sand']);
+const SCENE = new Set(['flip', 'orbit', 'led', 'nixie', 'sky', 'tape', 'radar', 'swarm', 'lava', 'aurora', 'slots', 'crt', 'ferro', 'pong', 'sand', 'cells', 'daymap', 'warp', 'water', 'fireflies', 'rain', 'bouncer', 'tank']);
 let theme = 'dark';
 // The palette of the face being built: a face reads it once at the top of build, so faces drawn in different
 // themes (a scene face and a light one side by side) never share it.
 let BUILD_PAL = PALETTES.dark;
+// How solid the plate of the face being built is (0 to 1), read at the top of build like BUILD_PAL.
+let BUILD_PLATE = 1;
+// Faces that paint their own plate. To see through it, a filter turns the plate's shade into transparency and keeps
+// what is lit on it, so one rule covers them all. The rest have no plate, or (sand, sky) leave it out themselves.
+const KEYED = new Set(['orbit', 'led', 'nixie', 'tape', 'radar', 'swarm', 'lava', 'aurora', 'crt', 'ferro', 'pong', 'cells', 'daymap', 'warp', 'water', 'fireflies', 'rain', 'bouncer', 'tank', 'poster', 'strips', 'fibonacci', 'clockclock', 'tide', 'pendulum', 'balls', 'hands', 'analog']);
+function keyFilter(doc, light, solid, hard = false) {
+  const id = `od-key-${hard ? 'h' : light ? 'l' : 'd'}-${Math.round(solid * 100)}`;
+  if (!doc.getElementById(id)) {
+    // `hard` is for Ferrofluid: black on a mid-bright plate.
+    const gain = (hard ? 4 : 1.6) * (1 - solid) * (light ? -1 : 1), rest = solid + (1 - solid) * (hard ? 6 : light ? 1.6 * 3 - 0.38 : -0.38);
+    const box = doc.createElement('div'); box.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    box.innerHTML = `<svg width="0" height="0"><filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 ${gain} ${gain} ${gain} 0 ${rest}"/></filter></svg>`;
+    doc.body.append(box);
+  }
+  return `url(#${id})`;
+}
 const lum = (hex) => {
   const n = parseInt(hex.slice(1), 16), f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255);
@@ -528,6 +544,7 @@ const NEW_FACES = [
     motion: '<b>Motion:</b> the sky shifts colour by the hour; stars twinkle. Try the 1 h/s speed.',
     build(root, w, h) {
       const ctx = canvasFace(root, w, h), pad = Math.min(12, h * 0.1), strip = h < 90;
+      const solid = BUILD_PLATE, fg = solid < 1 ? BUILD_PAL.fg : '#f4f4f5', quiet = solid < 1 ? BUILD_PAL.muted : '#a1a1aa', ink = solid < 1 ? BUILD_PAL.line : 'rgba(255,255,255,0.16)';
       const stars = Array.from({ length: Math.round(w * h / 500) }, () => [Math.random() * w, Math.random(), Math.random() * 6, Math.random() < 0.15 ? 1.6 : 1]);
       return (d) => {
         const p = parts(d), hour = p.h24 + (p.m + p.s / 60) / 60, t = seconds();
@@ -539,13 +556,14 @@ const NEW_FACES = [
         const cx = strip ? pad + arcW / 2 : w / 2, rx = arcW / 2 * 0.92, ry = Math.max(8, hy - pad - Math.min(w, h) * 0.06) * 0.95;
         const [top, bottom] = skyAt(hour);
         const g = ctx.createLinearGradient(0, 0, 0, hy); g.addColorStop(0, top); g.addColorStop(1, bottom);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.clearRect(0, 0, w, h); ctx.globalAlpha = solid;
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
         const night = hour < 5.5 || hour > 19.5 ? 1 : hour < 6.5 ? (6.5 - hour) : hour > 18.5 ? (hour - 18.5) : 0;
         if (night > 0) for (const [x, fy, ph, s] of stars) {
           const y = fy * hy * 0.9;
           ctx.fillStyle = `rgba(255,255,255,${night * (0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.5 + ph)))})`; ctx.fillRect(x, y, s, s);
         }
-        ctx.setLineDash([2, 5]); ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1;
+        ctx.setLineDash([2, 5]); ctx.strokeStyle = ink; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.ellipse(cx, hy, rx, ry, 0, Math.PI, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
         const body = Math.max(3, Math.min(w, h) * 0.055);
         const place = (f) => { const a = Math.PI * (1 - f); return [cx + Math.cos(a) * rx, hy - Math.sin(a) * ry]; };
@@ -559,16 +577,16 @@ const NEW_FACES = [
         }
         if (!strip) {
           const gg = ctx.createLinearGradient(0, hy, 0, h); gg.addColorStop(0, '#15161c'); gg.addColorStop(1, '#0b0c10');
-          ctx.fillStyle = gg; ctx.fillRect(0, hy, w, groundH);
-          ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(0, hy, w, 1);
+          ctx.globalAlpha = solid; ctx.fillStyle = gg; ctx.fillRect(0, hy, w, groundH); ctx.globalAlpha = 1;
+          ctx.fillStyle = ink; ctx.fillRect(0, hy, w, 1);
         }
-        ctx.fillStyle = '#f4f4f5'; ctx.textBaseline = 'middle';
-        ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 8;
+        ctx.fillStyle = fg; ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = fg === PALETTES.light.fg ? 0 : 8;
         setFont(ctx, 600, textSize);
         if (strip) { ctx.textAlign = 'right'; ctx.fillText(time, w - pad, h / 2); }
         else {
           ctx.textAlign = 'left'; ctx.fillText(time, pad, hy + groundH / 2);
-          ctx.textAlign = 'right'; ctx.fillStyle = '#a1a1aa'; setFont(ctx, 500, Math.max(9, textSize * 0.36)); ctx.fillText(`${p.day}, ${p.date}`, w - pad, hy + groundH / 2);
+          ctx.textAlign = 'right'; ctx.fillStyle = quiet; setFont(ctx, 500, Math.max(9, textSize * 0.36)); ctx.fillText(`${p.day}, ${p.date}`, w - pad, hy + groundH / 2);
         }
         ctx.shadowBlur = 0;
       };
@@ -822,6 +840,7 @@ const MOTION_FACES = [
     motion: '<b>Motion:</b> reels spin a full turn with motion blur, staggered left to right, and overshoot as they stop.',
     build(root, w, h, color) {
       const f = el('div', 'f-slots'); root.append(f);
+      if (BUILD_PLATE < 1) f.style.background = 'none';
       const c = shades(color), pad = Math.min(12, h * 0.1), gap = Math.max(3, w * 0.014), colonW = Math.max(6, w * 0.03);
       const reelH = Math.max(20, Math.min(h - 2 * pad, (w - 2 * pad - 4 * gap - colonW) / 4 * 1.25));
       const reelW = reelH / 1.25, font = reelH * 0.78;
@@ -1158,7 +1177,7 @@ const INSPIRED_FACES = [
     build(root, w, h) {
       const ctx = canvasFace(root, w, h), pad = Math.min(10, h * 0.08);
       const dpr = pixelRatio();
-      const sandTone = '#d9c9a8';
+      const sandTone = '#d9c9a8', solid = BUILD_PLATE;
       const grain = document.createElement('canvas'); grain.width = Math.ceil(w); grain.height = Math.ceil(h);
       const gctx = grain.getContext('2d'); gctx.fillStyle = sandTone; gctx.fillRect(0, 0, w, h);
       for (let i = 0; i < w * h * 0.25; i++) { gctx.fillStyle = Math.random() < 0.5 ? 'rgba(120,95,60,0.12)' : 'rgba(255,250,235,0.18)'; gctx.fillRect(Math.random() * w, Math.random() * h, 1, 1); }
@@ -1183,7 +1202,7 @@ const INSPIRED_FACES = [
         }
         prev = pos;
         tctx.globalAlpha = 0.004; tctx.drawImage(grain, 0, 0); tctx.globalAlpha = 1;
-        ctx.drawImage(trail, 0, 0, w, h);
+        ctx.clearRect(0, 0, w, h); ctx.globalAlpha = solid; ctx.drawImage(trail, 0, 0, w, h); ctx.globalAlpha = 1;
         // Time pressed into the sand: a dark lower edge and a light upper edge.
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; setFont(ctx, 600, size);
         const text = hhmm(p);
@@ -1196,7 +1215,7 @@ const INSPIRED_FACES = [
         steel.addColorStop(0, '#ffffff'); steel.addColorStop(0.35, '#c9ccd3'); steel.addColorStop(1, '#4b4f58');
         ctx.fillStyle = steel; ctx.beginPath(); ctx.arc(pos[0], pos[1], ball, 0, Math.PI * 2); ctx.fill();
         const v = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.7);
-        v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(40,28,10,0.35)');
+        v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(40,28,10,${0.35 * solid})`);
         ctx.fillStyle = v; ctx.fillRect(0, 0, w, h);
       };
     },
@@ -1281,10 +1300,428 @@ const INSPIRED_FACES = [
   },
 ];
 
-const FACES = [...INSPIRED_FACES, ...MOTION_FACES, ...NEW_FACES, ...FIRST_FACES];
+// --- Play faces: small simulations that also serve as the phone's resting screens.
+// How far the phone leans to the right (-1 to 1), for the faces with gravity; null where there is no sensor.
+let TILT = null;
+// 3 x 5 block digits, each row three bits.
+const BLOCK_DIGITS = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 1, 1], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7] };
+// The time as a list of filled cells, each digit block `k` cells wide.
+function timeCells(text, k) {
+  const list = [];
+  let x = 0;
+  const block = (bx, by) => { for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) list.push([bx + a, by + b]); };
+  for (const ch of text) {
+    if (ch === ':') { block(x, k); block(x, 3 * k); x += 2 * k; continue; }
+    BLOCK_DIGITS[ch].forEach((bits, row) => { for (let i = 0; i < 3; i++) if (bits & (4 >> i)) block(x + i * k, row * k); });
+    x += 4 * k;
+  }
+  return { list, w: x - k, h: 5 * k };
+}
+// Seconds since the last call, capped so a face that was paused never jumps.
+const stepper = () => { let last = seconds(); return () => { const t = seconds(), dt = clamp(t - last, 0, 0.07); last = t; return [t, dt]; }; };
+const TAU = Math.PI * 2;
+const disc = (ctx, x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+const centred = (ctx, text, x, y, size, color, weight = 600) => { setFont(ctx, weight, size, 'Bricolage Grotesque'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(text, x, y); };
+const family = (color, light) => { const c = shades(color, light); return [c.base, c.light, c.shift, c.deep]; };
+// Land on a 5 degree grid: one row per latitude from 75-80 N down to 50-55 S, as [west, east] longitudes.
+const LAND = [
+  [[-115, -75], [-70, -20], [12, 25], [60, 68], [95, 110]], [[-125, -75], [-55, -22], [52, 58], [70, 150]], [[-165, -65], [-53, -33], [13, 180]], [[-165, -95], [-78, -68], [-50, -42], [-22, -14], [6, 18], [22, 178]],
+  [[-160, -152], [-133, -88], [-77, -62], [-6, -2], [8, 17], [22, 138], [156, 163]], [[-128, -56], [-10, -6], [-4, 1], [5, 140], [157, 160]], [[-124, -53], [-2, 48], [52, 142]], [[-124, -71], [-9, 3], [11, 15], [19, 28], [41, 49], [53, 131], [141, 145]],
+  [[-122, -76], [-9, -1], [13, 15], [21, 24], [27, 49], [53, 121], [126, 129], [137, 141]], [[-117, -80], [-9, 120], [130, 132]], [[-114, -97], [-82, -80], [-13, 34], [36, 49], [53, 120]], [[-106, -98], [-83, -76], [-17, 37], [39, 58], [69, 114], [120, 121]],
+  [[-102, -88], [-74, -68], [-16, 38], [42, 54], [73, 83], [95, 106], [120, 122]], [[-88, -84], [-17, 48], [75, 80], [99, 109], [122, 125]], [[-82, -58], [-13, 48], [80, 82], [98, 101], [116, 118], [123, 126]], [[-78, -51], [9, 46], [97, 103], [110, 118], [120, 124]],
+  [[-80, -42], [10, 41], [101, 106], [110, 116], [120, 123], [132, 141]], [[-79, -35], [13, 39], [106, 114], [138, 147]], [[-77, -38], [13, 40], [48, 51], [131, 136], [142, 143]], [[-71, -39], [12, 38], [44, 49], [123, 146]],
+  [[-70, -42], [14, 35], [44, 48], [114, 150]], [[-71, -49], [16, 32], [114, 153]], [[-71, -52], [18, 28], [116, 124], [134, 152]], [[-73, -58], [140, 149], [175, 178]], [[-74, -64], [145, 148], [171, 173]], [[-74, -66], [167, 169]], [[-74, -69]],
+];
+
+const PLAY_FACES = [
+  {
+    id: 'blocks', name: 'Falling Blocks', color: true,
+    blurb: 'Coloured blocks drop in from above and stack up into the time.',
+    motion: '<b>Motion:</b> the blocks fall again each time the minute changes.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), tones = family(color, BUILD_PAL.light), step = stepper();
+      let text = '', cells = null, age = 99;
+      return (d) => {
+        const [, dt] = step(), next = hhmm(parts(d));
+        if (next !== text) { age = text ? 0 : 99; text = next; cells = timeCells(text, 2); cells.list.sort((a, b) => b[1] - a[1] || a[0] - b[0]); }
+        age += dt;
+        const size = Math.max(1, Math.min(w * 0.88 / cells.w, h * 0.72 / cells.h)), ox = (w - cells.w * size) / 2, oy = (h - cells.h * size) / 2, gap = Math.max(0.5, size * 0.1);
+        ctx.clearRect(0, 0, w, h);
+        cells.list.forEach(([x, y], i) => {
+          const t = age - i * 0.02;
+          if (t < 0) return;
+          ctx.fillStyle = tones[((x >> 1) * 3 + (y >> 1) * 5) % tones.length];
+          ctx.fillRect(ox + x * size + gap / 2, Math.min(oy + y * size, -size + t * t * h * 4), size - gap, size - gap);
+        });
+      };
+    },
+  },
+  {
+    id: 'balls', name: 'Ball Seconds', color: true,
+    blurb: 'A ball drops in every second and the pile empties each minute. On the phone they roll as you tilt it.',
+    motion: '<b>Motion:</b> real bouncing balls, one per second.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), tones = family(color, BUILD_PAL.light), step = stepper();
+      const R = Math.min(w, h) * 0.45, X = w / 2, Y = h / 2, r = R * 0.072, dial = BUILD_PAL.dial, fg = BUILD_PAL.fg;
+      const balls = [];
+      const add = (i, x, y) => balls.push({ x, y, vx: 0, vy: 0, tone: tones[i % tones.length] });
+      let last = -1;
+      const move = (dt) => {
+        for (const b of balls) {
+          b.vy += R * 4.5 * dt; b.vx = (b.vx + (TILT || 0) * R * 4.5 * dt) * 0.995;
+          b.x += b.vx * dt; b.y += b.vy * dt;
+          const dx = b.x - X, dy = b.y - Y, far = Math.hypot(dx, dy) || 0.01;
+          if (far > R - r) {
+            const nx = dx / far, ny = dy / far, v = b.vx * nx + b.vy * ny;
+            b.x = X + nx * (R - r); b.y = Y + ny * (R - r);
+            if (v > 0) { b.vx -= 1.35 * v * nx; b.vy -= 1.35 * v * ny; }
+          }
+        }
+        for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
+          const a = balls[i], b = balls[j], dx = b.x - a.x, dy = b.y - a.y, gap = Math.hypot(dx, dy) || 0.01;
+          if (gap >= 2 * r) continue;
+          const nx = dx / gap, ny = dy / gap, push = (2 * r - gap) / 2, v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+          a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+          if (v < 0) { a.vx += v * nx * 0.6; a.vy += v * ny * 0.6; b.vx -= v * nx * 0.6; b.vy -= v * ny * 0.6; }
+        }
+      };
+      const hand = (turn, length, width, tone) => { ctx.strokeStyle = tone; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.sin(turn * TAU) * length, Y - Math.cos(turn * TAU) * length); ctx.stroke(); };
+      return (d) => {
+        const [, dt] = step(), s = d.getSeconds(), m = d.getMinutes() + s / 60;
+        if (last < 0) { for (let i = 0; i < s; i++) add(i, X + (i % 9 - 4) * r * 2.1, Y + (i % 5) * r * 2); for (let i = 0; i < 90; i++) move(0.02); }
+        else if (s !== last) { if (s < last) balls.length = 0; add(s, X + Math.sin(s / 60 * TAU) * R * 0.82, Y - Math.cos(s / 60 * TAU) * R * 0.82); }
+        last = s;
+        move(dt / 2); move(dt / 2);
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = dial; disc(ctx, X, Y, R);
+        for (const b of balls) { ctx.fillStyle = b.tone; disc(ctx, b.x, b.y, r); }
+        hand((d.getHours() % 12 + m / 60) / 12, R * 0.5, Math.max(2, R * 0.07), fg);
+        hand(m / 60, R * 0.78, Math.max(1.5, R * 0.05), fg);
+        hand(s / 60, R * 0.86, Math.max(1, R * 0.018), tones[0]);
+      };
+    },
+  },
+  {
+    id: 'hands', name: 'Colour Hands', color: true,
+    blurb: 'Three discs of colour; the sharp edge of each one is a hand.',
+    motion: '<b>Motion:</b> the discs sweep round, smooth as a mechanical watch.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), c = shades(color, BUILD_PAL.light), plate = BUILD_PAL.plate;
+      const R = Math.min(w, h) * 0.45, X = w / 2, Y = h / 2, edge = Math.max(1, R * 0.03);
+      const tones = [c.deep, c.base, c.shift], thin = (tone, a) => (tone[0] === '#' ? rgba(tone, a) : tone.replace(')', ` / ${a})`));
+      return (d) => {
+        const p = parts(d), m = p.m + p.s / 60;
+        ctx.clearRect(0, 0, w, h);
+        [[p.s / 60, R], [m / 60, R * 0.74], [(d.getHours() % 12 + m / 60) / 12, R * 0.46]].forEach(([turn, r], i) => {
+          const sweep = ctx.createConicGradient(turn * TAU - Math.PI / 2, X, Y);
+          sweep.addColorStop(0, thin(tones[i], 0.06)); sweep.addColorStop(1, tones[i]);
+          ctx.fillStyle = plate; disc(ctx, X, Y, r + edge);
+          ctx.fillStyle = sweep; disc(ctx, X, Y, r);
+        });
+      };
+    },
+  },
+  {
+    id: 'cells', name: 'Living Cells', color: true,
+    blurb: 'The time holds for a moment, then comes alive as Conway\'s Game of Life.',
+    motion: '<b>Motion:</b> the digits return every 15 seconds and dissolve into moving cells.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), c = shades(color);
+      const size = Math.max(2, Math.min(w / 40, h / 16)), W = Math.max(8, Math.floor(w / size)), H = Math.max(8, Math.floor(h / size));
+      let grid = new Uint8Array(W * H), phase = -1, shown = '';
+      const write = (text) => {
+        grid.fill(0);
+        const t = timeCells(text, W >= 38 && H >= 12 ? 2 : 1), ox = (W - t.w) >> 1, oy = (H - t.h) >> 1;
+        for (const [x, y] of t.list) if (x + ox >= 0 && x + ox < W) grid[(y + oy) * W + x + ox] = 1;
+      };
+      return (d) => {
+        const at = Math.floor(seconds() / 15), into = seconds() % 15, text = hhmm(parts(d));
+        if (at !== phase || (into < 5 && text !== shown)) { phase = at; shown = text; write(text); }
+        else if (into > 5) {
+          const next = new Uint8Array(W * H);
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            let n = 0;
+            for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (a || b) n += grid[((y + a + H) % H) * W + (x + b + W) % W];
+            next[y * W + x] = n === 3 || (n === 2 && grid[y * W + x]) ? 1 : 0;
+          }
+          grid = next;
+        }
+        ctx.fillStyle = '#060607'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = into > 5 ? c.base : c.light;
+        const ox = (w - W * size) / 2, oy = (h - H * size) / 2;
+        for (let i = 0; i < grid.length; i++) if (grid[i]) ctx.fillRect(ox + i % W * size, oy + Math.floor(i / W) * size, size * 0.86, size * 0.86);
+      };
+    },
+  },
+  {
+    id: 'builders', name: 'Tiny Builders', color: true,
+    blurb: 'A little crew carries bricks around to rebuild the time every minute.',
+    motion: '<b>Motion:</b> the crew moves only the bricks that change, then strolls until the next minute.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), c = shades(color, BUILD_PAL.light), step = stepper(), fg = BUILD_PAL.fg, line = BUILD_PAL.line;
+      const fit = timeCells('00:00', 2), size = Math.max(1, Math.min(w * 0.84 / fit.w, h * 0.62 / fit.h)), floor = h - Math.max(3, h * 0.1);
+      const crew = Array.from({ length: 5 }, (_, i) => ({ x: w * (i + 0.5) / 5, y: floor, goal: null, job: null, brick: false, hue: i % 2 ? c.shift : c.light }));
+      let text = '', bricks = new Map(), jobs = [];
+      const key = (x, y) => `${x},${y}`;
+      const plan = (next) => {
+        const t = timeCells(next, 2), ox = (w - t.w * size) / 2, oy = (floor - t.h * size) - size;
+        const want = new Map(t.list.map(([x, y]) => [key(x, y), { x: ox + x * size, y: oy + y * size }]));
+        const spare = [...bricks.keys()].filter((id) => !want.has(id)), missing = [...want.keys()].filter((id) => !bricks.has(id)).sort((a, b) => b.split(',')[1] - a.split(',')[1]);
+        if (!bricks.size) { bricks = want; return; }
+        jobs = [];
+        for (const [id, at] of want) if (bricks.has(id)) bricks.set(id, at);
+        for (let i = 0; i < Math.max(spare.length, missing.length); i++) jobs.push({ from: spare[i], to: missing[i], at: missing[i] && want.get(missing[i]) });
+      };
+      return (d) => {
+        const [t, dt] = step(), next = hhmm(parts(d));
+        if (next !== text) { for (const one of crew) if (one.job) { if (one.job.to) bricks.set(one.job.to, one.job.at); one.job = null; one.brick = false; } for (const job of jobs) { if (job.from) bricks.delete(job.from); if (job.to) bricks.set(job.to, job.at); } jobs = []; text = next; plan(next); }
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = line; ctx.fillRect(0, floor + 1, w, Math.max(1, h * 0.008));
+        ctx.fillStyle = c.base;
+        for (const at of bricks.values()) ctx.fillRect(at.x + size * 0.06, at.y + size * 0.06, size * 0.88, size * 0.88);
+        const pace = Math.max(w, h) * 0.55;
+        crew.forEach((one, i) => {
+          if (!one.job && jobs.length) { one.job = jobs.shift(); one.brick = false; one.goal = one.job.from && bricks.get(one.job.from) ? { ...bricks.get(one.job.from) } : { x: i % 2 ? w : 0, y: floor }; }
+          if (!one.goal) one.goal = { x: w * (0.08 + Math.random() * 0.84), y: floor };
+          const dx = one.goal.x - one.x, dy = one.goal.y - one.y, far = Math.hypot(dx, dy), go = (one.job ? pace : pace * 0.1) * dt;
+          if (far <= go + 0.5) {
+            one.x = one.goal.x; one.y = one.goal.y;
+            if (one.job && !one.brick) { if (one.job.from) bricks.delete(one.job.from); one.brick = true; one.goal = one.job.at ? { ...one.job.at } : { x: i % 2 ? w : 0, y: floor }; }
+            else if (one.job) { if (one.job.to) bricks.set(one.job.to, one.job.at); one.job = null; one.brick = false; one.goal = { x: clamp(one.x, size, w - size), y: floor }; }
+            else one.goal = null;
+          } else { one.x += dx / far * go; one.y += dy / far * go; }
+          const tall = Math.max(5, size * 1.5), stride = Math.sin(t * (one.job ? 16 : 5) + i) * tall * 0.16;
+          ctx.strokeStyle = fg; ctx.lineWidth = Math.max(1, tall * 0.13); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(one.x - stride, one.y); ctx.lineTo(one.x, one.y - tall * 0.38); ctx.lineTo(one.x + stride, one.y); ctx.moveTo(one.x, one.y - tall * 0.38); ctx.lineTo(one.x, one.y - tall * 0.72); ctx.stroke();
+          ctx.fillStyle = one.hue; disc(ctx, one.x, one.y - tall * 0.86, tall * 0.2);
+          if (one.brick) { ctx.fillStyle = c.base; ctx.fillRect(one.x - size * 0.44, one.y - tall * 1.1 - size * 0.9, size * 0.88, size * 0.88); }
+        });
+      };
+    },
+  },
+  {
+    id: 'year', name: 'Year Dots', color: true,
+    blurb: 'A dot for every day of the year, filled up to today, with the time beside them.',
+    motion: '<b>Motion:</b> today\'s dot fills as the day goes by.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), c = shades(color, BUILD_PAL.light), pal = BUILD_PAL;
+      return (d) => {
+        const first = new Date(d.getFullYear(), 0, 1), total = Math.round((new Date(d.getFullYear() + 1, 0, 1) - first) / 864e5);
+        const today = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - first) / 864e5), pad = Math.min(w, h) * 0.08, head = clamp(h * 0.24, 14, 64);
+        const gw = w - 2 * pad, gh = h - 2 * pad - head * 1.15, cols = Math.max(1, Math.ceil(Math.sqrt(total * gw / gh))), rows = Math.ceil(total / cols), cell = Math.min(gw / cols, gh / rows);
+        ctx.clearRect(0, 0, w, h);
+        setFont(ctx, 600, head, 'Bricolage Grotesque'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = pal.fg;
+        ctx.fillText(hhmm(parts(d)), pad, pad + head / 2);
+        setFont(ctx, 500, Math.max(8, head * 0.36)); ctx.textAlign = 'right'; ctx.fillStyle = pal.muted;
+        ctx.fillText(w > 150 ? `${total - today - 1} days left` : `${Math.round((today + 1) / total * 100)}%`, w - pad, pad + head / 2);
+        for (let i = 0; i < total; i++) {
+          const x = pad + (i % cols + 0.5) * gw / cols, y = pad + head * 1.15 + (Math.floor(i / cols) + 0.5) * gh / rows;
+          ctx.fillStyle = i < today ? c.base : pal.dim; disc(ctx, x, y, cell * 0.34);
+          if (i === today) { ctx.fillStyle = c.shift; disc(ctx, x, y, cell * (0.2 + 0.3 * (d.getHours() * 60 + d.getMinutes()) / 1440)); }
+        }
+      };
+    },
+  },
+  {
+    id: 'daymap', name: 'Day and Night', color: true,
+    blurb: 'A dotted world map that shows where the sun is up right now.',
+    motion: '<b>Motion:</b> the line between day and night moves across the map through the day and the seasons.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), c = shades(color);
+      return (d) => {
+        const head = clamp(h * 0.2, 12, 60), cell = Math.min(w * 0.96 / 72, (h - head * 1.5) / LAND.length), ox = (w - cell * 72) / 2, oy = (h - head * 1.3 - cell * LAND.length) / 2;
+        // The sun's place overhead, to about a degree: plenty for a map drawn in 5 degree dots.
+        const day = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, hour = d.getUTCHours() + d.getUTCMinutes() / 60;
+        const tilt = -23.44 * Math.cos(TAU / 365 * (day + 10)) * Math.PI / 180, sun = (12 - hour) * 15;
+        ctx.fillStyle = '#080a10'; ctx.fillRect(0, 0, w, h);
+        LAND.forEach((runs, row) => {
+          const lat = (77.5 - row * 5) * Math.PI / 180;
+          for (let col = 0; col < 72; col++) {
+            const lon = -177.5 + col * 5;
+            if (!runs.some(([west, east]) => lon + 2.5 > west && lon - 2.5 < east)) continue;
+            const up = Math.sin(lat) * Math.sin(tilt) + Math.cos(lat) * Math.cos(tilt) * Math.cos((lon - sun) * Math.PI / 180);
+            ctx.globalAlpha = 0.2 + 0.8 * clamp((up + 0.1) / 0.25, 0, 1);
+            ctx.fillStyle = up > 0 ? c.light : c.base;
+            disc(ctx, ox + (col + 0.5) * cell, oy + (row + 0.5) * cell, cell * 0.38);
+          }
+        });
+        ctx.globalAlpha = 1;
+        centred(ctx, hhmm(parts(d)), w / 2, h - head * 0.72, head, '#ececef');
+      };
+    },
+  },
+  {
+    id: 'warp', name: 'Star Warp', color: true,
+    blurb: 'Flying through stars, with a burst of speed now and then.',
+    motion: '<b>Motion:</b> the stars stretch into streaks when it speeds up.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), c = shades(color), step = stepper(), reach = Math.max(w, h) * 0.32;
+      const star = (s, z) => { s.x = Math.random() * 2 - 1; s.y = Math.random() * 2 - 1; s.z = z; s.tint = Math.random() < 0.25; return s; };
+      const stars = Array.from({ length: clamp(Math.round(w * h / 420), 60, 260) }, () => star({}, 0.05 + Math.random() * 0.95));
+      return (d) => {
+        const [t, dt] = step(), speed = 0.14 + 0.55 * Math.max(0, Math.sin(t * 0.35)) ** 6, size = Math.min(h * 0.3, w * 0.2);
+        ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, w, h);
+        ctx.lineCap = 'round';
+        for (const s of stars) {
+          s.z -= dt * speed;
+          if (s.z < 0.04) star(s, 1);
+          const tail = s.z + speed * 0.05;
+          ctx.strokeStyle = s.tint ? c.light : '#dbe4ff'; ctx.globalAlpha = 1 - s.z * 0.8; ctx.lineWidth = 2.4 * (1 - s.z) + 0.4;
+          ctx.beginPath(); ctx.moveTo(w / 2 + s.x / tail * reach, h / 2 + s.y / tail * reach); ctx.lineTo(w / 2 + s.x / s.z * reach, h / 2 + s.y / s.z * reach + 0.01); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.shadowColor = '#05060a'; ctx.shadowBlur = size * 0.5;
+        centred(ctx, hhmm(parts(d)), w / 2, h / 2, size, '#ffffff'); centred(ctx, hhmm(parts(d)), w / 2, h / 2, size, '#ffffff');
+        ctx.shadowBlur = 0;
+      };
+    },
+  },
+  {
+    id: 'water', name: 'Tilt Water', color: true,
+    blurb: 'The time half under water. On the phone the water sloshes as you tilt it.',
+    motion: '<b>Motion:</b> a live water surface that levels itself.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), c = shades(color), step = stepper(), N = 48, y = new Float32Array(N), v = new Float32Array(N), ink = lum(color) > 0.2 ? '#071523' : '#ffffff';
+      let lean = 0;
+      const surface = () => { ctx.beginPath(); ctx.moveTo(0, h); for (let i = 0; i < N; i++) ctx.lineTo(i / (N - 1) * w, h * 0.52 - y[i]); ctx.lineTo(w, h); ctx.closePath(); };
+      return (d) => {
+        const [t, dt] = step(), target = TILT == null ? 0.25 * Math.sin(t * 0.8) : clamp(TILT, -0.9, 0.9);
+        lean += (target - lean) * Math.min(1, dt * 9);
+        // Springs between neighbours carry the waves; each step is a 60th of a second whatever the frame rate.
+        for (let n = Math.max(1, Math.round(dt * 60)); n > 0; n--) {
+          for (let i = 0; i < N; i++) v[i] = (v[i] + ((i / (N - 1) - 0.5) * lean * h * 0.9 - y[i]) * 0.02 + (y[Math.max(0, i - 1)] + y[Math.min(N - 1, i + 1)] - 2 * y[i]) * 0.3) * 0.972;
+          for (let i = 0; i < N; i++) y[i] += v[i] * 0.6;
+        }
+        const text = hhmm(parts(d)), size = Math.min(h * 0.5, w * 0.3);
+        ctx.fillStyle = '#0a0c11'; ctx.fillRect(0, 0, w, h);
+        centred(ctx, text, w / 2, h / 2, size, '#ececef');
+        surface(); ctx.fillStyle = c.base; ctx.fill();
+        ctx.save(); surface(); ctx.clip(); centred(ctx, text, w / 2, h / 2, size, ink); ctx.restore();
+      };
+    },
+  },
+  {
+    id: 'fireflies', name: 'Fireflies', color: true,
+    blurb: 'Fireflies drift over tall grass on a dark evening.',
+    motion: '<b>Motion:</b> each one wanders and glows at its own pace.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), c = shades(color), glow = document.createElement('canvas');
+      glow.width = glow.height = 64;
+      const g = glow.getContext('2d'), halo = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      halo.addColorStop(0, '#ffffff'); halo.addColorStop(0.16, rgba(color, 0.95)); halo.addColorStop(1, rgba(color, 0));
+      g.fillStyle = halo; g.fillRect(0, 0, 64, 64);
+      const flies = Array.from({ length: clamp(Math.round(w * h / 1800), 10, 46) }, () => ({ a: Math.random() * 99, b: Math.random() * 99, s: 0.12 + Math.random() * 0.22, x: Math.random(), y: 0.1 + Math.random() * 0.8, r: 0.5 + Math.random() }));
+      const blades = Array.from({ length: Math.round(w / 5) }, (_, i) => [i * 5 + Math.random() * 5, h * (0.08 + Math.random() * 0.2), Math.random() * 6]);
+      const sky = ctx.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#070b16'); sky.addColorStop(1, '#10201d');
+      return (d) => {
+        const t = seconds(), base = Math.max(6, Math.min(w, h) * 0.065);
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+        centred(ctx, hhmm(parts(d)), w / 2, h * 0.42, Math.min(h * 0.34, w * 0.22), 'rgba(236,236,239,0.86)');
+        for (const f of flies) {
+          const x = (f.x + Math.sin(t * f.s + f.a) * 0.12 + Math.sin(t * f.s * 2.3 + f.b) * 0.04) * w, y = (f.y + Math.cos(t * f.s * 1.3 + f.b) * 0.1) * h, r = base * f.r;
+          ctx.globalAlpha = 0.08 + 0.92 * Math.max(0, Math.sin(t * (0.5 + f.s * 3) + f.a)) ** 2;
+          ctx.drawImage(glow, x - r, y - r, 2 * r, 2 * r);
+        }
+        ctx.globalAlpha = 1; ctx.strokeStyle = '#04080a'; ctx.lineWidth = 2; ctx.beginPath();
+        for (const [x, tall, off] of blades) { ctx.moveTo(x, h); ctx.quadraticCurveTo(x, h - tall * 0.6, x + Math.sin(t * 0.7 + off + x * 0.02) * tall * 0.3, h - tall); }
+        ctx.stroke();
+      };
+    },
+  },
+  {
+    id: 'rain', name: 'Digital Rain', color: true,
+    blurb: 'Columns of falling characters, with the time standing still among them.',
+    motion: '<b>Motion:</b> the rain falls around the lit digits.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), c = shades(color), size = Math.max(4, Math.min(w / 40, h / 16)), W = Math.ceil(w / size), H = Math.ceil(h / size);
+      const SIGNS = '0123456789ABCDEFHKLMNRTXZ*+=<>', pick = () => SIGNS[Math.floor(Math.random() * SIGNS.length)];
+      const signs = Array.from({ length: W * H }, pick), drops = Array.from({ length: W }, () => ({ y: Math.random() * H * 1.6, v: 5 + Math.random() * 9, tail: 6 + Math.random() * H * 0.7 }));
+      const step = stepper();
+      let text = '', lit = new Set();
+      return (d) => {
+        const [, dt] = step(), next = hhmm(parts(d));
+        if (next !== text) { text = next; const t = timeCells(text, W >= 38 && H >= 12 ? 2 : 1), ox = (W - t.w) >> 1, oy = (H - t.h) >> 1; lit = new Set(t.list.map(([x, y]) => (y + oy) * W + x + ox)); }
+        for (let i = 0; i < 6; i++) signs[Math.floor(Math.random() * signs.length)] = pick();
+        ctx.fillStyle = '#040705'; ctx.fillRect(0, 0, w, h);
+        setFont(ctx, 500, size * 0.95, 'IBM Plex Mono'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        drops.forEach((drop, x) => {
+          drop.y += drop.v * dt;
+          if (drop.y - drop.tail > H) { drop.y = -Math.random() * H * 0.5; drop.v = 5 + Math.random() * 9; }
+          for (let y = Math.max(0, Math.ceil(drop.y - drop.tail)); y <= Math.min(H - 1, Math.floor(drop.y)); y++) {
+            const fade = 1 - (drop.y - y) / drop.tail;
+            ctx.globalAlpha = fade * 0.6; ctx.fillStyle = fade > 0.95 ? '#ffffff' : c.base;
+            if (!lit.has(y * W + x)) ctx.fillText(signs[y * W + x], (x + 0.5) * size, (y + 0.5) * size);
+          }
+        });
+        ctx.globalAlpha = 1; ctx.fillStyle = c.light;
+        for (const i of lit) { ctx.fillRect(i % W * size, Math.floor(i / W) * size, size * 0.92, size * 0.92); }
+      };
+    },
+  },
+  {
+    id: 'bouncer', name: 'Bouncer', color: true,
+    blurb: 'The time drifts around and changes colour at every wall. Wait for the perfect corner.',
+    motion: '<b>Motion:</b> a slow bounce, with confetti when it lands in a corner.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), step = stepper(), [hue, sat, light] = hexToHsl(color), size = Math.min(h * 0.3, w * 0.18), bw = size * 2.9, bh = size * 1.35;
+      const at = { x: Math.random() * Math.max(1, w - bw), y: Math.random() * Math.max(1, h - bh), vx: w * 0.11, vy: h * 0.13 }, bits = [];
+      let turn = 0;
+      return (d) => {
+        const [, dt] = step();
+        at.x += at.vx * dt; at.y += at.vy * dt;
+        const sideways = at.x <= 0 || at.x >= w - bw, upright = at.y <= 0 || at.y >= h - bh;
+        if (sideways) { at.vx = Math.abs(at.vx) * (at.x <= 0 ? 1 : -1); at.x = clamp(at.x, 0, Math.max(0, w - bw)); }
+        if (upright) { at.vy = Math.abs(at.vy) * (at.y <= 0 ? 1 : -1); at.y = clamp(at.y, 0, Math.max(0, h - bh)); }
+        if (sideways || upright) turn += 47;
+        // A corner counts when the other wall is a few pixels away.
+        if ((sideways || upright) && Math.min(at.x, w - bw - at.x) < w * 0.012 + 1 && Math.min(at.y, h - bh - at.y) < h * 0.012 + 1) for (let i = 0; i < 60; i++) bits.push({ x: at.x + bw / 2, y: at.y + bh / 2, vx: (Math.random() - 0.5) * w * 1.4, vy: (Math.random() - 0.7) * h * 1.6, age: 0, hue: Math.random() * 360 });
+        ctx.fillStyle = '#060607'; ctx.fillRect(0, 0, w, h);
+        for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.age += dt; if (b.age > 1.6) { bits.splice(i, 1); continue; } b.vy += h * 2 * dt; b.x += b.vx * dt; b.y += b.vy * dt; ctx.globalAlpha = 1 - b.age / 1.6; ctx.fillStyle = hsl(b.hue, 80, 62); ctx.fillRect(b.x, b.y, size * 0.12, size * 0.12); }
+        ctx.globalAlpha = 1; ctx.fillStyle = hsl(hue + turn, Math.max(55, sat), clamp(light, 58, 74));
+        ctx.beginPath(); ctx.roundRect(at.x, at.y, bw, bh, bh * 0.32); ctx.fill();
+        centred(ctx, hhmm(parts(d)), at.x + bw / 2, at.y + bh / 2 + size * 0.04, size, '#0b0c10', 700);
+      };
+    },
+  },
+  {
+    id: 'tank', name: 'Fish Tank', color: true,
+    blurb: 'A small aquarium: fish, bubbles and swaying plants behind the time.',
+    motion: '<b>Motion:</b> the fish cruise at their own depth and turn round at the glass.',
+    build(root, w, h, color) {
+      const ctx = canvasFace(root, w, h), c = shades(color), step = stepper(), solid = BUILD_PLATE, tones = ['#f59e5b', '#f4d35e', '#f28ab2', '#8ee3c8', c.light];
+      const water = ctx.createLinearGradient(0, 0, 0, h); water.addColorStop(0, '#12425f'); water.addColorStop(1, '#071a2b');
+      const fish = Array.from({ length: clamp(Math.round(w * h / 6000), 3, 9) }, (_, i) => ({ x: Math.random() * w, y: 0.2 + Math.random() * 0.6, v: (Math.random() < 0.5 ? -1 : 1) * (0.05 + Math.random() * 0.08) * w, size: Math.min(w, h) * (0.06 + Math.random() * 0.06), tone: tones[i % tones.length], face: 1, off: Math.random() * 9 }));
+      const bubbles = Array.from({ length: 12 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * Math.min(w, h) * 0.014 }));
+      const plants = Array.from({ length: Math.max(3, Math.round(w / 42)) }, () => [Math.random() * w, h * (0.2 + Math.random() * 0.3), Math.random() * 6]);
+      return (d) => {
+        const [t, dt] = step();
+        ctx.clearRect(0, 0, w, h); ctx.globalAlpha = solid; ctx.fillStyle = water; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#1f6b57'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, Math.min(w, h) * 0.02);
+        for (const [x, tall, off] of plants) { ctx.beginPath(); ctx.moveTo(x, h); ctx.bezierCurveTo(x + Math.sin(t + off) * tall * 0.15, h - tall * 0.35, x - Math.sin(t + off) * tall * 0.2, h - tall * 0.7, x + Math.sin(t * 0.9 + off) * tall * 0.25, h - tall); ctx.stroke(); }
+        centred(ctx, hhmm(parts(d)), w / 2, h * 0.5, Math.min(h * 0.38, w * 0.24), 'rgba(255,255,255,0.9)');
+        for (const f of fish) {
+          f.x += f.v * dt;
+          if (f.x < f.size) f.v = Math.abs(f.v); else if (f.x > w - f.size) f.v = -Math.abs(f.v);
+          f.face += (Math.sign(f.v) - f.face) * Math.min(1, dt * 5);
+          const s = f.size, wag = Math.sin(t * 7 + f.off) * s * 0.25;
+          ctx.save(); ctx.translate(f.x, f.y * h + Math.sin(t * 0.8 + f.off) * s * 0.4); ctx.scale(Math.abs(f.face) < 0.15 ? 0.15 : f.face, 1);
+          ctx.fillStyle = f.tone;
+          ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.56, 0, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-s * 0.8, 0); ctx.lineTo(-s * 1.5, -s * 0.5 + wag); ctx.lineTo(-s * 1.5, s * 0.5 + wag); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#0b1420'; disc(ctx, s * 0.55, -s * 0.12, Math.max(1, s * 0.1));
+          ctx.restore();
+        }
+        ctx.fillStyle = 'rgba(210,240,255,0.5)';
+        for (const b of bubbles) { b.y -= (h * 0.1 + b.r * 6) * dt; if (b.y < -b.r) { b.y = h + b.r; b.x = Math.random() * w; } disc(ctx, b.x + Math.sin(t * 2 + b.y * 0.05) * b.r, b.y, b.r); }
+      };
+    },
+  },
+];
+
+const FACES = [...PLAY_FACES, ...INSPIRED_FACES, ...MOTION_FACES, ...NEW_FACES, ...FIRST_FACES];
 
 
-const CATEGORY = {"digital": "classic", "analog": "classic", "flip": "classic", "glow": "classic", "word": "classic", "poster": "classic", "nixie": "retro", "led": "retro", "crt": "retro", "pong": "retro", "slots": "retro", "tape": "retro", "tide": "ambient", "sky": "ambient", "aurora": "ambient", "lava": "ambient", "sand": "ambient", "pendulum": "ambient", "orbit": "ambient", "clockclock": "kinetic", "ferro": "kinetic", "swarm": "kinetic", "rings": "kinetic", "radar": "kinetic", "fibonacci": "kinetic", "strips": "kinetic"};
+const CATEGORY = {"digital": "classic", "analog": "classic", "flip": "classic", "glow": "classic", "word": "classic", "poster": "classic", "nixie": "retro", "led": "retro", "crt": "retro", "pong": "retro", "slots": "retro", "tape": "retro", "tide": "ambient", "sky": "ambient", "aurora": "ambient", "lava": "ambient", "sand": "ambient", "pendulum": "ambient", "orbit": "ambient", "clockclock": "kinetic", "ferro": "kinetic", "swarm": "kinetic", "rings": "kinetic", "radar": "kinetic", "fibonacci": "kinetic", "strips": "kinetic", "blocks": "kinetic", "balls": "kinetic", "hands": "kinetic", "cells": "kinetic", "builders": "kinetic", "year": "classic", "daymap": "ambient", "warp": "ambient", "water": "ambient", "fireflies": "ambient", "rain": "ambient", "bouncer": "retro", "tank": "ambient"};
 const DEFAULT_COLOR = '#93c5fd';
 const CSS = ".fc-root{--fg:#ececef;--muted:#a1a1aa;--faint:#5c5c66;--line:#2a2b31;--display:\"Bricolage Grotesque\",\"Segoe UI\",system-ui,sans-serif;--body:\"IBM Plex Sans\",\"Segoe UI\",system-ui,sans-serif;--mono:\"IBM Plex Mono\",ui-monospace,Consolas,monospace;--flip:\"Barlow Condensed\",\"Arial Narrow\",system-ui,sans-serif;position:relative;overflow:hidden;background:var(--plate,#111215);font-family:var(--body);}\n.fc-root .f-digital{position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--fg);}\n.fc-root .f-digital .time{font-family: var(--body); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; display: flex; align-items: baseline; line-height: 1;}\n.fc-root .f-digital .d{display: inline-block; width: .6em; text-align: center;}\n.fc-root .f-digital .d.roll{animation: roll .45s cubic-bezier(.2, .8, .2, 1);}\n.fc-root .f-digital .c{display: inline-block; width: .3em; text-align: center; transition: opacity .2s;}\n.fc-root .f-digital .c.dim{opacity: .25;}\n.fc-root .f-digital .ap{font-size: .32em; color: var(--muted); margin-left: .25em; letter-spacing: .04em;}\n.fc-root .f-digital .date{color: var(--muted); line-height: 1.2;}\n@keyframes roll{ from { transform: translateY(45%); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }\n@keyframes pulse{ 0% { opacity: 1; } 50% { opacity: .25; } }\n.fc-root .f-analog, .fc-root .f-rings{position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;}\n.fc-root .f-analog svg, .fc-root .f-rings svg{display: block; flex: 0 0 auto; overflow: visible;}\n.fc-root .side{display: flex; flex-direction: column; justify-content: center; min-width: 0;}\n.fc-root .side .t{font-family: var(--body); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--fg); line-height: 1.05; white-space: nowrap;}\n.fc-root .side .s{color: var(--muted); line-height: 1.25; white-space: nowrap;}\n.fc-root .f-flip{position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;}\n.fc-root .f-flip .row{display: flex; align-items: center;}\n.fc-root .card{position: relative; perspective: 400px; font-family: var(--flip); font-weight: 600; color: #f4f4f5;}\n.fc-root .half{position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; background: #1f2026; backface-visibility: hidden;}\n.fc-root .half span{position: absolute; left: 0; right: 0; text-align: center;}\n.fc-root .half.top{top: 0; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: #23242b;}\n.fc-root .half.bot{bottom: 0; border-radius: inherit; border-top-left-radius: 0; border-top-right-radius: 0;}\n.fc-root .half.bot span{bottom: 0;}\n.fc-root .half.top span{top: 0;}\n.fc-root .half.ftop{top: 0; transform-origin: bottom; background: #23242b; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; z-index: 2;}\n.fc-root .half.ftop span{top: 0;}\n.fc-root .half.fbot{bottom: 0; transform-origin: top; border-radius: inherit; border-top-left-radius: 0; border-top-right-radius: 0; z-index: 2; transform: rotateX(90deg);}\n.fc-root .half.fbot span{bottom: 0;}\n.fc-root .half.ftop, .fc-root .half.fbot{visibility: hidden;}\n.fc-root .card.go .half.ftop, .fc-root .card.go .half.fbot{visibility: visible;}\n.fc-root .card .hinge{position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #0b0b0d; z-index: 3;}\n.fc-root .card.go .ftop{animation: flipTop .26s ease-in forwards;}\n.fc-root .card.go .fbot{animation: flipBot .26s .26s ease-out forwards;}\n@keyframes flipTop{ to { transform: rotateX(-90deg); } }\n@keyframes flipBot{ from { transform: rotateX(90deg); } to { transform: rotateX(0); } }\n.fc-root .f-flip .dots{display: flex; flex-direction: column; justify-content: center;}\n.fc-root .f-flip .dots i{display: block; border-radius: 50%; background: #3a3b44;}\n.fc-root .f-flip .date{color: var(--muted); font-family: var(--body); line-height: 1.2;}\n.fc-root .f-word{position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;}\n.fc-root .f-word .grid{display: grid; position: relative; font-family: var(--mono); font-weight: 500;}\n.fc-root .f-word .grid span{display: grid; place-items: center; color: var(--dim, #2c2d34); transition: color .7s ease, text-shadow .7s ease;}\n.fc-root .f-word .grid span.on{color: var(--wc); text-shadow: 0 0 .6em color-mix(in srgb, var(--wc) 55%, transparent);}\n.fc-root .f-word .mdot{position: absolute; border-radius: 50%; background: var(--dim, #2c2d34); transition: background .7s ease;}\n.fc-root .f-word .mdot.on{background: var(--wc);}\n.fc-root .f-word .phrase{font-family: var(--display); font-weight: 600; line-height: 1.08; text-align: center; color: var(--fg);}\n.fc-root .f-word .phrase em{font-style: normal; color: var(--wc);}\n.fc-root .f-word .phrase.swap{animation: fadeUp .7s ease;}\n@keyframes fadeUp{ from { opacity: 0; transform: translateY(12%); } to { opacity: 1; transform: none; } }\n.fc-root .f-glow{position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;}\n.fc-root .f-glow .aura{position: absolute; inset: 15% 20%; border-radius: 50%; opacity: .32; animation: breathe 6s ease-in-out infinite;}\n.fc-root .f-glow .t{position: relative; font-family: var(--display); font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: drift 9s linear infinite; white-space: nowrap;}\n.fc-root .f-glow .s{position: relative; color: var(--muted); line-height: 1.2;}\n@keyframes drift{ to { background-position: 300% 0; } }\n@keyframes breathe{ 50% { transform: scale(1.12); opacity: .45; } }\n.fc-root .f-nixie{position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 120%, #1a0e06, #0b0908 70%);}\n.fc-root .tube{position: relative; overflow: hidden; background: linear-gradient(90deg, rgba(255,255,255,.07), rgba(255,255,255,.16) 18%, rgba(255,255,255,.03) 45%, rgba(255,255,255,.02) 75%, rgba(255,255,255,.1)), #140d09; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), inset 0 -6px 14px rgba(0,0,0,.6); font-family: \"IBM Plex Sans\", system-ui, sans-serif; font-weight: 300;}\n.fc-root .tube .mesh{position: absolute; inset: 8% 10%; background: repeating-linear-gradient(60deg, rgba(255,255,255,.035) 0 1px, transparent 1px 5px), repeating-linear-gradient(-60deg, rgba(255,255,255,.035) 0 1px, transparent 1px 5px);}\n.fc-root .tube span{position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255, 150, 70, .06); line-height: 1; transition: color .25s ease, text-shadow .25s ease;}\n.fc-root .tube span.lit{color: #ffc27d; text-shadow: 0 0 .05em #fff1d6, 0 0 .14em #ff9a3c, 0 0 .4em #ff6a10, 0 0 .9em rgba(255, 80, 0, .6);}\n.fc-root .tube span.flick{animation: flick .5s steps(1);}\n@keyframes flick{ 0% { opacity: .2; } 15% { opacity: 1; } 25% { opacity: .35; } 40% { opacity: 1; } 55% { opacity: .7; } 70% { opacity: 1; } }\n.fc-root .ncolon{display: flex; flex-direction: column; align-items: center; justify-content: center;}\n.fc-root .ncolon i{display: block; border-radius: 50%; background: #ffb067; box-shadow: 0 0 6px #ff7a1a, 0 0 14px rgba(255, 90, 0, .6); transition: opacity .3s;}\n.fc-root .ncolon.dim i{opacity: .35;}\n.fc-root .f-poster{position: absolute; inset: 0; overflow: hidden; background: var(--plate2, #0d0e12);}\n.fc-root .f-poster .ph{position: absolute; font-family: var(--display); font-weight: 800; line-height: 1; color: transparent; letter-spacing: -0.06em; white-space: nowrap; animation: posterDrift 24s ease-in-out infinite alternate;}\n.fc-root .f-poster .pm{position: absolute; font-family: var(--display); font-weight: 800; line-height: .9; letter-spacing: -0.04em; font-variant-numeric: tabular-nums;}\n.fc-root .f-poster .pm.slide{animation: slideUp .6s cubic-bezier(.2, .8, .2, 1);}\n.fc-root .f-poster .ptag{position: absolute; top: 8%; right: 5%; font-family: var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted);}\n@keyframes posterDrift{ to { transform: translateX(4%); } }\n@keyframes slideUp{ from { transform: translateY(60%); opacity: 0; clip-path: inset(0 0 100% 0); } to { transform: none; opacity: 1; clip-path: inset(0); } }\n.fc-root .f-slots{position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 0%, #1a1b22, #0b0b0e 70%);}\n.fc-root .reel{position: relative; overflow: hidden; background: #f4f1ea;}\n.fc-root .reel .strip{position: absolute; left: 0; right: 0; top: 0; font-family: var(--display); font-weight: 800; color: #111216; text-align: center; will-change: transform;}\n.fc-root .reel .strip span{display: block;}\n.fc-root .reel .strip.spin{animation: reelBlur .95s ease-out both;}\n.fc-root .reel .gloss{position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,0) 28%, rgba(255,255,255,.18) 48%, rgba(0,0,0,0) 62%, rgba(0,0,0,.55));}\n@keyframes reelBlur{ 0% { filter: blur(0); } 20% { filter: blur(3px); } 70% { filter: blur(1.5px); } 100% { filter: blur(0); } }\n.fc-root .scolon{display: flex; flex-direction: column; align-items: center; justify-content: center;}\n.fc-root .scolon i{display: block; border-radius: 50%;}\n.fc-root .f-fib{position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--plate2, #0e0e11);}\n.fc-root .fboard{position: relative; flex: 0 0 auto;}\n.fc-root .ftile{position: absolute; box-sizing: border-box; border: 2px solid var(--plate2, #0e0e11); background: var(--tile, #f3f1ea); transition: background .5s ease;}\n.fc-root .ftile.flip{animation: tileFlip .6s ease;}\n@keyframes tileFlip{ 0% { transform: perspective(300px) rotateY(0); } 50% { transform: perspective(300px) rotateY(90deg); } 100% { transform: perspective(300px) rotateY(0); } }\n.fc-root .fread{font-family: var(--body); font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums;}\n.fc-root .flegend{display: flex; gap: 1.2em; color: var(--muted);}\n.fc-root .flegend span{display: inline-flex; align-items: center; gap: .4em;}\n.fc-root .flegend i{width: .8em; height: .8em; border-radius: 2px; display: inline-block;}\n.fc-root .f-strips{position: absolute; inset: 0; overflow: hidden; background: var(--plate2, #0c0d10);}\n.fc-root .sband{position: absolute; left: 0; right: 0; border-block: 1px solid;}\n.fc-root .srow{position: absolute; inset: 0; display: flex; justify-content: center;}\n.fc-root .scol{position: relative; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);}\n.fc-root .slist{position: absolute; left: 0; right: 0; top: 0;}\n.fc-root .slist span{position: relative; display: grid; place-items: center; font-family: var(--body); font-weight: 600; color: var(--stripDim, #3f3f46); font-variant-numeric: tabular-nums; transition: color .5s ease;}\n.fc-root .slist span::before{content: \"\"; position: absolute; width: var(--dot, 0); height: var(--dot, 0); border-radius: 50%; background: var(--dc, transparent); transition: background .5s ease; z-index: -1;}\n.fc-root .slist span.on{color: var(--onAccent, #0b0b0e);}\n.fc-root .slist{isolation: isolate;}\n@media (prefers-reduced-motion: reduce){.fc-root .f-digital .d.roll, .fc-root .f-digital .c, .fc-root .card.go .ftop, .fc-root .card.go .fbot, .fc-root .f-word .phrase.swap, .fc-root .f-glow .t, .fc-root .f-glow .aura, .fc-root .tube span.flick, .fc-root .f-poster .ph, .fc-root .f-poster .pm.slide, .fc-root .reel .strip.spin, .fc-root .ftile.flip{animation: none !important;}\n.fc-root .card.go .ftop{transform: rotateX(-90deg);}\n.fc-root .card.go .fbot{transform: none;}}";
 // CSS animations (Nixie flicker, Glow drift, ...) stop while a face is paused.
@@ -1296,7 +1733,7 @@ let raf = 0, paused = false, backgroundPaused = false, frameMs = 0, nextFrameAt 
 // How often a face changes, in ms; faces not listed move continuously and draw every frame.
 // Faces that only follow the clock wake once on its next boundary instead, so a Words clock costs one
 // wake-up a minute rather than one per screen refresh. Their CSS transitions still play when they change.
-const EVERY = { word: 60000, flip: 60000, glow: 60000, poster: 60000, slots: 60000, fibonacci: 60000, digital: 1000, strips: 1000, nixie: 500 };
+const EVERY = { word: 60000, flip: 60000, glow: 60000, poster: 60000, slots: 60000, fibonacci: 60000, year: 60000, daymap: 60000, digital: 1000, strips: 1000, nixie: 500, cells: 110, rain: 66, builders: 50 };
 const ticking = (mounted) => mounted.live && mounted.visible && !(mounted.background && backgroundPaused) && !paused && !document.hidden;
 let timer = 0;
 
@@ -1344,7 +1781,9 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 // background: paused by setBackgroundPaused, e.g. while the face browser covers the editor.
 // Returns { destroy, setLive(live), setVisible(visible) }.
 // `opacity` (0 to 100) is how solid the face's own background is; below 100 the plate colour is made see-through.
-function mount(host, { face, color, width, height, hour12 = true, live = true, pixelRatio: ratio = 2, background = false, opacity = 100 }) {
+// `plate` (#rrggbb) is the tile's own colour, so a face without a scene of its own melts into it.
+// `scheme` ('light' or 'dark') draws this face for what is behind it instead of for the app's look.
+function mount(host, { face, color, width, height, hour12 = true, live = true, pixelRatio: ratio = 2, background = false, opacity = 100, scheme, plate }) {
   const doc = host.ownerDocument;
   if (!styled.has(doc)) { const style = doc.createElement('style'); style.textContent = CSS + PAUSED_CSS; doc.head.append(style); styled.add(doc); }
   const def = FACES.find((item) => item.id === face) || FACES.find((item) => item.id === 'digital');
@@ -1354,7 +1793,11 @@ function mount(host, { face, color, width, height, hour12 = true, live = true, p
   mounted.syncCss = () => { if (mounted.root) mounted.root.classList.toggle('fc-paused', !mounted.live || !mounted.visible || (mounted.background && backgroundPaused)); };
   // Draws the face with the palette of the current theme (a scene face always uses the dark one).
   mounted.build = () => {
-    const pal = SCENE.has(def.id) ? PALETTES.dark : PALETTES[theme];
+    const look = PALETTES[scheme] ? scheme : theme, solid = clamp(opacity, 0, 100) / 100, clear = solid < 1, keyed = clear && KEYED.has(def.id);
+    const scene = SCENE.has(def.id) || (keyed && def.id === 'fibonacci');
+    const base = scene && (keyed || !clear || def.id === 'flip' || def.id === 'slots') ? PALETTES.dark : PALETTES[look];
+    // Quiet greys are chosen for the plate; without it they get closer to the text colour.
+    const pal = clear && !keyed ? { ...base, faint: base.muted, muted: base.light ? '#3f3f46' : '#d4d4d8', line: base.light ? 'rgba(24,24,27,0.3)' : 'rgba(236,236,239,0.32)', track: base.light ? 'rgba(24,24,27,0.2)' : 'rgba(236,236,239,0.24)' } : !scene && !clear && /^#[0-9a-f]{6}$/i.test(plate || '') ? { ...base, plate, plate2: plate, cover: plate, fade: rgba(plate, 0.32) } : base;
     host.textContent = '';
     const root = doc.createElement('div');
     root.className = 'fc-root';
@@ -1364,9 +1807,14 @@ function mount(host, { face, color, width, height, hour12 = true, live = true, p
     HOUR12 = hour12;
     MAX_PIXEL_RATIO = ratio;
     BUILD_PAL = pal;
+    BUILD_PLATE = solid;
     const shown = pal.light ? forLight(picked) : picked;
     if (pal.light) root.style.setProperty('--onAccent', onColor(shown));
-    if (opacity < 100 && typeof getComputedStyle === 'function') {
+    if (keyed) {
+      // A scene is made for the dark: over a light background its lightness is turned round, its hues kept.
+      const ferro = def.id === 'ferro';
+      root.style.filter = keyFilter(doc, ferro || pal.light, solid, ferro) + (scene && look === (ferro ? 'dark' : 'light') ? ' invert(1) hue-rotate(180deg)' : '');
+    } else if (clear && typeof getComputedStyle === 'function') {
       const rgb = (getComputedStyle(root).backgroundColor || '').match(/\d+(\.\d+)?/g);
       if (rgb && rgb.length >= 3) root.style.background = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(Math.max(0, opacity) / 100).toFixed(2)})`;
     }
@@ -1391,9 +1839,13 @@ globalThis.OpenDockClock = {
   mount,
   setPaused(value) { paused = Boolean(value); wake(); },
   setBackgroundPaused(value) { backgroundPaused = Boolean(value); for (const mounted of active) mounted.syncCss(); wake(); },
+  // How far the phone leans to the right, -1 to 1, for the faces with gravity (null: no sensor).
+  setTilt(value) { TILT = typeof value === 'number' && Number.isFinite(value) ? clamp(value, -1, 1) : null; },
   setFrameRate(fps) { frameMs = fps > 0 ? 1000 / fps : 0; },
   // The color as it will be drawn in the current theme (the color pickers show swatches this way).
-  tint(hex) { return /^#[0-9a-f]{6}$/i.test(hex) && theme === 'light' ? forLight(hex) : hex; },
+  /** Whether a face fills its tile with a scene, which should then reach the tile's edges. */
+  isScene: (id) => SCENE.has(id),
+  tint(hex, scheme = theme) { return /^#[0-9a-f]{6}$/i.test(hex) && scheme === 'light' ? forLight(hex) : hex; },
   // 'light' or 'dark'. Faces already on screen are drawn again in the new look; scene faces stay dark.
   setTheme(value) {
     const next = value === 'light' ? 'light' : 'dark';

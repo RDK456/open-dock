@@ -17,7 +17,13 @@ import { initialState, step, type Event, type State, type TimerKind } from './we
 import { widgetPageHtml } from './web-widgets-page';
 
 /** A clock or PC stats widget, and the rectangle (px, in the layer) of its tile's content area. */
-export type WebWidget = { id: string; x: number; y: number; width: number; height: number } & (
+export type WebWidget = {
+  id: string; x: number; y: number; width: number; height: number;
+  /** The whole tile inside its border, for faces that fill it. */
+  full?: { x: number; y: number; width: number; height: number; radius: number };
+  /** The tile's colour and the ink to draw with, where they differ from the deck's own. */
+  panel?: string; scheme?: 'light' | 'dark';
+} & (
   | { kind: 'clock'; face?: string; color?: string; opacity?: number }
   | { kind: 'pet'; face?: string; color?: string; opacity?: number; pet?: PetOptions }
   | { kind: 'stats'; face?: string; metric?: string; color?: string; gpu?: string; opacity?: number; columns: number; rows: number }
@@ -69,7 +75,7 @@ export function WebWidgetLayer({ widgets, focused = true }: { widgets: WebWidget
           webView.current?.injectJavaScript(`${themeCallRef.current}window.openDockWidgets(${command.list}, ${command.hour12}, ${command.force}, ${command.seq});true;`);
           break;
         case 'pause':
-          webView.current?.injectJavaScript(`OpenDockClock.setPaused(${command.paused});OpenDockPet.setPaused(${command.paused});true;`);
+          webView.current?.injectJavaScript(`OpenDockClock.setPaused(${command.paused});OpenDockStats.setPaused(${command.paused});OpenDockPet.setPaused(${command.paused});true;`);
           break;
         case 'needs':
           setLayerNeeds(layer, command.needs);

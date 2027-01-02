@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { AppTint } from '../../app-tint';
 import { usePhoneShortcuts } from '../../phone-shortcuts';
 import { appIsOpen, SlowRing, useOpenApps } from '../../key-state';
@@ -10,7 +10,8 @@ import { WindowsWidget } from '../../windows-widget';
 import { AudioWidget, MusicWidget } from '../../audio-widgets';
 import { ClaudeWidget } from '../../claude-widget';
 import { PageOverview, usePageOverview } from '../../page-overview';
-import { WidgetFill } from '../../widget-fill';
+import { useTones } from '../../backdrop-tones';
+import { greyOf, INK, inkOver, solidity, toneUnder } from '../../see-through';
 import { AppWindow, ChevronLeft, ChevronRight, FolderClosed, Command, File, FolderOpen, Globe, Headphones, Keyboard, Layers2, ListOrdered, Maximize2, Mic, MicOff, Minimize2, Monitor, Music, Package, Palette, Pencil, Check, Plus, TextCursorInput, PanelsTopLeft, Pause, Play, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, Wifi, Ellipsis, LayoutGrid } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
@@ -33,7 +34,7 @@ import { ButtonEditor, type EditTarget } from '../../button-editor';
 import { DeckStack, PageChips } from '../../deck-stack';
 import { PuckRail, usePins } from '../../puck-rail';
 import { buttonPlacement, centeringShift, surfaceOccupancy, type SurfaceItem } from '../../deck-layout';
-import { useStyles, useTheme, WidgetFinish, type Colors } from '../../theme';
+import { useStyles, useTheme, WidgetFill, WidgetFinish, WidgetInk, type Colors } from '../../theme';
 import { inkIcon, inkIconAs } from '../../theme-colors';
 import { finishColors, finishTile, lookFinish, tileAt } from '../../theme-colors';
 import { DotTime, Grille } from '../../console-bits';
@@ -45,13 +46,6 @@ import { playerColor, type PlayersState } from '../../media-players';
 const WIDGET_PAD = 8;
 // Widget keys inset their content by a 1 px border plus that padding.
 const widgetKeyInset = 1 + WIDGET_PAD;
-
-// A clock, PC stats or pet widget can have a see-through background: the tile under it fades by the same amount.
-function widgetOpacityStyle(widget: { type: string; opacity?: number }, panel: string) {
-  const opacity = widget.type === 'plugin' ? undefined : widget.opacity;
-  if (opacity === undefined || opacity >= 100) return null;
-  return { backgroundColor: fade(panel, opacity / 100), borderColor: 'transparent', boxShadow: 'none' } as const;
-}
 
 const appIcon = require('../../../assets/favicon.png') as number;
 
@@ -333,6 +327,7 @@ function NowPlayingWidget({ media, face, connected, sendCommand, sendVolume, see
   const on = (row: NowPlayingRow) => layout.show.includes(row);
   const cover = face === 'cover' && !!media.artworkDataUrl;
   const stacked = layout.mode !== 'row';
+  const share = useContext(WidgetFill);
   const textAlign = stacked ? 'center' : 'left';
   const hasTrack = Boolean(media.title || media.artist || media.album);
   const supportingText = media.artist || media.album || (media.playbackState === 'unavailable' ? 'Waiting for media' : media.playbackState === 'paused' ? 'Paused' : 'System media');
@@ -352,8 +347,8 @@ function NowPlayingWidget({ media, face, connected, sendCommand, sendVolume, see
     setSize((current) => Math.abs(current.width - nextWidth) < 1 && Math.abs(current.height - nextHeight) < 1 ? current : { width: nextWidth, height: nextHeight });
   }} style={styles.nowPlayingWidget}>
     {media.artworkDataUrl ? <>
-      <View pointerEvents="none" style={styles.nowPlayingBackdropFrame}><Image source={{ uri: media.artworkDataUrl }} style={[styles.nowPlayingBackdrop, cover && { opacity: 1 }]} blurRadius={cover ? 0 : 24} resizeMode="cover" /></View>
-      <View pointerEvents="none" style={styles.nowPlayingBackdropTint} />
+      <View pointerEvents="none" style={[styles.nowPlayingBackdropFrame, cover ? null : { opacity: share }]}><Image source={{ uri: media.artworkDataUrl }} style={[styles.nowPlayingBackdrop, cover && { opacity: 1 }]} blurRadius={cover ? 0 : 24} resizeMode="cover" /></View>
+      <View pointerEvents="none" style={[styles.nowPlayingBackdropTint, { opacity: share }]} />
     </> : null}
     {sourceInfo && size.width >= 150 && size.height >= 90 ? <View pointerEvents="box-none" style={styles.sourceChipWrap}><SourceChip name={sourceInfo.name} color={sourceInfo.color} multiple={source?.multiple ?? false} interactive={source?.interactive ?? false} onPress={source!.onPress} /></View> : null}
     <View style={[styles.nowPlayingContent, { flexDirection: stacked ? 'column' : 'row', padding: layout.padding, gap: layout.gap }, cover && { justifyContent: 'flex-end' }]}>
@@ -419,7 +414,8 @@ function ChipRow({ label, items, selectedId, onSelect }: { label: string; items:
 
 export default function DeckScreen() {
   const { colors, scheme, look, key: design } = useTheme();
-  const { keyOpacity, keyBorders, widgetBorders, iconStyle } = useWallpaperSettings();
+  const { keyOpacity, keyBorders, widgetBorders, iconStyle, image, imageOpacity, gradient, gradientFrom, gradientTo } = useWallpaperSettings();
+  const tones = useTones(look === 'signal' ? null : image);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const short = useWindowDimensions().height < 500;
@@ -454,9 +450,24 @@ export default function DeckScreen() {
   const [openFolders, setOpenFolders] = useState<Record<string, string>>({});
   const [regularGridWidth, setRegularGridWidth] = useState(0);
   const [regularGridHeight, setRegularGridHeight] = useState(0);
+  // Where the grid sits on screen, for judging what is behind each tile.
+  const gridArea = useRef<View>(null);
+  const [gridAt, setGridAt] = useState({ x: 14, y: 120 });
+  const placeGrid = () => gridArea.current?.measureInWindow((x, y) => { if (Number.isFinite(y)) setGridAt((current) => Math.abs(current.x - x) + Math.abs(current.y - y) < 1 ? current : { x, y }); });
   // The deck fills the screen down to the dock (or the edge, beside a rail): no breathing room under it.
   const bottomClearance = useTabBarClearance(0);
   const window = useWindowDimensions();
+  // How bright the backdrop is under a part of the screen (fractions of it), 0 to 1.
+  const brightnessAt = (x: number, y: number, width: number, height: number) => {
+    const ground = gradientFrom && look !== 'signal' ? (greyOf(gradientFrom) + greyOf(gradientTo || gradientFrom)) / 2 : greyOf(colors.bg);
+    if (!tones) return ground;
+    const picture = toneUnder(tones, window.width / window.height, x, y, width, height) * imageOpacity + ground * (1 - imageOpacity);
+    return picture * (1 - gradient) + ground * gradient;
+  };
+  // The header, page names and borderless keys sit straight on the backdrop, so they take the ink that reads there.
+  const headInk = inkOver(brightnessAt(0, 0, 1, 0.14), 0, colors.bg, colors.text);
+  const head = useTheme(headInk).colors;
+  const headStyles = useMemo(() => makeStyles(head), [head]);
   // Sideways there is no height to spare, so the rail stands beside the card instead of under it.
   const wide = window.width > window.height;
   const mediaSource = useMediaSource();
@@ -663,16 +674,53 @@ export default function DeckScreen() {
     height: cellHeight * rowSpan + gap * (rowSpan - 1),
   });
 
+  // shortcut: ignores how far a page too tall for the screen is scrolled; add the scroll offset if ink ever looks wrong there.
+  const behindTile = (box: { left: number; top: number; width: number; height: number }) => {
+    const offset = immersive ? { x: 0, y: 12 } : gridAt;
+    return brightnessAt((offset.x + box.left) / window.width, (offset.y + box.top) / window.height, box.width / window.width, box.height / window.height);
+  };
+
+  // How a widget's tile is painted, and how what is on it should look: `share` is how solid the tile is, `panel` its
+  // colour, `ink` the light or dark drawing it needs when its own would not read on the backdrop behind it.
+  const widgetTile = (widget: DeckWidget, box: { left: number; top: number; width: number; height: number }) => {
+    const plugin = widget.type === 'plugin';
+    // Plugins keep their own colours.
+    const worn = plugin ? undefined : lookFinish(look, widget.finish);
+    const own = finishColors(worn, colors);
+    const base = design.tiles ? { borderRadius: design.radius, borderWidth: 0, backgroundColor: colors.panel } : keySurface(0).style;
+    const dressed = { ...base, ...finishTile(worn, colors) };
+    const bare = !widgetBorders || widget.borderless === true;
+    const asked = plugin ? undefined : widget.opacity;
+    const style = {
+      ...dressed,
+      ...(asked === undefined || asked >= 100 ? null : { backgroundColor: fade(own.panel, asked / 100), borderColor: 'transparent', boxShadow: 'none' }),
+      ...(bare ? worn ? { borderWidth: 0, borderBottomWidth: 0, boxShadow: 'none' } : { borderWidth: 0, backgroundColor: 'transparent', boxShadow: 'none' } : null),
+    };
+    const share = solidity(style.backgroundColor);
+    const panel = /^#[0-9a-f]{6}/i.exec(style.backgroundColor)?.[0] ?? own.panel;
+    return { worn, style, share, panel, ink: inkOver(behindTile(box), share, panel, own.text), light: greyOf(own.text) < 0.5 };
+  };
+
   // Clock and PC stats widgets are drawn by one WebView layer over the widget area (web-widgets.tsx);
   // their tiles provide only the border and background. Each rectangle is a tile's content area.
   const webWidgets = (frame: (placement: DeckPlacement) => { left: number; top: number; width: number; height: number }, of = surface): WebWidget[] =>
     (of?.widgets ?? []).flatMap((widget): WebWidget[] => {
       if (widget.type !== 'clock' && widget.type !== 'pc_stats' && widget.type !== 'pet') return [];
       const box = frame(widget.placement);
-      const rect = { id: widget.id, x: box.left + widgetKeyInset, y: box.top + widgetKeyInset, width: Math.max(1, box.width - 2 * widgetKeyInset), height: Math.max(1, box.height - 2 * widgetKeyInset) };
+      const { style, share, panel, ink, light } = widgetTile(widget, box);
+      const drawn = ink ?? (light ? 'light' : 'dark');
+      const edge = style.borderWidth, foot = 'borderBottomWidth' in style ? style.borderBottomWidth ?? edge : edge;
+      // A scene keeps its own plate until the Background slider is used.
+      const scenic = widget.type === 'clock' && style.backgroundColor !== 'transparent' && (widget.opacity ?? 100) >= 100;
+      const dress = {
+        opacity: share < 1 ? 0 : 100,
+        ...(panel === colors.panel ? null : { panel }), ...(drawn === scheme ? null : { scheme: drawn } as const),
+        ...(scenic ? { full: { x: box.left + edge, y: box.top + edge, width: Math.max(1, box.width - 2 * edge), height: Math.max(1, box.height - edge - foot), radius: Math.max(0, style.borderRadius - edge) } } : null),
+      };
+      const rect = { id: widget.id, ...dress, x: box.left + widgetKeyInset, y: box.top + widgetKeyInset, width: Math.max(1, box.width - 2 * widgetKeyInset), height: Math.max(1, box.height - 2 * widgetKeyInset) };
       return widget.type === 'clock' || widget.type === 'pet'
-        ? [{ ...rect, kind: widget.type, face: widget.face, color: widget.color, opacity: widget.opacity, ...(widget.type === 'pet' ? { pet: widget.pet } : {}) }]
-        : [{ ...rect, kind: 'stats', face: widget.face, metric: widget.metric, color: widget.color, gpu: widget.gpu, opacity: widget.opacity, columns: widget.placement.columnSpan, rows: widget.placement.rowSpan }];
+        ? [{ ...rect, kind: widget.type, face: widget.face, color: widget.color, ...(widget.type === 'pet' ? { pet: widget.pet } : {}) }]
+        : [{ ...rect, kind: 'stats', face: widget.face, metric: widget.metric, color: widget.color, gpu: widget.gpu, columns: widget.placement.columnSpan, rows: widget.placement.rowSpan }];
     });
 
   // Every cell of the grid, buttons and widgets alike. `big` draws it for landscape mode.
@@ -702,9 +750,9 @@ export default function DeckScreen() {
       if (item.type === 'widget') {
         const placement = item.widget.placement;
         if (placement.row !== row || placement.column !== column) return null;
-        // Plugins keep their own colours.
-        const worn = item.widget.type === 'plugin' ? undefined : lookFinish(look, 'finish' in item.widget ? item.widget.finish : undefined);
-        return <View key={item.widget.id} {...(item.widget.type === 'pet' ? petTouches(item.widget.id) : {})} style={[big ? styles.immersiveKey : styles.key, design.tiles ? { borderRadius: design.radius, borderWidth: 0, backgroundColor: colors.panel } : keySurface(0).style, styles.clockWidgetKey, frame(placement), item.widget.type === 'plugin' ? null : finishTile(worn, colors), widgetOpacityStyle(item.widget, item.widget.type === 'plugin' ? colors.panel : finishColors(worn, colors).panel), (!widgetBorders || item.widget.borderless) && (worn ? styles.noEdge : styles.bare)]}><WidgetFinish.Provider value={worn}>{'finish' in item.widget ? <FinishDecor finish={item.widget.finish} /> : null}<WidgetFill.Provider value={item.widget.type === 'plugin' || item.widget.opacity === undefined ? 1 : item.widget.opacity / 100}>{item.widget.type === 'clock' || item.widget.type === 'pc_stats' || item.widget.type === 'pet' ? null : item.widget.type === 'clipboard' ? <ClipboardWidget connected={connected} focused={isFocused} face={item.widget.face} scroll={item.widget.scroll} color={item.widget.color} immersive={big} /> : item.widget.type === 'wallpaper' ? <WallpaperWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'slider' ? <SliderWidget face={item.widget.face} app={item.widget.app} look={item.widget.look} color={item.widget.color} connected={connected} sendVolume={sendSystemVolume} sendBrightness={sendBrightness} sendAppVolume={sendAppVolume} requestLevel={requestLevel} sendLevel={sendLevel} toggleMute={toggleMute} sendMediaCommand={sendMediaCommand} /> : item.widget.type === 'windows' ? <WindowsWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'claude' ? <ClaudeWidget connected={connected} face={item.widget.face} /> : item.widget.type === 'audio' ? <AudioWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'music' ? <MusicWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'info' ? <InfoWidget face={item.widget.face} info={item.widget.info} focused={isFocused} /> : item.widget.type === 'now_playing' ? <LiveNowPlaying face={item.widget.face} connected={connected} sendCommand={sendMediaCommand} sendVolume={sendSystemVolume} seekMedia={seekMedia} source={{ players: mediaSource.players, multiple: mediaSource.multiple, interactive: mediaSource.canSwitch, onPress: mediaSource.openSheet }} /> : item.widget.type === 'lyrics' ? <LiveLyrics connected={connected} focused={isFocused} seekMedia={seekMedia} /> : <PluginTextWidget widget={item.widget} immersive={big} />}</WidgetFill.Provider></WidgetFinish.Provider></View>;
+        const place = frame(placement);
+        const { worn, style: tileStyle, share, ink } = widgetTile(item.widget, place);
+        return <View key={item.widget.id} {...(item.widget.type === 'pet' ? petTouches(item.widget.id) : {})} style={[big ? styles.immersiveKey : styles.key, styles.clockWidgetKey, place, tileStyle, worn === 'window' && styles.windowTile]}><WidgetFinish.Provider value={worn}><WidgetFill.Provider value={item.widget.type === 'plugin' ? 1 : share}><WidgetInk.Provider value={item.widget.type === 'plugin' ? null : ink}>{'finish' in item.widget ? <FinishDecor finish={item.widget.finish} /> : null}{item.widget.type === 'clock' || item.widget.type === 'pc_stats' || item.widget.type === 'pet' ? null : item.widget.type === 'clipboard' ? <ClipboardWidget connected={connected} focused={isFocused} face={item.widget.face} scroll={item.widget.scroll} color={item.widget.color} immersive={big} /> : item.widget.type === 'wallpaper' ? <WallpaperWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'slider' ? <SliderWidget face={item.widget.face} app={item.widget.app} look={item.widget.look} color={item.widget.color} connected={connected} sendVolume={sendSystemVolume} sendBrightness={sendBrightness} sendAppVolume={sendAppVolume} requestLevel={requestLevel} sendLevel={sendLevel} toggleMute={toggleMute} sendMediaCommand={sendMediaCommand} /> : item.widget.type === 'windows' ? <WindowsWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'claude' ? <ClaudeWidget connected={connected} face={item.widget.face} /> : item.widget.type === 'audio' ? <AudioWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'music' ? <MusicWidget connected={connected} focused={isFocused} face={item.widget.face} /> : item.widget.type === 'info' ? <InfoWidget face={item.widget.face} info={item.widget.info} focused={isFocused} /> : item.widget.type === 'now_playing' ? <LiveNowPlaying face={item.widget.face} connected={connected} sendCommand={sendMediaCommand} sendVolume={sendSystemVolume} seekMedia={seekMedia} source={{ players: mediaSource.players, multiple: mediaSource.multiple, interactive: mediaSource.canSwitch, onPress: mediaSource.openSheet }} /> : item.widget.type === 'lyrics' ? <LiveLyrics connected={connected} focused={isFocused} seekMedia={seekMedia} /> : <PluginTextWidget widget={item.widget} immersive={big} />}</WidgetInk.Provider></WidgetFill.Provider></WidgetFinish.Provider></View>;
       }
       const button = item.button;
       const placement = buttonPlacement(columns, button, surface?.buttons.indexOf(button) ?? 0);
@@ -720,7 +768,8 @@ export default function DeckScreen() {
       const surfaceLook = keySurface(order, !!design.iconOnly || bare, big && !bare);
       // Without a key box, a tile look's dark ink would vanish into the background.
       const lit = mutedKey && !bare ? design.lit : undefined;
-      const ink = lit?.[1] ?? (bare ? colors.text : surfaceLook.ink);
+      const onDrop = bare ? inkOver(behindTile(frame(placement)), 0, colors.bg, colors.text) : null;
+      const ink = lit?.[1] ?? (bare ? onDrop ? INK[onDrop] : colors.text : surfaceLook.ink);
       const glyphInk = iconStyle === 'badge' ? colors.onAccent : iconStyle === 'glow' ? colors.accent : ink;
       // A short key (landscape, many rows) shrinks its icon so the name still fits under it.
       const keyHeight = cellHeight * placement.rowSpan;
@@ -817,25 +866,25 @@ export default function DeckScreen() {
       <AppTint />
       <View style={[styles.screen, { paddingBottom: bottomClearance + 6 }]}>
         <View style={[styles.header, short && styles.headerShort]}>
-          <Pressable style={styles.connectionPill} onPress={() => router.push('/connect')} accessibilityRole="button" accessibilityLabel={`PC ${connected ? 'connected' : 'disconnected'}. Open connection settings`}>
+          <Pressable style={headStyles.connectionPill} onPress={() => router.push('/connect')} accessibilityRole="button" accessibilityLabel={`PC ${connected ? 'connected' : 'disconnected'}. Open connection settings`}>
             <View style={[styles.dot, connected ? styles.dotOnline : styles.dotOffline]} />
-            <Text style={styles.connectionText} numberOfLines={1}>{connected ? (connection?.deviceName ?? 'Connected') : 'Connect PC'}</Text>
-            <ChevronRight size={14} color={colors.faint} />
+            <Text style={headStyles.connectionText} numberOfLines={1}>{connected ? (connection?.deviceName ?? 'Connected') : 'Connect PC'}</Text>
+            <ChevronRight size={14} color={head.faint} />
           </Pressable>
           {/* Sideways on a phone there is no height to spare: the pages move up into this row. */}
-          {short && !folder && activeProfile ? <PageChips pages={activeProfile.pages} index={Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile.pages[at]; if (page) void selectPage(page.id); }} style={styles.headerPages} /> : null}
-          {look === 'faceplate' && !short ? <Grille color={colors.text} /> : null}
+          {short && !folder && activeProfile ? <WidgetInk.Provider value={headInk}><PageChips pages={activeProfile.pages} index={Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile.pages[at]; if (page) void selectPage(page.id); }} style={styles.headerPages} /></WidgetInk.Provider> : null}
+          {look === 'faceplate' && !short ? <Grille color={head.text} /> : null}
           <View style={styles.headerActions}>
-          {editing && connected && activePage ? <Pressable style={[styles.immersiveToggle, styles.editToggleOn]} hitSlop={5} onPress={() => setEditing(false)} accessibilityRole="button" accessibilityLabel="Done editing"><Check size={17} color={colors.onAccent} /></Pressable> : null}
-          <Pressable style={styles.immersiveToggle} hitSlop={5} onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="Edit, appearance and full screen"><Ellipsis size={20} color={colors.text} /></Pressable>
+          {editing && connected && activePage ? <Pressable style={[headStyles.immersiveToggle, styles.editToggleOn]} hitSlop={5} onPress={() => setEditing(false)} accessibilityRole="button" accessibilityLabel="Done editing"><Check size={17} color={colors.onAccent} /></Pressable> : null}
+          <Pressable style={headStyles.immersiveToggle} hitSlop={5} onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="Edit, appearance and full screen"><Ellipsis size={20} color={head.text} /></Pressable>
           </View>
         </View>
 
-        {deckConfig && deckConfig.profiles.length > 1 ? <ChipRow label="Profile" items={deckConfig.profiles} selectedId={activeProfile?.id} onSelect={(id) => void selectProfile(id)} /> : null}
-        {!connected && <Pressable style={styles.connectBanner} onPress={() => router.push('/connect')} accessibilityRole="button">
-          <Monitor size={18} color={colors.muted} />
-          <View style={styles.bannerCopy}><Text style={styles.bannerTitle}>Connect your PC</Text><Text style={styles.bannerSub}>Scan the QR code in Open Dock for desktop</Text></View>
-          <ChevronRight size={16} color={colors.faint} />
+        {deckConfig && deckConfig.profiles.length > 1 ? <WidgetInk.Provider value={headInk}><ChipRow label="Profile" items={deckConfig.profiles} selectedId={activeProfile?.id} onSelect={(id) => void selectProfile(id)} /></WidgetInk.Provider> : null}
+        {!connected && <Pressable style={headStyles.connectBanner} onPress={() => router.push('/connect')} accessibilityRole="button">
+          <Monitor size={18} color={head.muted} />
+          <View style={styles.bannerCopy}><Text style={headStyles.bannerTitle}>Connect your PC</Text><Text style={headStyles.bannerSub}>Scan the QR code in Open Dock for desktop</Text></View>
+          <ChevronRight size={16} color={head.faint} />
         </Pressable>}
 
         {folder ? <View style={styles.sectionRow}>
@@ -844,14 +893,16 @@ export default function DeckScreen() {
         {editing ? <Text style={styles.editHint}>Tap a key to change it, + to add one, long-press to pin it to the rail.</Text> : null}
         <View style={[styles.deckRow, wide && styles.deckRowWide]}>
         <Animated.View style={[styles.stackArea, pinch.deckStyle]} {...pinch.handlers}>
-          {surface ? <DeckStack hideChips={short} pages={(folder ? [{ id: folder.id, name: folder.name }] : activeProfile?.pages ?? [])} index={folder ? 0 : Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile?.pages[at]; if (page && !folder) void selectPage(page.id); }}>
+          {surface ? <DeckStack hideChips={short} chipInk={headInk} pages={(folder ? [{ id: folder.id, name: folder.name }] : activeProfile?.pages ?? [])} index={folder ? 0 : Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile?.pages[at]; if (page && !folder) void selectPage(page.id); }}>
             <ScrollView scrollEnabled={fitCellHeight < 54} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }} onLayout={(event) => {
               const height = event.nativeEvent.layout.height;
               setRegularGridHeight((current) => Math.abs(current - height) < 0.5 ? current : height);
+              placeGrid();
             }}>
-              {hasItems || editing ? <View style={[styles.grid, { height: rows * regularCellHeight + Math.max(0, rows - 1) * regularGap }]} onLayout={(event) => {
+              {hasItems || editing ? <View ref={gridArea} collapsable={false} style={[styles.grid, { height: rows * regularCellHeight + Math.max(0, rows - 1) * regularGap }]} onLayout={(event) => {
                 const width = event.nativeEvent.layout.width;
                 setRegularGridWidth((current) => Math.abs(current - width) < 0.5 ? current : width);
+                placeGrid();
               }}>
                 {renderCells(false)}
                 <WebWidgetLayer focused={isFocused} widgets={webWidgets((p) => cellFrame(p.row, p.column, p.rowSpan, p.columnSpan, regularCellWidth, regularCellHeight))} />
@@ -907,7 +958,10 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   immersiveKey: { borderRadius: 16, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.glass, alignItems: 'center', justifyContent: 'center', gap: 6 },
   plateLabel: { maxWidth: '88%', fontSize: 11, fontWeight: '600', opacity: 0.8, includeFontPadding: false },
   plateLed: { position: 'absolute', bottom: 7, alignSelf: 'center', width: 16, height: 3, borderRadius: 2, opacity: 0.75 },
-  clockWidgetKey: { padding: WIDGET_PAD, alignItems: 'center', justifyContent: 'center' },
+  bare: { borderWidth: 0, backgroundColor: 'transparent', boxShadow: 'none' },
+  // Room for the window finish's three dots.
+  windowTile: { paddingTop: 18 },
+  clockWidgetKey: { overflow: 'hidden', padding: WIDGET_PAD, alignItems: 'center', justifyContent: 'center' },
   pluginWidgetContent: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 3, overflow: 'hidden' },
   immersivePluginWidgetContent: { gap: 7, paddingHorizontal: 8 },
   pluginWidgetTitle: { width: '100%', flexShrink: 1, color: colors.text, fontWeight: '600', textAlign: 'center', includeFontPadding: false },
@@ -915,11 +969,12 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   pluginWidgetUnavailable: { color: colors.muted, fontSize: 11, textAlign: 'center' },
   sourceChipWrap: { position: 'absolute', top: 6, right: 6, zIndex: 5 },
   mediaKeyDot: { position: 'absolute', top: 7, right: 7, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.star },
-  nowPlayingWidget: { flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden', borderRadius: 6 },
+  nowPlayingWidget: { flex: 1, width: '100%', minWidth: 0, minHeight: 0 },
   nowPlayingContent: { flex: 1, minWidth: 0, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
-  nowPlayingBackdropFrame: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  // The artwork reaches the tile's edge, past its padding; the tile clips it.
+  nowPlayingBackdropFrame: { position: 'absolute', top: -WIDGET_PAD, left: -WIDGET_PAD, right: -WIDGET_PAD, bottom: -WIDGET_PAD, overflow: 'hidden' },
   nowPlayingBackdrop: { ...StyleSheet.absoluteFill, opacity: colors.artOpacity },
-  nowPlayingBackdropTint: { ...StyleSheet.absoluteFill, backgroundColor: colors.tint },
+  nowPlayingBackdropTint: { position: 'absolute', top: -WIDGET_PAD, left: -WIDGET_PAD, right: -WIDGET_PAD, bottom: -WIDGET_PAD, backgroundColor: colors.tint },
   nowPlayingArtwork: { flexShrink: 0, backgroundColor: colors.panelRaised },
   nowPlayingFallback: { flexShrink: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panelRaised, borderWidth: 1, borderColor: colors.border },
   nowPlayingOver: { padding: 8, borderRadius: 14, backgroundColor: colors.tint },
@@ -996,8 +1051,6 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   sheetContent: { paddingHorizontal: 14, paddingBottom: 12 },
   sheetDone: { margin: 12, height: 46, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   sheetDoneText: { color: colors.onAccent, fontSize: 15, fontWeight: '600' },
-  bare: { borderWidth: 0, backgroundColor: 'transparent', boxShadow: 'none' },
-  noEdge: { borderWidth: 0, boxShadow: 'none' },
   emptyKey: { borderStyle: 'dashed', backgroundColor: 'transparent', opacity: 0.45 },
   appIcon: { width: 23, height: 23 },
   keyDisabled: { opacity: 0.52 },

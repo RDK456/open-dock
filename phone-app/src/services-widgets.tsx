@@ -589,7 +589,7 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   button: { minHeight: 32, minWidth: 32, paddingHorizontal: 10, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   buttonText: { color: colors.text, fontSize: 12, fontWeight: '600' },
   off: { opacity: 0.6 },
-  bar: { height: 6, borderRadius: 3, backgroundColor: colors.bg, overflow: 'hidden', marginVertical: 4 },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.panelRaised, overflow: 'hidden', marginVertical: 4 },
   barFill: { height: 6, borderRadius: 3 },
   card: { paddingVertical: 8, gap: 2, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },

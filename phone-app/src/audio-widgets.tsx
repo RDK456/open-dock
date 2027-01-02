@@ -7,7 +7,9 @@ import { Pressable } from './motion';
 import { haptic } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
 import { useInnerFill } from './widget-fill';
-import { num, readAudioState, readService, str, type AudioState, type Device, type Pad, type Service, type Track } from './audio-state';
+import { useBands } from './audio-bands';
+import { isVisualizer, Visualizer } from './visualizer';
+import { readAudioState, readService, str, type AudioState, type Device, type Pad, type Service, type Track } from './audio-state';
 
 
 /** The audio deck's state, read every `every` ms while shown, and a way to act on it. */
@@ -110,7 +112,7 @@ function Empty({ text }: { text: string }) {
 }
 
 const AUDIO_TITLES: Record<string, string> = {
-  mixer: 'Mixer', devices: 'Devices', balance: 'Balance', meters: 'Levels', spectrum: 'Spectrum', panic: 'Emergency mute', mics_off: 'Mics off',
+  mixer: 'Mixer', devices: 'Devices', balance: 'Balance', meters: 'Levels', spectrum: 'Spectrum', sphere: 'Sound sphere', halo: 'Halo', dots: 'Dot matrix', ribbon: 'Ribbon', panic: 'Emergency mute', mics_off: 'Mics off',
   microphone: 'Microphone', outputs: 'Outputs', inputs: 'Inputs', profiles: 'Audio profiles', ducking: 'Ducking', routing: 'App routing', listen: 'Listen to PC',
 };
 
@@ -118,9 +120,10 @@ const AUDIO_TITLES: Record<string, string> = {
 export function AudioWidget({ connected, focused, face = 'mixer' }: { connected: boolean; focused: boolean; face?: string }) {
   const live = connected && focused;
   const fast = face === 'meters' || face === 'microphone' || face === 'mixer' || face === 'devices' || face === 'balance';
-  const { state, error, act } = useAudioDeck(live && face !== 'spectrum', fast ? 250 : 1500);
+  const { state, error, act } = useAudioDeck(live && !isVisualizer(face), fast ? 250 : 1500);
   const title = AUDIO_TITLES[face] ?? 'Audio';
   if (face === 'spectrum') return <Frame title={title}><Spectrum live={live} /></Frame>;
+  if (isVisualizer(face)) return <Visualizer face={face} live={live} />;
   if (!connected) return <Frame title={title}><Empty text="Connect to control this PC’s sound" /></Frame>;
   if (!state) return <Frame title={title}><Empty text="Loading…" /></Frame>;
   if (!state.available) return <Frame title={title}><Empty text="Sound controls need Windows" /></Frame>;
@@ -251,24 +254,8 @@ function TalkButton({ mic, act }: { mic: string; act: Act }) {
 function Spectrum({ live }: { live: boolean }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
-  const { ask } = usePcConnection();
-  const [{ bands, peaks }, setFrame] = useState<{ bands: number[]; peaks: number[] }>({ bands: [], peaks: [] });
+  const { bands, peaks } = useBands(live);
   const [width, setWidth] = useState(0);
-  useEffect(() => {
-    if (!live) return;
-    let running = true;
-    const loop = async () => {
-      while (running) {
-        const started = Date.now();
-        const reply = await ask('spectrum', {}, 2000);
-        const next = Array.isArray(reply?.bands) ? reply.bands.slice(0, 64).map((value) => num(value)) : [];
-        if (running) setFrame((last) => ({ bands: next, peaks: next.map((value, index) => Math.max(value, (last.peaks[index] ?? 0) - 2)) }));
-        await new Promise((resolve) => setTimeout(resolve, Math.max(0, 66 - (Date.now() - started))));
-      }
-    };
-    void loop();
-    return () => { running = false; };
-  }, [live, ask]);
   // As many bars as fit at 4 px or wider, each the loudest of the bands it covers.
   const count = Math.max(1, Math.min(bands.length || 1, Math.floor(width / 6)));
   const group = (values: number[]) => Array.from({ length: count }, (_, index) => Math.max(0, ...values.slice(Math.floor(index * values.length / count), Math.floor((index + 1) * values.length / count))));

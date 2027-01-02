@@ -1,14 +1,16 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Pattern, Rect } from 'react-native-svg';
-import { useTheme } from './theme';
+import { useContext } from 'react';
+import { useTheme, WidgetFill } from './theme';
 import { finishColors } from './theme-colors';
 
 /** The drawing some finishes carry over the tile (window dots, stripes, a drawing grid, scanlines). Never takes touches. */
 export function FinishDecor({ finish }: { finish?: string }) {
   const { colors } = useTheme();
+  const share = useContext(WidgetFill);
   if (finish !== 'window' && finish !== 'stripe' && finish !== 'blueprint' && finish !== 'crt') return null;
   const { text, accent, red, star, mint } = finishColors(finish, colors);
-  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip]}>
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, { opacity: share }]}>
     <Svg width="100%" height="100%">
       {finish === 'window' ? [red, star, mint].map((fill, at) => <Circle key={fill} cx={12 + at * 11} cy={10} r={3.5} fill={fill} />) : <>
         <Defs>

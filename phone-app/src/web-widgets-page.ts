@@ -45,14 +45,17 @@ function post(message) {
 }
 function mountOne(w, hour12) {
   var host = document.createElement('div');
-  host.style.cssText = 'position:absolute;left:' + w.x + 'px;top:' + w.y + 'px;width:' + w.width + 'px;height:' + w.height + 'px;border-radius:6px;overflow:hidden';
+  var tile = w.panel || panel;
+  // A scene with its own plate reaches the edges of its tile, so there is no box inside the box.
+  var box = w.kind === 'clock' && w.full && OpenDockClock.isScene(w.face || 'digital') ? w.full : { x: w.x, y: w.y, width: w.width, height: w.height, radius: 6 };
+  host.style.cssText = 'position:absolute;left:' + box.x + 'px;top:' + box.y + 'px;width:' + box.width + 'px;height:' + box.height + 'px;border-radius:' + box.radius + 'px;overflow:hidden';
   document.body.appendChild(host);
   try {
     var handle = w.kind === 'clock'
-      ? OpenDockClock.mount(host, { face: w.face || 'digital', color: w.color || null, width: w.width, height: w.height, hour12: hour12, opacity: w.opacity == null ? 100 : w.opacity })
+      ? OpenDockClock.mount(host, { face: w.face || 'digital', color: w.color || null, width: box.width, height: box.height, plate: tile, hour12: hour12, opacity: w.opacity == null ? 100 : w.opacity, scheme: w.scheme })
       : w.kind === 'pet'
-      ? OpenDockPet.mount(host, { face: w.face || 'buddy', color: w.color || null, width: w.width, height: w.height, opacity: w.opacity == null ? 100 : w.opacity, pet: w.pet })
-      : OpenDockStats.mount(host, { style: w.face || 'ring', metric: w.metric || 'cpu', color: w.color || null, gpu: w.gpu || 'auto', background: panel, opacity: w.opacity == null ? 100 : w.opacity, still: true, width: w.width, height: w.height, columns: w.columns, rows: w.rows });
+      ? OpenDockPet.mount(host, { face: w.face || 'buddy', color: OpenDockClock.tint(w.color || '#2dd4bf', w.scheme), width: w.width, height: w.height, screen: tile, pet: w.pet })
+      : OpenDockStats.mount(host, { style: w.face || 'ring', metric: w.metric || 'cpu', color: w.color || null, gpu: w.gpu || 'auto', background: tile, scheme: w.scheme, opacity: w.opacity == null ? 100 : w.opacity, still: true, width: w.width, height: w.height, columns: w.columns, rows: w.rows });
     return { host: host, handle: handle };
   } catch (error) {
     host.remove();

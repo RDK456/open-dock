@@ -5,6 +5,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { File, Paths } from 'expo-file-system';
 import Svg, { Circle, Defs, LinearGradient, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Storage from 'expo-sqlite/kv-store';
+import { ToneProbe } from './backdrop-tones';
 import { usePrefs } from './prefs';
 import { useTheme } from './theme';
 import { backdrops, DESIGNS, readableOn, isNewLook, wallpaperGlows } from './theme-colors';
@@ -176,6 +177,7 @@ export function DockBackdrop() {
   const veil = image ? gradient : 1;
   return <View pointerEvents="none" style={[styles.fill, { backgroundColor: from }]} onLayout={measure(setSize)}>
     {image ? <Image source={{ uri: image }} style={[styles.fill, { opacity: imageOpacity }]} resizeMode="cover" /> : null}
+    {image ? <ToneProbe key={image} uri={image} /> : null}
     <Svg key={`${size}${from}${to}`} width="100%" height="100%" style={{ opacity: veil }}>
       <Defs>
         <LinearGradient id="dockBase" x1="0" y1="0" x2="1" y2="1">

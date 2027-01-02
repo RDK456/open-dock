@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
 import { haptic, motionOn } from './prefs';
-import { useStyles, useTheme, type Colors } from './theme';
+import { WidgetInk, type Scheme, useStyles, useTheme, type Colors } from './theme';
 
 type Page = { id: string; name: string };
 
@@ -26,7 +26,7 @@ type SwipeStyle = (typeof STYLES)[number];
  * The deck's pages: named chips on top, the page under them. Swipe sideways to deal the next page, in one of four
  * styles (long-press a chip to change it). Any other page change, like opening a folder, zooms the new page in.
  */
-export function DeckStack({ pages, index, onChange, hideChips, children }: { pages: Page[]; index: number; onChange: (next: number) => void; hideChips?: boolean; children: ReactNode }) {
+export function DeckStack({ pages, index, onChange, hideChips, chipInk, children }: { pages: Page[]; index: number; onChange: (next: number) => void; hideChips?: boolean; chipInk?: Scheme | null; children: ReactNode }) {
   const styles = useStyles(makeStyles);
   const [x] = useState(() => new Animated.Value(0));
   const [rise] = useState(() => new Animated.Value(1));
@@ -119,7 +119,7 @@ export function DeckStack({ pages, index, onChange, hideChips, children }: { pag
 
   return (
     <View style={styles.wrap} onLayout={(event) => { width.current = event.nativeEvent.layout.width; setCardWidth(width.current); }}>
-      {hideChips ? null : <PageChips pages={pages} index={index} onChange={onChange} onLongPress={cycle} style={styles.chipRow} />}
+      {hideChips ? null : <WidgetInk.Provider value={chipInk ?? null}><PageChips pages={pages} index={index} onChange={onChange} onLongPress={cycle} style={styles.chipRow} /></WidgetInk.Provider>}
       <Animated.View style={[styles.body, { opacity: Animated.multiply(fade, zoomIn), transform: [...motion[swipe], { scale: zoomScale }] as never }]} {...responder.panHandlers}>
         {children}
       </Animated.View>

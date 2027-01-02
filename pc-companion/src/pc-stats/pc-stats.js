@@ -277,6 +277,30 @@ function besideLayout(w, h, s, p) {
   return { x, textX: x + s + gap, textW: column };
 }
 
+// --- Moving styles ----------------------------------------------------------
+// Readings arrive once a second; these styles also move in between. Their update() carries a `frame(seconds, dt)`
+// that one shared loop calls about 20 times a second, only while such a widget is on a visible, unpaused page.
+const moving = new Set();
+let loopId = 0, loopAt = 0, paused = false;
+const canMove = () => moving.size > 0 && !paused && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function turn() {
+  loopId = 0;
+  if (!canMove()) return;
+  const now = performance.now(), dt = clamp((now - loopAt) / 1000, 0, 0.1);
+  loopAt = now;
+  moving.forEach((frame) => frame(now / 1000, dt));
+  loopId = setTimeout(() => { loopId = requestAnimationFrame(turn); }, 45);
+}
+function keepMoving() { if (!loopId && canMove()) { loopAt = performance.now(); loopId = requestAnimationFrame(turn); } }
+function canvasOn(el, w, h) {
+  const cv = el.appendChild(ce('canvas', '', at(0, 0, w, h))), ratio = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * ratio); cv.height = Math.round(h * ratio);
+  const ctx = cv.getContext('2d'); ctx.scale(ratio, ratio);
+  return ctx;
+}
+const cssColor = (el, name) => getComputedStyle(el).getPropertyValue(name).trim() || '#93c5fd';
+const FLAMES = ['#3a0d0d', '#7a1a12', '#b8371a', '#e2661f', '#f59a2c', '#fbd35a', '#fff3c4'];
+
 // --- Styles: build(el, w, h, metric) -> update() ---------------------------
 // `span` is the smallest block (columns × rows) the style is designed for; `fallback` is drawn in smaller blocks.
 const STYLES = [
@@ -479,6 +503,55 @@ const STYLES = [
       text.update();
     };
   } },
+  { id: 'fire', size: '1x1', span: [1, 1], name: 'Campfire', blurb: 'Embers when idle, a tall fire when your PC works hard.', build(el, w, h, k) {
+    const ctx = canvasOn(el, w, h), p = padOf(w, h), cell = clamp(Math.min(w, h) / 30, 2, 8), W = Math.ceil(w / cell), H = Math.ceil(h / cell) + 1;
+    const heat = new Float32Array(W * H), text = readout(el, k, w - 2 * p, h * 0.55, { x: p, y: p });
+    let goal = 0, level = null;
+    const frame = (_, dt) => {
+      level = level === null ? goal : level + (goal - level) * Math.min(1, dt * 2);
+      for (let x = 0; x < W; x++) heat[(H - 1) * W + x] = Math.max(0, 1 - Math.abs((x + 0.5) / W - 0.5) * 1.9) * (0.4 + 0.9 * level) * (0.6 + Math.random() * 0.6);
+      // Each cell takes the one below it, a little cooler; the taller the tile, the less it cools per cell.
+      const cool = (1.75 - 0.75 * level) * 1.9 / H, dimmest = theme === 'light' ? 2 : 0;
+      for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) heat[y * W + x] = Math.max(0, heat[(y + 1) * W + (x + Math.floor(Math.random() * 3) - 1 + W) % W] - Math.random() * cool * 2);
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < heat.length; i++) if (heat[i] > 0.1) { ctx.fillStyle = FLAMES[clamp(Math.floor(heat[i] * 6), dimmest, 6)]; ctx.fillRect(i % W * cell, Math.floor(i / W) * cell, cell, cell); }
+    };
+    return Object.assign(() => { goal = frac(k); text.update(); if (level === null) for (let i = 0; i < 40; i++) frame(0, 0.05); }, { frame });
+  } },
+  { id: 'pulse', size: '1x1', span: [1, 1], name: 'Heartbeat', blurb: 'A heart monitor that beats faster as the reading climbs.', build(el, w, h, k) {
+    const ctx = canvasOn(el, w, h), p = padOf(w, h), text = readout(el, k, w - 2 * p, h * 0.5, { x: p, y: p });
+    const N2 = Math.max(8, Math.ceil(w / 2)), trace = new Float32Array(N2), mid = h * 0.8, tall = h * 0.24;
+    const beat = (t) => (t < 0.08 ? Math.sin(t / 0.08 * Math.PI) * 0.16 : t > 0.14 && t < 0.18 ? -0.18 : t >= 0.18 && t < 0.24 ? 1 - Math.abs(t - 0.21) / 0.03 : t >= 0.24 && t < 0.29 ? -0.3 : t > 0.4 && t < 0.56 ? Math.sin((t - 0.4) / 0.16 * Math.PI) * 0.24 : 0);
+    let goal = 0, alive = false, at2 = 0, phase = 0, owed = 0, ink = '', began = false;
+    const frame = (_, dt) => {
+      for (owed += dt * 60; owed >= 1; owed--) { phase = (phase + (0.7 + goal * 2) / 60) % 1; trace[at2] = alive ? beat(phase) : 0; at2 = (at2 + 1) % N2; }
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = ink; ctx.lineWidth = clamp(h * 0.018, 1.5, 4); ctx.lineJoin = 'round'; ctx.beginPath();
+      // The newest point leads; the few ahead of it are wiped, like the sweep on a monitor.
+      for (let i = 0, pen = false; i < N2; i++) { if ((i - at2 + N2) % N2 < 6) { pen = false; continue; } const y = mid - trace[i] * tall; if (pen) ctx.lineTo(i * 2, y); else ctx.moveTo(i * 2, y); pen = true; }
+      ctx.stroke();
+      const head = (at2 - 1 + N2) % N2;
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(head * 2, mid - trace[head] * tall, ctx.lineWidth * 1.4, 0, 7); ctx.fill();
+    };
+    return Object.assign(() => { goal = frac(k); alive = has(val(k)); ink = cssColor(el, goal > 0.85 && !M[k].rate && k !== 'fps' ? '--hot' : '--accent'); text.update(); if (!began) { began = true; for (let i = 0; i < N2 / 6; i++) frame(0, 0.1); } }, { frame });
+  } },
+  { id: 'reactor', size: '1x1', span: [1, 1], name: 'Reactor', blurb: 'Rings of light that spin up with the load.', build(el, w, h, k) {
+    const ctx = canvasOn(el, w, h), R = Math.min(w, h) / 2 - padOf(w, h), X = w / 2, Y = h / 2;
+    const bw = R * 1.02, bh = R * 0.8, text = readout(el, k, bw, bh, { x: X - bw / 2, y: Y - bh / 2, align: 'center' });
+    let goal = 0, level = 0, spin = 0, ink = '', track = '', began = false;
+    const frame = (_, dt) => {
+      level += (goal - level) * Math.min(1, dt * 3); spin += dt * (0.15 + level * 3.2);
+      ctx.clearRect(0, 0, w, h); ctx.lineCap = 'butt';
+      const arcs = (r, width, count, share, angle, color, alpha) => { ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = width; for (let i = 0; i < count; i++) { const a = angle + i * 2 * Math.PI / count; ctx.beginPath(); ctx.arc(X, Y, r, a, a + share * 2 * Math.PI / count); ctx.stroke(); } };
+      const lit = Math.round(level * 36);
+      for (let i = 0; i < 36; i++) arcs(R * 0.95, R * 0.1, 1, 0.018, -Math.PI / 2 + i * Math.PI / 18, i < lit ? ink : track, 1);
+      arcs(R * 0.82, R * 0.05, 3, 0.7, spin, ink, 0.35 + level * 0.65);
+      arcs(R * 0.72, R * 0.035, 5, 0.45, -spin * 1.6, ink, 0.25 + level * 0.5);
+      arcs(R * 0.64, R * 0.02, 2, 0.8, spin * 2.3, ink, 0.2 + level * 0.4);
+      ctx.globalAlpha = 1;
+    };
+    return Object.assign(() => { goal = frac(k); const shade = /--[a-z]+/.exec(tone(k)); ink = cssColor(el, shade ? shade[0] : '--accent'); track = cssColor(el, '--track'); text.update(); if (!began) { began = true; level = goal; frame(0, 0); } }, { frame });
+  } },
   // Dashboards show the whole PC and ignore the widget's reading.
   { id: 'strip', size: 'dash', span: [4, 1], fallback: 'pair', dashboard: true, name: 'Strip', blurb: 'Several readings in a row, each with a meter.', build(el, w, h) {
     const all = DASH.strip, p = padOf(w, h);
@@ -677,8 +750,8 @@ function capFor(h) {
 }
 // The picked color on a light tile without turning to mud: its own hue, a little more saturation (never neon), and
 // the yellow-green band leaning toward gold as it darkens.
-function readable(hex) {
-  if (theme !== 'light') return hex;
+function readable(hex, look = theme) {
+  if (look !== 'light') return hex;
   let [h, sat, l] = hslOf(hex);
   const cap = capFor(h);
   if (h >= 46 && h <= 72) h -= 10;
@@ -694,10 +767,13 @@ function withOpacity(colour, pct) {
   const n = parseInt(m[1], 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${(Math.max(0, pct) / 100).toFixed(2)})`;
 }
+let tile = ''; // the usual tile colour, as last told by setTheme
 function styleRoot(entry) {
-  const { root, color, background, opacity } = entry;
-  for (const [key, value] of Object.entries(THEMES[theme])) root.style.setProperty(`--${key}`, value);
-  root.style.setProperty('--accent', readable(color || '#93c5fd'));
+  const { root, color, background, opacity } = entry, look = THEMES[entry.scheme] ? entry.scheme : theme, light = look === 'light';
+  // Quiet greys and tracks are chosen for the tile; seen through it they come from the text colour instead.
+  const clear = opacity < 100 ? { muted: light ? '#3f3f46' : '#d4d4d8', faint: light ? '#52525b' : '#b4b4bd', line: light ? 'rgba(24,24,27,0.2)' : 'rgba(236,236,239,0.22)', track: light ? 'rgba(24,24,27,0.2)' : 'rgba(236,236,239,0.24)' } : {};
+  for (const [key, value] of Object.entries({ ...THEMES[look], ...clear })) root.style.setProperty(`--${key}`, value);
+  root.style.setProperty('--accent', readable(color || '#93c5fd', look));
   root.style.background = background ? withOpacity(background, opacity) : '';
 }
 
@@ -711,12 +787,13 @@ function injectCss() {
 // 0.8 s glide keeps the widget animating most of the time, which a phone pays for in battery and heat.
 // `background` paints the tile colour behind the widget. The phone passes it: Android's WebView
 // composites translucent pixels onto the app poorly, so fades and tints must blend inside the page.
-function mount(host, { style, metric, color, gpu, background, opacity = 100, still = false, width, height, columns = 1, rows = 1 }) {
+// `scheme` ('light' or 'dark') draws this widget for what is behind it instead of for the app's look.
+function mount(host, { style, metric, color, gpu, background, opacity = 100, scheme, still = false, width, height, columns = 1, rows = 1 }) {
   injectCss();
   const root = document.createElement('div');
   root.className = still ? 'ps-root ps-still' : 'ps-root';
   root.style.cssText = `width:${width}px;height:${height}px`;
-  const entry = { root, color, background, opacity };
+  const entry = { root, color, background, opacity, scheme };
   styleRoot(entry);
   shown.add(entry);
   host.replaceChildren(root);
@@ -724,7 +801,8 @@ function mount(host, { style, metric, color, gpu, background, opacity = 100, sti
   const update = () => { CTX.gpu = gpu || 'auto'; draw(); };
   update();
   mounted.add(update);
-  return { destroy() { mounted.delete(update); shown.delete(entry); root.remove(); } };
+  if (draw.frame) { moving.add(draw.frame); keepMoving(); }
+  return { destroy() { mounted.delete(update); moving.delete(draw.frame); shown.delete(entry); root.remove(); } };
 }
 const redraw = () => mounted.forEach((update) => update());
 
@@ -736,10 +814,14 @@ globalThis.OpenDockStats = {
   setHistory(samples) { history = Array.isArray(samples) ? samples.slice(-N) : []; redraw(); },
   push(sample) { history.push(sample); if (history.length > N) history.shift(); redraw(); },
   latest: () => history[history.length - 1] || null,
+  // Stops and restarts the moving styles; readings still update.
+  setPaused(value) { paused = Boolean(value); keepMoving(); },
   // 'light' or 'dark'. `background` is the tile color behind widgets that were mounted with one (the phone's).
   setTheme(value, background) {
     theme = value === 'light' ? 'light' : 'dark';
-    for (const entry of shown) { if (entry.background && background) entry.background = background; styleRoot(entry); }
+    // A widget whose tile has a colour of its own keeps it.
+    for (const entry of shown) { if (entry.background && background && !entry.scheme && (!tile || entry.background === tile)) entry.background = background; styleRoot(entry); }
+    tile = background || tile;
   },
   mount,
 };

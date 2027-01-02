@@ -5,7 +5,7 @@ import { Check, CircleCheck, Loader, MessageSquareText, Reply, Send, ShieldAlert
 import { usePcConnection, type AgentSession, type AiAgents, type ClaudeConversation, type ClaudeLimit, type ClaudeSession, type ClaudeUsage, type QuotaProvider } from './connection';
 import { Pressable } from './motion';
 import { Entrance, haptic, usePrefs } from './prefs';
-import { useStyles, useTheme, type Colors } from './theme';
+import { SolidGround, useStyles, useTheme, type Colors } from './theme';
 import { useInnerFill } from './widget-fill';
 
 const STATUS: Record<ClaudeSession['status'], string> = { working: 'Working', waiting: 'Needs you', done: 'Done' };
@@ -275,7 +275,9 @@ function summaryOf(sessions: ClaudeSession[]) {
 }
 
 /** Every fact about one session, with its prompt if it has one. */
-function Details({ session, onClose, actions, now, styles, colors }: { session: ClaudeSession; onClose: () => void; actions: Actions; now: number; styles: Styles; colors: Colors }) {
+function Details({ session, onClose, actions, now }: { session: ClaudeSession; onClose: () => void; actions: Actions; now: number }) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const at = (seconds?: number) => seconds ? ago(now - seconds * 1000) : null;
   const share = contextShare(session);
   const rows: [string, string | null][] = [
@@ -624,7 +626,7 @@ export function ClaudeWidget({ connected, face = 'cards' }: { connected: boolean
       <Text style={styles.summary} numberOfLines={1}>{note}</Text>
     </View> : null}
     {body}
-    {opened ? <Details session={opened} onClose={() => setOpenId(null)} actions={actionsFor(opened)} now={now} styles={styles} colors={colors} /> : null}
+    {opened ? <SolidGround><Details session={opened} onClose={() => setOpenId(null)} actions={actionsFor(opened)} now={now} /></SolidGround> : null}
   </View>;
 }
 

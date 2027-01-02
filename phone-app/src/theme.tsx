@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, useSyncExternalStore } from 'react';
+import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { seeThrough } from './see-through';
 import { Appearance, useColorScheme } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
 import { darkColors, finishColors, headingLook, keyLook, lightColors, LOOK_THEMES, parseLook, parseMode, surfaceLook, type Colors, type HeadingLook, type KeyLook, type Look, type Scheme, type SurfaceLook, type ThemeMode } from './theme-colors';
@@ -106,9 +107,18 @@ export const useLook = (): Look => useSyncExternalStore(subscribe, () => look);
 
 /** The finish of the widget being drawn (widget-finishes.ts), so everything inside it takes its colours. */
 export const WidgetFinish = createContext<string | undefined>(undefined);
+/** How solid the tile of the widget being drawn is (0 to 1); everything inside it follows (see-through.ts). */
+export const WidgetFill = createContext(1);
+/** Light or dark ink for a see-through widget whose own colours would not read on what is behind it. */
+export const WidgetInk = createContext<Scheme | null>(null);
+
+/** Puts a sheet opened from a widget back on solid ground, in the app's own colours. */
+export function SolidGround({ children }: { children: ReactNode }) {
+  return <WidgetFinish.Provider value={undefined}><WidgetFill.Provider value={1}><WidgetInk.Provider value={null}>{children}</WidgetInk.Provider></WidgetFill.Provider></WidgetFinish.Provider>;
+}
 
 /** The look in use now: its colors, whether it is light or dark (never system), how deck keys, titles, cards and the media rail are drawn. */
-export function useTheme(): { colors: Colors; scheme: Scheme; mode: ThemeMode; look: Look; key: KeyLook; heading: HeadingLook; surface: SurfaceLook } {
+export function useTheme(over?: Scheme | null): { colors: Colors; scheme: Scheme; mode: ThemeMode; look: Look; key: KeyLook; heading: HeadingLook; surface: SurfaceLook } {
   const chosen = useThemeMode();
   const current = useLook();
   const system = useColorScheme();
@@ -117,20 +127,23 @@ export function useTheme(): { colors: Colors; scheme: Scheme; mode: ThemeMode; l
   const wallpaperScheme = usePcScheme();
   const shape = useCorners();
   const finish = useContext(WidgetFinish);
+  const fill = useContext(WidgetFill);
+  const worn = useContext(WidgetInk);
+  const ink = over ?? worn;
   return useMemo(() => {
-    const scheme: Scheme = wallpaperScheme ?? (chosen === 'system' ? (system === 'light' ? 'light' : 'dark') : chosen);
+    const scheme: Scheme = ink ?? wallpaperScheme ?? (chosen === 'system' ? (system === 'light' ? 'light' : 'dark') : chosen);
     const base = current === 'classic' ? (scheme === 'light' ? lightColors : darkColors) : LOOK_THEMES[current][scheme];
     const tinted = tint ? { ...base, accent: tint, onAccent: inkOn(tint), borderFocus: tint } : base;
     // Matching the PC's wallpaper washes the surfaces with its colour too, lightly so text keeps its contrast.
     const deck = fromPc ? { ...tinted, bg: mix(tinted.bg, fromPc, 0.1), panel: mix(tinted.panel, fromPc, 0.08), panelRaised: mix(tinted.panelRaised, fromPc, 0.08) } : tinted;
-    const colors = finishColors(finish, deck);
+    const colors = seeThrough(finishColors(ink ? undefined : finish, deck), fill);
     const k = SCALE[shape];
     const key0 = keyLook(current, colors, scheme);
     const surf = surfaceLook(current);
     const key = k === 1 ? key0 : { ...key0, radius: round(key0.radius, k) };
     const surface = k === 1 ? surf : { ...surf, radius: round(surf.radius, k), chipRadius: round(surf.chipRadius, k), railRadius: round(surf.railRadius, k), puck: Math.min(0.5, surf.puck * k) };
     return { colors, scheme, mode: chosen, look: current, key, heading: headingLook(current), surface };
-  }, [chosen, current, system, tint, fromPc, wallpaperScheme, shape, finish]);
+  }, [chosen, current, system, tint, fromPc, wallpaperScheme, shape, finish, fill, ink]);
 }
 
 /** Styles built from the current colors: `const styles = useStyles(makeStyles)`, with `makeStyles = (colors) => StyleSheet.create({...})`. */

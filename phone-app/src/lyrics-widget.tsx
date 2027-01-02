@@ -8,7 +8,7 @@ import type { SystemMediaState } from './connection';
 import { activeLineAt, fetchLyrics, fetchLyricsById, isGapLine, lyricLineOpacity, lyricsLayout, lyricsTrace, lyricsTrackKey, nearestVersion, sungSpan, withIntroGap, type LyricLine, type Lyrics, type LyricsEntry, type TimingVersion } from './lyrics';
 import { ChevronLeft, Minus, Plus, RefreshCw, Search, X } from 'lucide-react-native';
 import { LyricsFinder } from './lyrics-finder';
-import { useStyles, useTheme, type Colors } from './theme';
+import { SolidGround, useStyles, useTheme, type Colors } from './theme';
 import { IDLE_MS } from './web-widget-lifecycle';
 
 // ponytail: one fixed lead for every setup; make it a setting if lines feel early or late on some PCs.
@@ -618,10 +618,10 @@ export function LyricsWidget({ media, connected, focused, seekMedia }: { media: 
       : <Pressable onLongPress={showDebug} delayLongPress={600} accessibilityHint="Long press for lyrics lookup details" style={styles.fill}>
         {size.height ? content : null}
       </Pressable>}
-    {debug ? <LyricsDebug media={media} status={lyrics === 'loading' ? 'loading' : lyrics.kind} onClose={() => setDebug(false)}
+    {debug ? <SolidGround><LyricsDebug media={media} status={lyrics === 'loading' ? 'loading' : lyrics.kind} onClose={() => setDebug(false)}
       pickedId={choice.lrclibId} shown={picked ? { firstMs: picked.firstMs, lastMs: picked.lastMs } : autoSpan} onUseEntry={useEntry} onAutomatic={useAutomatic}
       sync={{ versions, shown: picked ?? auto, auto, synced: autoSpan !== undefined, reason: lyrics !== 'loading' && lyrics.kind === 'synced' ? lyrics.reason : undefined, picked: picked !== undefined, offsetMs: choice.offsetMs }}
-      onPickVersion={pickVersion} onResetOffset={resetOffset} typedTitle={typedTitle} onSearchTitle={searchTitle} /> : null}
+      onPickVersion={pickVersion} onResetOffset={resetOffset} typedTitle={typedTitle} onSearchTitle={searchTitle} /></SolidGround> : null}
   </View>;
 }
 

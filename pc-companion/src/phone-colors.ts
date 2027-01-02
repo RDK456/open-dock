@@ -486,6 +486,7 @@ function palette(base: Colors, panel: string, text: string, accent: string, onAc
     bg: panel, panel, panelRaised: step(0.07), pressed: step(0.16),
     border: step(0.16), borderStrong: step(0.28), borderActive: step(0.4), borderFocus: accent,
     text, muted, faint: mix(text, panel, 0.32), accent, onAccent, blue: accent,
+    tint: /^#[0-9a-f]{6}$/i.test(panel) ? `${panel}c7` : base.tint,
   };
 }
 

@@ -472,12 +472,13 @@ const PET_OUTFITS: &[&str] = &["auto", "none", "glasses", "mustache", "crown", "
 const CLOCK_FACES: &[&str] = &[
     "digital", "analog", "flip", "glow", "word", "poster", "nixie", "led", "crt", "pong", "slots", "tape", "tide", "sky",
     "aurora", "lava", "sand", "pendulum", "orbit", "clockclock", "ferro", "swarm", "rings", "radar", "fibonacci", "strips",
+    "blocks", "balls", "hands", "cells", "builders", "year", "daymap", "warp", "water", "fireflies", "rain", "bouncer", "tank",
 ];
 
 /// Style and reading ids defined in pc-companion/src/pc-stats/pc-stats.js (scripts/check-pc-stats.ts keeps them in sync).
 const PC_STATS_STYLES: &[&str] = &[
     "ring", "number", "fill", "dial", "spark", "segments", "area", "pair", "graph", "gauge", "columns", "heat", "strip",
-    "overview", "monitor", "cores",
+    "overview", "monitor", "cores", "fire", "pulse", "reactor",
 ];
 const PC_STATS_METRICS: &[&str] = &["cpu", "cputemp", "gpu", "gputemp", "ram", "vram", "disk", "diskio", "net", "power", "fps"];
 
@@ -505,7 +506,7 @@ const WINDOWS_FACES: &[&str] = &["grid", "list", "dock"];
 /// Claude Code widget designs: a card per session, or one line each.
 const CLAUDE_FACES: &[&str] = &["cards", "compact", "grid", "usage", "ring", "overview", "agents", "quotas", "quota-ring", "llama"];
 /// Audio widget designs, one per PhoneBox control.
-const AUDIO_FACES: &[&str] = &["mixer", "devices", "balance", "meters", "spectrum", "panic", "mics_off", "microphone", "outputs", "inputs", "profiles", "ducking", "routing", "listen"];
+const AUDIO_FACES: &[&str] = &["mixer", "devices", "balance", "meters", "spectrum", "sphere", "halo", "dots", "ribbon", "panic", "mics_off", "microphone", "outputs", "inputs", "profiles", "ducking", "routing", "listen"];
 /// Music widget designs.
 const MUSIC_FACES: &[&str] = &["modes", "sleep", "queue", "favorite", "playlists", "plex_queue", "plex_playlists", "radio", "soundboard", "pads"];
 const INFO_LEAGUES: &[&str] = &["nba", "nfl", "epl", "laliga", "ucl", "mlb", "nhl"];

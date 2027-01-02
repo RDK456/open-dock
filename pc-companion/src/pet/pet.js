@@ -113,9 +113,11 @@ const ENDS = {
 };
 const GAMES = ['rps', 'bang', 'chase', 'peek', 'stare'];
 
-function mount(host, { face, color, width, height, opacity = 100, pet: options }) {
+// `screen` (#rrggbb) is the tile's colour: the pet then sits straight on the tile, with no screen of its own.
+function mount(host, { face, color, width, height, opacity = 100, screen, pet: options }) {
   const opt = options && typeof options === 'object' ? options : {};
   const info = FACES.find((item) => item.id === face) || FACES[0];
+  const backed = /^#[0-9a-f]{6}$/i.test(screen || ''), solid = backed ? 0 : clamp(opacity, 0, 100) / 100;
   const root = document.createElement('div');
   root.style.cssText = `position:relative;overflow:hidden;width:${width}px;height:${height}px;--pet:${/^#[0-9a-fA-F]{6}$/.test(color || '') ? color : DEFAULT_COLOR}`;
   host.replaceChildren(root);
@@ -129,7 +131,7 @@ function mount(host, { face, color, width, height, opacity = 100, pet: options }
   const ink = 'style="fill:var(--pet);stroke:var(--pet);stroke-linecap:round;stroke-linejoin:round"';
   const eyePath = `<path class="pe" ${ink}/>`;
   const fxPaths = `<path class="pf" ${ink} opacity="0"/>`.repeat(POOL);
-  root.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="position:absolute;inset:0;overflow:visible"><rect x="${f1(p)}" y="${f1(p)}" width="${f1(sw)}" height="${f1(sh)}" rx="${f1(Math.min(sw, sh) * 0.16)}" fill="${SCREEN}" fill-opacity="${f1(clamp(opacity, 0, 100) / 100)}" stroke="#24252b" stroke-opacity="${f1(clamp(opacity, 0, 100) / 100)}"/><g class="pg">${one ? eyePath : eyePath + eyePath}</g>${fxPaths}</svg>`;
+  root.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="position:absolute;inset:0;overflow:visible"><rect x="${f1(p)}" y="${f1(p)}" width="${f1(sw)}" height="${f1(sh)}" rx="${f1(Math.min(sw, sh) * 0.16)}" fill="${SCREEN}" fill-opacity="${f1(solid)}" stroke="#24252b" stroke-opacity="${f1(solid)}"/><g class="pg">${one ? eyePath : eyePath + eyePath}</g>${fxPaths}</svg>`;
   const eyes = [...root.querySelectorAll('.pe')], fx = [...root.querySelectorAll('.pf')], group = root.querySelectorAll('.pg')[0];
 
   // Personality sliders (0 to 10, 5 is the default) become multipliers around 1.
@@ -571,7 +573,7 @@ function mount(host, { face, color, width, height, opacity = 100, pet: options }
     group.setAttribute('transform', E.tilt ? `rotate(${f1(E.tilt)} ${f1(cx)} ${f1(cy + sh * 0.15)})` : '');
     if (info.cat && !E.hide) {
       const slit = a * (S.act === 'startle' ? 0.34 : 0.14);
-      if (E.shapes[0] === 'round' && b > 4) E.out.push([eyes.map((_, i) => rr(x + (one ? 0 : (i ? 1 : -1) * eo) - slit / 2, y - b * 0.4, slit, b * 0.8, slit / 2)).join(''), 1, true, 0.5, SCREEN]);
+      if (E.shapes[0] === 'round' && b > 4) E.out.push([eyes.map((_, i) => rr(x + (one ? 0 : (i ? 1 : -1) * eo) - slit / 2, y - b * 0.4, slit, b * 0.8, slit / 2)).join(''), 1, true, 0.5, backed ? screen : SCREEN]);
     }
 
     fx.forEach((node, i) => {

@@ -205,5 +205,5 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   empty: { color: colors.muted, fontSize: 13, textAlign: 'center' },
   noteWrap: { position: 'absolute', left: 0, right: 0, bottom: 6, alignItems: 'center' },
-  note: { overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.text, color: colors.bg, fontSize: 12, fontWeight: '600' },
+  note: { overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.accent, color: colors.onAccent, fontSize: 12, fontWeight: '600' },
 });

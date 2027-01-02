@@ -388,7 +388,7 @@ function validDeckWidget(value: unknown): value is DeckWidget {
   }
   if (widget.type === 'info') {
     const { face, info } = widget as { face?: unknown; info?: unknown };
-    if (!(face === undefined || (typeof face === 'string' && /^[a-z]{1,24}$/.test(face)))) return false;
+    if (!(face === undefined || (typeof face === 'string' && /^[a-z_]{1,24}$/.test(face)))) return false;
     if (info === undefined) return true;
     if (!info || typeof info !== 'object' || Array.isArray(info)) return false;
     const options = info as Record<string, unknown>;
