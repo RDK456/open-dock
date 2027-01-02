@@ -5,11 +5,11 @@ import { appIsOpen, SlowRing, useOpenApps } from '../../key-state';
 import { useIsFocused, useRouter } from 'expo-router';
 import { Animated, BackHandler, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { haptic } from '../../prefs';
+import { haptic, usePrefs } from '../../prefs';
 import { WindowsWidget } from '../../windows-widget';
 import { AudioWidget, MusicWidget } from '../../audio-widgets';
 import { ClaudeWidget } from '../../claude-widget';
-import { PageOverview, usePageOverview } from '../../page-overview';
+import { PageOverview, usePageOverview, type FingerControl } from '../../page-overview';
 import { useTones } from '../../backdrop-tones';
 import { greyOf, INK, inkOver, solidity, toneUnder } from '../../see-through';
 import { AppWindow, ChevronLeft, ChevronRight, FolderClosed, Command, File, FolderOpen, Globe, Headphones, Keyboard, Layers2, ListOrdered, Maximize2, Mic, MicOff, Minimize2, Monitor, Music, Package, Palette, Pencil, Check, Plus, TextCursorInput, PanelsTopLeft, Pause, Play, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, Wifi, Ellipsis, LayoutGrid } from 'lucide-react-native';
@@ -31,7 +31,7 @@ import { FinishDecor } from '../../finish-decor';
 import { Vinyl } from '../../vinyl';
 import { DockBackdrop, fade, lockOrientation, useWallpaperSettings, Wallpaper } from '../../wallpaper';
 import { ButtonEditor, type EditTarget } from '../../button-editor';
-import { DeckStack, PageChips } from '../../deck-stack';
+import { DeckStack, PageChips, usePageTurn } from '../../deck-stack';
 import { PuckRail, usePins } from '../../puck-rail';
 import { buttonPlacement, centeringShift, surfaceOccupancy, type SurfaceItem } from '../../deck-layout';
 import { useStyles, useTheme, WidgetFill, WidgetFinish, WidgetInk, type Colors } from '../../theme';
@@ -72,11 +72,25 @@ const KEY_MOTION = {
   step: { arrive: 300, stagger: 40, rise: 0, grow: 1, depth: 0.95, press: 0, easing: (t: number) => Math.floor(t * 4) / 4 },
 };
 
+// The arrivals chosen in settings, over the look's own: where a key starts (px, degrees, scale) and how it lands.
+const ARRIVE: Record<string, { x?: number; y?: number; turn?: number; grow?: number; stagger: number; speed: number; bounce: number }> = {
+  Deal: { x: 140, y: 90, turn: 24, grow: 0.9, stagger: 45, speed: 12, bounce: 5 },
+  Drop: { y: -160, stagger: 40, speed: 10, bounce: 14 },
+  Spin: { turn: -180, grow: 0.3, stagger: 35, speed: 9, bounce: 8 },
+  Scatter: { x: 170, y: 170, turn: 70, grow: 0.5, stagger: 12, speed: 8, bounce: 6 },
+  Wave: { y: 34, grow: 0.96, stagger: 60, speed: 9, bounce: 12 },
+  Pop: { grow: 0, stagger: 30, speed: 14, bounce: 16 },
+};
+
 /** A deck key that sinks under the finger and springs back, animated on the native thread. */
 function SpringKey({ style, launch, order = 0, onPress, children, ...props }: Omit<ComponentProps<typeof Pressable>, 'style' | 'children'> & { style: StyleProp<ViewStyle>; launch?: boolean; order?: number; children?: ReactNode }) {
   const { colors, key: design } = useTheme();
+  const { arrive, press, motion: moves } = usePrefs();
   const [scale] = useState(() => new Animated.Value(1));
   const [bloom] = useState(() => new Animated.Value(1));
+  // Jelly: wide and flat under the finger, then wobbling back.
+  const [squash] = useState(() => new Animated.Value(0));
+  const [touched, setTouched] = useState({ x: 0, y: 0 });
   // Glass: a soft light sits under the finger and follows it across the key.
   const [lightAt] = useState(() => new Animated.ValueXY());
   const [lit] = useState(() => new Animated.Value(0));
@@ -85,28 +99,50 @@ function SpringKey({ style, launch, order = 0, onPress, children, ...props }: Om
   // Keys arrive one after another when a page appears, like cards dealt onto the table.
   const [appear] = useState(() => new Animated.Value(0));
   const motion = KEY_MOTION[design.motion];
+  const own = ARRIVE[arrive];
   useEffect(() => {
-    const delay = Math.min(order, 12) * motion.stagger;
-    (motion.arrive ? Animated.timing(appear, { toValue: 1, delay, duration: motion.arrive, easing: motion.easing, useNativeDriver: true })
-      : Animated.spring(appear, { toValue: 1, delay, useNativeDriver: true, speed: 14, bounciness: 7 })).start();
-  }, [appear, order, motion]);
-  const to = (toValue: number) => (design.motion === 'spring' ? Animated.spring(scale, { toValue, useNativeDriver: true, speed: 40, bounciness: 7 })
-    : Animated.timing(scale, { toValue, duration: motion.press, easing: Easing.out(Easing.cubic), useNativeDriver: true })).start();
+    if (!moves) { appear.setValue(1); return; }
+    const delay = Math.min(order, 12) * (own ?? motion).stagger;
+    const animation = own ? Animated.spring(appear, { toValue: 1, delay, useNativeDriver: true, speed: own.speed, bounciness: own.bounce })
+      : motion.arrive ? Animated.timing(appear, { toValue: 1, delay, duration: motion.arrive, easing: motion.easing, useNativeDriver: true })
+      : Animated.spring(appear, { toValue: 1, delay, useNativeDriver: true, speed: 14, bounciness: 7 });
+    // A new choice in settings plays at once.
+    appear.setValue(0);
+    animation.start();
+    return () => animation.stop();
+  }, [appear, order, motion, own, moves]);
+  // Scatter sends each key its own way; the others start from one side.
+  const way = arrive === 'Scatter' ? [Math.cos(order * 2.4), Math.sin(order * 2.4)] : [1, 1];
+  const coming = (from: number, to: number) => appear.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
+  const arriving = own
+    ? [{ translateX: coming((own.x ?? 0) * way[0], 0) }, { translateY: coming((own.y ?? 0) * way[1], 0) }, { rotate: appear.interpolate({ inputRange: [0, 1], outputRange: [`${(own.turn ?? 0) * way[0]}deg`, '0deg'] }) }]
+    : [{ translateY: coming(motion.rise, 0) }];
+  const to = (toValue: number) => {
+    if (!moves) return;
+    if (press === 'Jelly') return Animated.spring(squash, { toValue: toValue < 1 ? 1 : 0, useNativeDriver: true, speed: toValue < 1 ? 40 : 6, bounciness: toValue < 1 ? 0 : 20 }).start();
+    return (design.motion === 'spring' ? Animated.spring(scale, { toValue, useNativeDriver: true, speed: 40, bounciness: 7 })
+      : Animated.timing(scale, { toValue, duration: motion.press, easing: Easing.out(Easing.cubic), useNativeDriver: true })).start();
+  };
+  const ring = press === 'Shockwave';
+  const blooms = moves && (launch || press === 'Ripple' || ring || press === 'Glow');
   const fire: typeof onPress = (event) => {
     // Opening an app, file, folder or site: a ripple blooms from the key while the PC opens it.
-    if (launch) {
+    if (blooms) {
       bloom.setValue(0);
-      Animated.timing(bloom, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      Animated.timing(bloom, { toValue: 1, duration: press === 'Glow' ? 700 : 560, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     }
     haptic.select();
     onPress?.(event);
   };
-  return <AnimatedPressable {...props} onPress={fire} style={[style, { opacity: appear, transform: [{ translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [motion.rise, 0] }) }, { scale: Animated.multiply(scale, appear.interpolate({ inputRange: [0, 1], outputRange: [motion.grow, 1] })) }] }]}
-    onPressIn={(event) => { to(motion.depth); if (design.touchLight) { follow(event.nativeEvent.locationX, event.nativeEvent.locationY); light(true); } }}
+  const bloomAt: ViewStyle = press === 'Ripple' ? { left: touched.x - 80, top: touched.y - 80 } : { alignSelf: 'center', top: '50%', marginTop: -80 };
+  return <AnimatedPressable {...props} onPress={fire} style={[style, { opacity: appear, transform: [...arriving, { scale: Animated.multiply(scale, coming(own ? own.grow ?? 1 : motion.grow, 1)) }, { scaleX: squash.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }, { scaleY: squash.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86] }) }] }]}
+    onPressIn={(event) => { const { locationX: x, locationY: y } = event.nativeEvent; to(motion.depth); if (press === 'Ripple') setTouched({ x, y }); if (design.touchLight) { follow(x, y); light(true); } }}
     onPressOut={() => { to(1); if (design.touchLight) light(false); }}
     onTouchMove={design.touchLight ? (event) => follow(event.nativeEvent.locationX, event.nativeEvent.locationY) : undefined}>
     {design.touchLight ? <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: TOUCH_LIGHT, height: TOUCH_LIGHT, borderRadius: TOUCH_LIGHT / 2, backgroundColor: design.touchLight, boxShadow: `0px 0px 40px 24px ${design.touchLight}`, opacity: lit.interpolate({ inputRange: [0, 1], outputRange: [0, 0.5] }), transform: lightAt.getTranslateTransform() }} /> : null}
-    {launch ? <Animated.View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '50%', width: 160, height: 160, marginTop: -80, borderRadius: 80, backgroundColor: colors.accent, opacity: bloom.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }), transform: [{ scale: bloom.interpolate({ inputRange: [0, 1], outputRange: [0.1, 1.6] }) }] }} /> : null}
+    {blooms ? press === 'Glow'
+      ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: design.radius, borderWidth: 2, borderColor: colors.accent, boxShadow: `0px 0px 18px 4px ${colors.accent}, inset 0px 0px 22px 2px ${colors.accent}`, opacity: bloom.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 0] }) }]} />
+      : <Animated.View pointerEvents="none" style={{ position: 'absolute', width: 160, height: 160, borderRadius: 80, ...bloomAt, ...(ring ? { borderWidth: 5, borderColor: colors.accent } : { backgroundColor: colors.accent }), opacity: bloom.interpolate({ inputRange: [0, 1], outputRange: [ring ? 0.9 : 0.35, 0] }), transform: [{ scale: bloom.interpolate({ inputRange: [0, 1], outputRange: [0.1, ring ? 1.5 : 1.6] }) }] }} /> : null}
     {children}
   </AnimatedPressable>;
 }
@@ -508,9 +544,9 @@ export default function DeckScreen() {
   }, [immersive]);
 
   useEffect(() => {
-    setTabBarHidden(immersive);
+    setTabBarHidden(immersive || power.resting);
     return () => setTabBarHidden(false);
-  }, [immersive, setTabBarHidden]);
+  }, [immersive, power.resting, setTabBarHidden]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -550,25 +586,16 @@ export default function DeckScreen() {
   };
 
   // Pinching the deck shows every page at once.
-  const pinch = usePageOverview(!folder && !editing && (activeProfile?.pages.length ?? 0) > 0);
+  const fingers = useRef<FingerControl | null>(null);
+  const pinch = usePageOverview(!folder && !editing && (activeProfile?.pages.length ?? 0) > 0, fingers);
   // Full screen: sideways moves between pages, up and down between profiles.
-  const pageSwipeResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (_, gesture) => !folder && gesture.numberActiveTouches < 2 && (
-      (Math.abs(gesture.dx) > 38 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.4) ||
-      (Math.abs(gesture.dy) > 38 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.4)),
-    onPanResponderRelease: (_, gesture) => {
-      if (Math.abs(gesture.dy) > Math.abs(gesture.dx)) {
-        const profiles = deckConfig?.profiles ?? [];
-        const at = profiles.findIndex((profile) => profile.id === activeProfile?.id);
-        if (profiles.length < 2 || at < 0) return;
-        void selectProfile(profiles[(at + (gesture.dy < 0 ? 1 : -1) + profiles.length) % profiles.length].id);
-        return;
-      }
-      const pages = activeProfile?.pages ?? [];
-      if (pages.length < 2 || activePageIndex < 0) return;
-      const nextIndex = (activePageIndex + (gesture.dx < 0 ? 1 : -1) + pages.length) % pages.length;
-      selectPage(pages[nextIndex].id);
+  const bigPage = usePageTurn({
+    id: immersive ? folder?.id ?? activePage?.id ?? '' : '', index: activePageIndex, count: activeProfile?.pages.length ?? 0, enabled: immersive && !folder, from: 24,
+    onChange: (at) => { const page = activeProfile?.pages[at]; if (page) void selectPage(page.id); },
+    onUpright: (by) => {
+      const profiles = deckConfig?.profiles ?? [];
+      const at = profiles.findIndex((profile) => profile.id === activeProfile?.id);
+      if (profiles.length > 1 && at >= 0) void selectProfile(profiles[(at + by + profiles.length) % profiles.length].id);
     },
   });
   const connected = status === 'connected';
@@ -578,7 +605,11 @@ export default function DeckScreen() {
   const hasMicKey = !!surface?.buttons.some((button) => button.action.type === 'system' && button.action.command === 'mic_mute');
   const [micMuted, setMicMuted] = useState<boolean | undefined>(undefined);
   const [micCheck, setMicCheck] = useState(0);
-  usePhoneShortcuts(isFocused && connected, sendMediaCommand);
+  const gestures = usePhoneShortcuts(isFocused && connected, sendMediaCommand, {
+    fullscreen: () => { setShowImmersiveTools(false); setImmersive((on) => !on); }, pages: () => pinch.open(), rest: power.rest,
+  });
+  useEffect(() => { fingers.current = gestures; });
+  const { tapEmpty } = gestures;
   const openApps = useOpenApps(deckConfig, status === 'connected', listWindows);
   useEffect(() => {
     if (!connected || !hasMicKey) return;
@@ -593,13 +624,6 @@ export default function DeckScreen() {
   const occupied = surface ? surfaceOccupancy(surface) : new Map<number, SurfaceItem>();
   const hasItems = occupied.size > 0;
   const regularGap = 9;
-  const [canvasIn] = useState(() => new Animated.Value(1));
-  const immersiveScreenId = immersive ? folder?.id ?? activePage?.id ?? '' : '';
-  useEffect(() => {
-    if (!immersiveScreenId) return;
-    canvasIn.setValue(0);
-    Animated.spring(canvasIn, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 5 }).start();
-  }, [immersiveScreenId, canvasIn]);
   // Keys share the card's height, so a page fits without scrolling on any phone, tablet or rotation;
   // below 54 px a key gets too small to hit, and the card scrolls instead.
   const fitCellHeight = regularGridHeight > 0 ? (regularGridHeight - regularGap * (rows - 1)) / rows : 100;
@@ -742,10 +766,10 @@ export default function DeckScreen() {
       if (!item) {
         const emptyFrame = cellFrame(row, column, 1, 1, cellWidth, cellHeight, gap, inset, 0, by);
         return big
-          ? <Pressable key={`empty-${index}`} onPress={revealImmersiveTools} style={[styles.immersiveEmptyKey, emptyFrame]} accessibilityLabel="Empty deck slot. Tap to show deck controls" />
+          ? <Pressable key={`empty-${index}`} onPress={() => { if (!tapEmpty()) revealImmersiveTools(); }} style={[styles.immersiveEmptyKey, emptyFrame]} accessibilityLabel="Empty deck slot. Tap to show deck controls" />
           : editing && activePage
             ? <Pressable key={`empty-${index}`} style={[styles.key, styles.emptyKey, styles.addCell, emptyFrame]} onPress={() => setEditTarget({ pageId: activePage.id, folderId: folder?.id, placement: { row, column, rowSpan: 1, columnSpan: 1 } })} accessibilityRole="button" accessibilityLabel="Add a button here"><Plus size={20} color={colors.muted} /></Pressable>
-            : <View key={`empty-${index}`} style={[styles.key, styles.emptyKey, emptyFrame]} />;
+            : <Pressable key={`empty-${index}`} accessible={false} onPress={tapEmpty} style={[styles.key, styles.emptyKey, emptyFrame]} />;
       }
       if (item.type === 'widget') {
         const placement = item.widget.placement;
@@ -832,11 +856,11 @@ export default function DeckScreen() {
       }}>
         {look === 'signal' ? <Wallpaper /> : <DockBackdrop />}
         <AppTint />
-          <Pressable style={styles.immersiveBackdrop} onPress={revealImmersiveTools} accessibilityLabel="Deck background. Tap for controls" />
+          <Pressable style={styles.immersiveBackdrop} onPress={() => { if (!tapEmpty()) revealImmersiveTools(); }} accessibilityLabel="Deck background. Tap for controls" />
         <Animated.View style={[styles.immersiveGrid, pinch.deckStyle]} pointerEvents="box-none" {...pinch.handlers}>
-          {surface ? <Animated.View style={[styles.immersiveDeckCanvas, { top: 12, height: immersiveAvailableHeight, opacity: canvasIn, transform: [{ scale: canvasIn.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]} {...pageSwipeResponder.panHandlers}>
+          {surface ? <Animated.View style={[styles.immersiveDeckCanvas, { top: 12, height: immersiveAvailableHeight }, bigPage.style, { transform: [...power.shift.transform, ...(bigPage.style.transform as object[])] as never }]} onLayout={(event) => bigPage.onWidth(event.nativeEvent.layout.width)} {...bigPage.handlers}>
             {renderCells(true)}
-            <WebWidgetLayer focused={isFocused} widgets={webWidgets((p) => cellFrame(p.row, p.column, p.rowSpan, p.columnSpan, immersiveCellWidth, immersiveCellHeight, immersiveGap, 12, 0))} />
+            <WebWidgetLayer focused={isFocused && !power.resting} widgets={webWidgets((p) => cellFrame(p.row, p.column, p.rowSpan, p.columnSpan, immersiveCellWidth, immersiveCellHeight, immersiveGap, 12, 0))} />
           </Animated.View> : null}
         </Animated.View>
         {showImmersiveTools ? <View style={styles.immersiveTools}>
@@ -861,7 +885,7 @@ export default function DeckScreen() {
 
   return (
     <SafeAreaView {...power.touchProps} style={styles.safe} edges={['top']}>
-      <StatusBar style="auto" />
+      <StatusBar hidden={power.resting} style="auto" />
       <Wallpaper />
       <AppTint />
       <View style={[styles.screen, { paddingBottom: bottomClearance + 6 }]}>
@@ -891,7 +915,7 @@ export default function DeckScreen() {
           <Pressable style={styles.backButton} onPress={closeFolder} accessibilityRole="button" accessibilityLabel={`Back to ${activePage?.name}`}><ChevronLeft size={16} color={colors.muted} /><Text style={styles.backText} numberOfLines={1}>{activePage?.name}</Text></Pressable>
         </View> : null}
         {editing ? <Text style={styles.editHint}>Tap a key to change it, + to add one, long-press to pin it to the rail.</Text> : null}
-        <View style={[styles.deckRow, wide && styles.deckRowWide]}>
+        <View style={[styles.deckRow, wide && styles.deckRowWide, power.shift]}>
         <Animated.View style={[styles.stackArea, pinch.deckStyle]} {...pinch.handlers}>
           {surface ? <DeckStack hideChips={short} chipInk={headInk} pages={(folder ? [{ id: folder.id, name: folder.name }] : activeProfile?.pages ?? [])} index={folder ? 0 : Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile?.pages[at]; if (page && !folder) void selectPage(page.id); }}>
             <ScrollView scrollEnabled={fitCellHeight < 54} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }} onLayout={(event) => {
@@ -905,7 +929,7 @@ export default function DeckScreen() {
                 placeGrid();
               }}>
                 {renderCells(false)}
-                <WebWidgetLayer focused={isFocused} widgets={webWidgets((p) => cellFrame(p.row, p.column, p.rowSpan, p.columnSpan, regularCellWidth, regularCellHeight))} />
+                <WebWidgetLayer focused={isFocused && !power.resting} widgets={webWidgets((p) => cellFrame(p.row, p.column, p.rowSpan, p.columnSpan, regularCellWidth, regularCellHeight))} />
               </View> : <View style={styles.emptyDeck}><Command size={20} color={colors.faint} /><Text style={styles.emptyDeckText}>{folder ? 'This folder is empty.' : 'This page is empty.'}{'\n'}Tap the pencil to add keys.</Text></View>}
             </ScrollView>
           </DeckStack> : <View style={styles.emptyDeck}><Command size={20} color={colors.faint} /><Text style={styles.emptyDeckText}>{connected ? 'The desktop has no active deck page.' : 'Connect to a PC to load its deck.'}</Text></View>}

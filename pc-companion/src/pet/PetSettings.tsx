@@ -34,6 +34,10 @@ export function PetSettings({ face, color, options, opacity, block, busy, onChan
       <ColorField color={current} busy={busy} onPick={(value) => onChange({ color: value })} />
       <label className="widget-screen-toggle"><input type="checkbox" checked={Boolean(options?.mood)} disabled={busy} onChange={(event) => set({ mood: event.target.checked })} /> Mood ring: the colour shifts with its mood</label>
     </PanelSection>
+    <PanelSection title="Growing up">
+      <label className="widget-screen-toggle"><input type="checkbox" checked={Boolean(options?.grow)} disabled={busy} onChange={(event) => set({ grow: event.target.checked })} /> Starts as an egg and grows up</label>
+      {options?.grow ? <p className="panel-note">Tap the egg until it hatches. Every three hours an apple shows up in the corner: tap it to feed your pet. Four meals make it a kid, fourteen a grown-up. It sulks when it is starving, but never dies. The phone keeps your pet's life; this preview starts over each time.</p> : null}
+    </PanelSection>
     <PanelSection title="Outfit">
       <div className="page-switcher">
         {PET_OUTFITS.map((item) => <button key={item} type="button" className={`transport-tab ${(options?.outfit ?? 'auto') === item ? 'selected' : ''}`} aria-pressed={(options?.outfit ?? 'auto') === item} disabled={busy} onClick={() => set({ outfit: item })}>{OUTFIT_NAMES[item]}</button>)}

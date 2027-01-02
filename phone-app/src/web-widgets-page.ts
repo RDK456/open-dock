@@ -7,6 +7,7 @@
 //   { ack, needs, shown, errors }                 the widgets of request number `ack` are drawn: the
 //                                                 readings they need, how many are on screen, and any
 //                                                 widget that failed to draw (the others still draw)
+//   { life }                                      the growing pet was warmed or fed, for the app to save
 // The app calls window.openDockTheme(scheme, tile) when the page is ready and on every theme change, then
 // window.openDockWidgets(list, hour12, force, seq) and OpenDockClock.setPaused(paused).
 
@@ -39,6 +40,7 @@ ${clockFaces.replace(/<\/script/gi, '<\\/script')}
 ${pcStats.replace(/<\/script/gi, '<\\/script')}
 ${pet.replace(/<\/script/gi, '<\\/script')}
 OpenDockClock.setFrameRate(30);
+OpenDockPet.onLife = function (life) { post({ life: life }); };
 var shown = {}, pending = null, fontsReady = false, panel = ${JSON.stringify(background)};
 function post(message) {
   try { window.ReactNativeWebView.postMessage(JSON.stringify(message)); return true; } catch (error) { return false; }

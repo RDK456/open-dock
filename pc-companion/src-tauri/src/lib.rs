@@ -449,6 +449,9 @@ struct PetOptions {
     sound: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     camera: Option<bool>,
+    /// Starts as an egg and grows up as it is fed (the phone keeps its life).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    grow: Option<bool>,
     /// Personality sliders, 0 to 10 (5 is the default).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     sleepy: Option<u8>,

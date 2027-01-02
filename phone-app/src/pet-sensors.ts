@@ -2,7 +2,8 @@
 // which way the phone is held. They run only while a pet is on screen (see WebWidgetLayer), and tell the
 // pet through setPetWorld.
 import * as Battery from 'expo-battery';
-import { Accelerometer, LightSensor } from 'expo-sensors';
+import { LightSensor } from 'expo-sensors';
+import { listenToMotion } from './accelerometer';
 import { setPetWorld } from './pet-world';
 
 const round = (value: number, step: number) => Math.round(value / step) * step;
@@ -21,10 +22,9 @@ export function startPetSensors(): () => void {
   });
 
   guard(() => {
-    Accelerometer.setUpdateInterval(120);
     let last = { x: 0, y: -1, z: 0 };
     let facedownSince = 0;
-    subscriptions.push(Accelerometer.addListener(({ x, y, z }) => {
+    const stop = listenToMotion(120, ({ x, y, z }) => {
       const now = Date.now();
       // A shake is a sudden change in the pull on the phone, not a steady tilt.
       const jerk = Math.hypot(x - last.x, y - last.y, z - last.z);
@@ -35,7 +35,8 @@ export function startPetSensors(): () => void {
       // Face down must hold for a moment, so a flip of the phone is not mistaken for it.
       if (z < -0.85) { facedownSince ||= now; patch.facedown = now - facedownSince > 1200; } else { facedownSince = 0; patch.facedown = false; }
       setPetWorld(patch);
-    }));
+    });
+    subscriptions.push({ remove: stop });
   });
 
   guard(() => {

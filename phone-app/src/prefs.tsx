@@ -6,14 +6,20 @@ import Storage from 'expo-sqlite/kv-store';
 
 // Two switches kept on this phone only: a buzz on key presses, and motion. The app does not follow the phone's
 // reduce-motion setting; this switch is the one place motion is turned off. Read synchronously so the first frame is right.
-export type Prefs = { haptics: boolean; motion: boolean };
+export const TURNS = ['Fling', 'Slide', 'Flip', 'Zoom', 'Cube', 'Stack', 'Fade', 'Drop', 'Mix'] as const;
+export const ARRIVALS = ['Auto', 'Deal', 'Drop', 'Spin', 'Scatter', 'Wave', 'Pop'] as const;
+export const PRESSES = ['Auto', 'Ripple', 'Shockwave', 'Jelly', 'Glow'] as const;
+/** How a page changes, how keys arrive on it, and what a pressed key does. */
+export type Prefs = { haptics: boolean; motion: boolean; turn: (typeof TURNS)[number]; arrive: (typeof ARRIVALS)[number]; press: (typeof PRESSES)[number] };
+const oneOf = <T extends string>(options: readonly T[], value: unknown) => options.find((option) => option === value) ?? options[0];
 const KEY = 'opendock.prefs';
-const DEFAULTS: Prefs = { haptics: true, motion: true };
+const DEFAULTS: Prefs = { haptics: true, motion: true, turn: 'Fling', arrive: 'Auto', press: 'Auto' };
 
 function read(): Prefs {
   try {
     const saved = JSON.parse(Storage.getItemSync(KEY) ?? '{}') as Partial<Prefs>;
-    return { haptics: saved.haptics !== false, motion: saved.motion !== false };
+    // The page change had a place of its own before.
+    return { haptics: saved.haptics !== false, motion: saved.motion !== false, turn: oneOf(TURNS, saved.turn ?? Storage.getItemSync('opendock.swipe')), arrive: oneOf(ARRIVALS, saved.arrive), press: oneOf(PRESSES, saved.press) };
   } catch {
     return DEFAULTS;
   }

@@ -1,15 +1,24 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Animated, BackHandler, PanResponder, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent, type PanResponderGestureState } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronRight, ChevronsUpDown, X } from 'lucide-react-native';
 import type { DeckPage } from './connection';
 import { DECK_TEMPLATES } from './deck-templates';
 import { Pressable } from './motion';
+import { readTwoFingers } from './gesture-rules';
 import { haptic } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
 
 type Phase = 'closed' | 'moving' | 'open';
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
+const middle = (event: GestureResponderEvent) => {
+  const [a, b] = event.nativeEvent.touches;
+  return a && b ? { x: (a.pageX + b.pageX) / 2, y: (a.pageY + b.pageY) / 2 } : { x: 0, y: 0 };
+};
+const SWIPE_STEP = 34;
+
+/** What the deck does with fingers that do not pinch: a step of a two-finger swipe, or a tap with two or three. */
+export type FingerControl = { twoSwipe: boolean; swipe: (way: 'up' | 'down' | 'left' | 'right') => void; run: (gesture: 'twoTap' | 'threeTap') => unknown };
 const spread = (event: GestureResponderEvent) => {
   const [a, b] = event.nativeEvent.touches;
   return a && b ? Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) : 0;
@@ -21,7 +30,7 @@ const spread = (event: GestureResponderEvent) => {
  * was going, like a launcher's pinch-to-overview. Only two fingers at least 60 px apart count, so a key press,
  * a swipe or a brushed palm never starts it.
  */
-export function usePageOverview(enabled: boolean) {
+export function usePageOverview(enabled: boolean, fingers?: RefObject<FingerControl | null>) {
   const [progress] = useState(() => new Animated.Value(0));
   const [phase, setPhase] = useState<Phase>('closed');
   const latest = useRef({ enabled, phase });
@@ -39,11 +48,14 @@ export function usePageOverview(enabled: boolean) {
     /** `inward`: fingers closing opens the overview; otherwise fingers opening closes it. */
     const pinch = (inward: boolean) => {
       let start = 0, value = 0, last = { value: 0, at: 0 }, speed = 0;
+      // Until the two fingers show whether they pinch or swipe; `most` is how many touched at once.
+      let doing: 'pinch' | 'sideways' | 'upright' | null = null, from = { x: 0, y: 0 }, startGap = 0, startedAt = 0, most = 0, steps = 0;
       const twoFingers = (event: GestureResponderEvent) => event.nativeEvent.touches.length === 2
         && (inward ? latest.current.enabled && latest.current.phase === 'closed' : latest.current.phase === 'open');
       const release = () => {
         if (!start) return;
         start = 0;
+        if (inward && doing !== 'pinch') return;
         // A flick decides on its own; otherwise past halfway wins.
         const open = speed > 1.2 ? true : speed < -1.2 ? false : value > 0.5;
         settle(open ? 1 : 0, Math.max(-6, Math.min(6, speed)));
@@ -51,10 +63,24 @@ export function usePageOverview(enabled: boolean) {
       return PanResponder.create({
         onStartShouldSetPanResponderCapture: twoFingers,
         onMoveShouldSetPanResponderCapture: twoFingers,
-        onPanResponderGrant: (event) => { start = spread(event); value = inward ? 0 : 1; speed = 0; last = { value, at: event.nativeEvent.timestamp }; },
+        onPanResponderStart: (event) => { most = Math.max(most, event.nativeEvent.touches.length); },
+        onPanResponderGrant: (event) => { doing = null; from = middle(event); startGap = spread(event); startedAt = event.nativeEvent.timestamp; most = event.nativeEvent.touches.length; steps = 0; start = spread(event); value = inward ? 0 : 1; speed = 0; last = { value, at: event.nativeEvent.timestamp }; },
         onPanResponderMove: (event) => {
           if (event.nativeEvent.touches.length < 2) return;
           const now = spread(event);
+          if (inward && doing !== 'pinch') {
+            const at = middle(event), dx = at.x - from.x, dy = at.y - from.y;
+            doing ??= readTwoFingers(dx, dy, now - startGap);
+            const control = fingers?.current;
+            if (doing !== 'pinch') {
+              if (!control?.twoSwipe || most > 2) return;
+              // Upright turns the volume a step at a time; sideways changes the track once.
+              const step = doing === 'upright' ? Math.trunc(-dy / SWIPE_STEP) : doing === 'sideways' && Math.abs(dx) > 70 ? Math.sign(dx) : 0;
+              if (doing === 'sideways' ? steps === 0 && step : step !== steps) control.swipe(doing === 'sideways' ? (step < 0 ? 'left' : 'right') : step > steps ? 'up' : 'down');
+              if (step) steps = step; else if (doing === 'upright') steps = 0;
+              return;
+            }
+          }
           if (start < 60) { start = now; return; }
           if (latest.current.phase === 'closed') setPhase('moving');
           const moved = inward ? (start - now) / (start * 0.5) : 1 - (now - start) / (start * 0.6);
@@ -63,7 +89,10 @@ export function usePageOverview(enabled: boolean) {
           const at = event.nativeEvent.timestamp;
           if (at > last.at) { speed = speed * 0.4 + ((value - last.value) / (at - last.at)) * 1000 * 0.6; last = { value, at }; }
         },
-        onPanResponderRelease: release,
+        onPanResponderRelease: (event) => {
+          if (inward && !doing && event.nativeEvent.timestamp - startedAt < 450) fingers?.current?.run(most > 2 ? 'threeTap' : 'twoTap');
+          release();
+        },
         onPanResponderTerminate: release,
         onPanResponderTerminationRequest: () => false,
       });

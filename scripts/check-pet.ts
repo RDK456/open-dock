@@ -113,4 +113,45 @@ for (const face of ids) {
   handle.destroy();
 }
 
+// Growing up: an egg hatches after twelve touches, eats only when hungry, grows with its meals, and tells the host so it can be saved.
+for (const face of ids) for (const [width, height] of [[44, 44], [200, 100], [380, 700]]) {
+  type Life = { warm: number; meals: number; fedAt: number };
+  const saved: Life[] = [];
+  (api as unknown as { onLife: (life: Life) => void }).onLife = (life) => { saved.push(life); };
+  if (face === ids[0] && width === 44) {
+    // Before the host has given the saved life, nothing is drawn: a grown pet must not flash up as an egg.
+    const early = new Node(); api.mount(early, { face, color: '#2dd4bf', width, height, pet: { grow: true } }).destroy();
+    assert.ok(early.children[0].children.every((node) => !node.classes.includes('pf') || !(Number(node.attributes.opacity) > 0)), 'an egg shows before the life is known');
+  }
+  api.setWorld({ life: {} });
+  const host = new Node(), handle = api.mount(host, { face, color: '#2dd4bf', width, height, pet: { grow: true } }), root = host.children[0];
+  const wait = (ms: number) => { for (let t = 0; t < ms; t += 50) { clock += 50; handle.step(clock, 0.05); const all = JSON.stringify(root.children.map((node) => node.attributes)); assert.ok(!/NaN|undefined|Infinity/.test(all), `${face} growing: bad value`); draws++; } };
+  const tap = (x: number, y: number) => { handle.touch('down', x, y); wait(50); handle.touch('up', x, y); wait(500); };
+  const eyesShown = () => root.children.some((node) => node.classes.includes('pe') && node.attributes.opacity === '1');
+  for (let i = 0; i < 11; i++) tap(width / 2, height / 2);
+  assert.ok(!eyesShown(), `${face}: an egg has no eyes yet`);
+  tap(width / 2, height / 2); wait(3000);
+  assert.ok(eyesShown(), `${face}: it hatches on the twelfth touch`);
+  assert.equal(saved.at(-1)?.warm, 12);
+  // Another pet on the same deck hatches with it.
+  const twin = new Node(); api.setWorld({ life: { warm: 11 } });
+  const other = api.mount(twin, { face, color: '#2dd4bf', width, height, pet: { grow: true } });
+  other.step(clock + 50, 0.05); api.setWorld({ life: saved.at(-1) });
+  for (let i = 0; i < 80; i++) { clock += 50; other.step(clock, 0.05); }
+  assert.ok(twin.children[0].children.some((node) => node.classes.includes('pe') && node.attributes.opacity === '1'), `${face}: a second egg hatches too`);
+  other.destroy();
+  const feed = () => tap(width * 0.16, height * 0.84);
+  feed();
+  assert.equal(saved.at(-1)?.meals, 0, 'a pet that just hatched is not hungry');
+  for (let meal = 1; meal <= 14; meal++) {
+    api.setWorld({ life: { ...saved.at(-1), fedAt: Date.now() - 4 * 3600000 } });
+    wait(300); feed(); wait(5000);
+    assert.equal(saved.at(-1)?.meals, meal, `${face}: meal ${meal}`);
+    feed();
+    assert.equal(saved.at(-1)?.meals, meal, 'a full pet does not eat again');
+  }
+  api.setWorld({ life: { warm: 'x', meals: -4, fedAt: 9e99 } }); wait(200);   // nonsense from storage
+  handle.destroy();
+}
+
 console.log(`pet: ${ids.length} pets, ${draws} draws ok`);

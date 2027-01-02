@@ -108,8 +108,9 @@ for (const [theme, c] of [['phone dark', darkColors], ['phone light', lightColor
 
 // Colors written out in the phone's own code: only where one color is right in both themes.
 const SKIP = new Set(['theme-colors.ts', 'theme.tsx', 'clock-faces-source.ts', 'pc-stats-source.ts', 'pet-source.ts', 'web-fonts-source.ts', 'perf-overlay.tsx', 'media-players.ts']);
+// Also fixed: the resting screen's text, which sits on photos and scenes; the two inks for text on a picture; the pet's own colour.
 // Also fixed: QR codes (scanners need black on white) and the full-screen alert flash (white on its own color).
-const ALLOWED_LINES = [/badgeLetter:/, /fill="#(ffffff|000000)"/, /^const COLORS = \{ success:/, /color: '#ffffff', fontSize: 28/];
+const ALLOWED_LINES = [/badgeLetter:/, /fill="#(ffffff|000000)"/, /^const COLORS = \{ success:/, /color: '#ffffff', fontSize: 28/, /^  (playing|corner): \{ position: 'absolute'/, /^export const INK = /, /How solid a colour is/, /OpenDockPet\.mount\(host/];
 const phoneRoot = join(ROOT, 'phone-app/src');
 const phoneStrays: string[] = [];
 for (const entry of readdirSync(phoneRoot, { recursive: true, encoding: 'utf8' })) {

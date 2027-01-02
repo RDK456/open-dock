@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Storage from 'expo-sqlite/kv-store';
-import { haptic, motionOn } from './prefs';
+import { haptic, motionOn, setPrefs, TURNS, usePrefs } from './prefs';
 import { WidgetInk, type Scheme, useStyles, useTheme, type Colors } from './theme';
 
 type Page = { id: string; name: string };
@@ -19,108 +18,107 @@ export function PageChips({ pages, index, onChange, onLongPress, style }: { page
   </ScrollView>;
 }
 
-const STYLES = ['Fling', 'Slide', 'Flip', 'Zoom'] as const;
-type SwipeStyle = (typeof STYLES)[number];
+const STYLES = TURNS.filter((style) => style !== 'Mix');
 
 /**
- * The deck's pages: named chips on top, the page under them. Swipe sideways to deal the next page, in one of four
- * styles (long-press a chip to change it). Any other page change, like opening a folder, zooms the new page in.
+ * Turns pages with a sideways swipe, in the style chosen in settings; any other page change, like opening a
+ * folder, zooms the new page in. `onUpright` also takes swipes up (1) and down (-1). Spread `handlers` on the page.
  */
-export function DeckStack({ pages, index, onChange, hideChips, chipInk, children }: { pages: Page[]; index: number; onChange: (next: number) => void; hideChips?: boolean; chipInk?: Scheme | null; children: ReactNode }) {
-  const styles = useStyles(makeStyles);
+export function usePageTurn({ id, index, count, onChange, onUpright, enabled = true, from = 14 }: { id?: string; index: number; count: number; onChange: (next: number) => void; onUpright?: (by: 1 | -1) => void; enabled?: boolean; from?: number }) {
+  const { turn } = usePrefs();
+  const style = turn === 'Mix' ? STYLES[Math.max(0, index) % STYLES.length] : turn;
   const [x] = useState(() => new Animated.Value(0));
   const [rise] = useState(() => new Animated.Value(1));
   const [enterFrom] = useState(() => new Animated.Value(0));
   const [zoomIn] = useState(() => new Animated.Value(1));
-  const [swipe, setSwipe] = useState<SwipeStyle>('Fling');
   const width = useRef(1);
-  const [cardWidth, setCardWidth] = useState(1);
-  const state = useRef({ index, count: pages.length, onChange, swipe, dealing: false });
-  useEffect(() => { state.current = { ...state.current, index, count: pages.length, onChange, swipe }; });
+  const [span, setSpan] = useState(1);
+  const state = useRef({ index, count, onChange, onUpright, enabled, from, style, dealing: false });
+  useEffect(() => { state.current = { ...state.current, index, count, onChange, onUpright, enabled, from, style }; });
 
-  useEffect(() => {
-    void Storage.getItem('opendock.swipe').then((saved) => { if (STYLES.includes(saved as SwipeStyle)) setSwipe(saved as SwipeStyle); });
-  }, []);
-
-  const cycle = () => {
-    const next = STYLES[(STYLES.indexOf(swipe) + 1) % STYLES.length];
-    setSwipe(next);
-    haptic.select();
-    void Storage.setItem('opendock.swipe', next);
-  };
-
-  // A page change that didn't come from a swipe (a folder, a pip, the PC) zooms the card in.
-  const currentId = pages[index]?.id;
   useEffect(() => {
     if (state.current.dealing) { state.current.dealing = false; return; }
     if (!motionOn()) return;
     zoomIn.setValue(0);
     Animated.timing(zoomIn, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [currentId, zoomIn]);
+  }, [id, zoomIn]);
 
   // The responder is made once; it reads the current page through the ref inside touch handlers only.
   // eslint-disable-next-line react-hooks/refs
-  const [responder] = useState(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => g.numberActiveTouches < 2 && Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4,
-    onPanResponderMove: (_, g) => {
-      const { count } = state.current;
+  const [responder] = useState(() => {
+    let upright = false;
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => {
+        const { enabled: on, from: least, onUpright: vertical } = state.current;
+        if (!on || g.numberActiveTouches > 1) return false;
+        upright = !!vertical && Math.abs(g.dy) > 38 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4;
+        return upright || (Math.abs(g.dx) > least && Math.abs(g.dx) > Math.abs(g.dy) * 1.4);
+      },
       // Pages loop: past the last comes the first again, so only a single page resists the swipe.
-      x.setValue(count < 2 ? g.dx * 0.25 : g.dx);
-    },
-    onPanResponderRelease: (_, g) => {
-      const { index: at, count, onChange: change } = state.current;
-      const reduce = !motionOn();
-      const direction = g.dx < 0 ? 1 : -1;
-      const next = (at + direction + count) % count;
-      const flung = Math.abs(g.dx) > width.current * 0.22 || Math.abs(g.vx) > 0.55;
-      if (!flung || count < 2) {
-        Animated.spring(x, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 8 }).start();
-        return;
-      }
-      const deal = () => {
-        state.current.dealing = true;
-        haptic.impact();
-        change(next);
-        x.setValue(0);
-        enterFrom.setValue(direction * width.current);
-        rise.setValue(reduce ? 1 : 0);
-        Animated.spring(rise, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: state.current.swipe === 'Flip' ? 2 : 6 }).start();
-      };
-      if (reduce) return deal();
-      Animated.timing(x, { toValue: -direction * width.current * 1.25, duration: 170, useNativeDriver: true }).start(deal);
-    },
-    onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(),
-  }));
+      onPanResponderMove: (_, g) => { if (!upright) x.setValue(state.current.count < 2 ? g.dx * 0.25 : g.dx); },
+      onPanResponderRelease: (_, g) => {
+        if (upright) { state.current.onUpright?.(g.dy < 0 ? 1 : -1); return; }
+        const { index: at, count: pages, onChange: change } = state.current;
+        const reduce = !motionOn();
+        const direction = g.dx < 0 ? 1 : -1;
+        const flung = Math.abs(g.dx) > width.current * 0.22 || Math.abs(g.vx) > 0.55;
+        if (!flung || pages < 2 || at < 0) {
+          Animated.spring(x, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 8 }).start();
+          return;
+        }
+        const deal = () => {
+          state.current.dealing = true;
+          haptic.impact();
+          change((at + direction + pages) % pages);
+          x.setValue(0);
+          enterFrom.setValue(direction * width.current);
+          rise.setValue(reduce ? 1 : 0);
+          Animated.spring(rise, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: ['Flip', 'Cube', 'Fade'].includes(state.current.style) ? 2 : 6 }).start();
+        };
+        if (reduce) return deal();
+        Animated.timing(x, { toValue: -direction * width.current * 1.25, duration: 170, useNativeDriver: true }).start(deal);
+      },
+      onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(),
+    });
+  });
 
-  const span = Math.max(1, cardWidth);
   const leaving = x.interpolate({ inputRange: [-span, 0, span], outputRange: [1, 0, 1], extrapolate: 'clamp' });
-  const zoomScale = zoomIn.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] });
+  const enter = (from0: number | string, to: number | string) => rise.interpolate({ inputRange: [0, 1], outputRange: [from0, to] as string[] });
+  const sway = (left: string, right: string) => x.interpolate({ inputRange: [-span, 0, span], outputRange: [left, '0deg', right], extrapolate: 'clamp' });
+  // Where the page is across the screen, leaving and arriving alike.
+  const across = Animated.add(x, Animated.multiply(Animated.subtract(1, rise), enterFrom));
   // Each style has its own exit (driven by the drag) and entrance (driven by `rise`).
-  const motion: Record<SwipeStyle, object[]> = {
-    Fling: [
-      { translateX: x },
-      { rotate: x.interpolate({ inputRange: [-400, 0, 400], outputRange: ['-7deg', '0deg', '7deg'], extrapolate: 'clamp' }) },
-      { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
-      { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.93, 1] }) },
-    ],
-    Slide: [{ translateX: Animated.add(x, Animated.multiply(Animated.subtract(1, rise), enterFrom)) }],
-    Flip: [
-      { perspective: 900 },
-      { translateX: Animated.multiply(x, 0.35) },
-      { rotateY: x.interpolate({ inputRange: [-span, 0, span], outputRange: ['70deg', '0deg', '-70deg'], extrapolate: 'clamp' }) },
-      { rotateY: rise.interpolate({ inputRange: [0, 1], outputRange: ['-80deg', '0deg'] }) },
-    ],
-    Zoom: [
-      { translateX: Animated.multiply(x, 0.4) },
-      { scale: Animated.multiply(leaving.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }), rise.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] })) },
-    ],
+  const motion = (): object[] => {
+    switch (style) {
+      case 'Slide': return [{ translateX: across }];
+      case 'Flip': return [{ perspective: 900 }, { translateX: Animated.multiply(x, 0.35) }, { rotateY: sway('70deg', '-70deg') }, { rotateY: enter('-80deg', '0deg') }];
+      case 'Zoom': return [{ translateX: Animated.multiply(x, 0.4) }, { scale: Animated.multiply(leaving.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }), enter(0.8, 1)) }];
+      case 'Cube': return [{ perspective: 1100 }, { translateX: across }, { rotateY: across.interpolate({ inputRange: [-span, 0, span], outputRange: ['-75deg', '0deg', '75deg'], extrapolate: 'clamp' }) }];
+      case 'Stack': return [{ translateX: x }, { rotate: sway('-10deg', '10deg') }, { translateY: enter(40, 0) }, { scale: enter(0.8, 1) }];
+      case 'Fade': return [{ translateX: Animated.multiply(x, 0.08) }];
+      case 'Drop': return [{ translateX: Animated.multiply(x, 0.5) }, { translateY: Animated.add(leaving.interpolate({ inputRange: [0, 1], outputRange: [0, span * 1.4] }), enter(-span * 1.2, 0)) }, { rotate: sway('-16deg', '16deg') }];
+      default: return [{ translateX: x }, { rotate: x.interpolate({ inputRange: [-400, 0, 400], outputRange: ['-7deg', '0deg', '7deg'], extrapolate: 'clamp' }) }, { translateY: enter(24, 0) }, { scale: enter(0.93, 1) }];
+    }
   };
-  const fade = swipe === 'Zoom' || swipe === 'Flip' ? Animated.multiply(leaving.interpolate({ inputRange: [0, 1], outputRange: [1, 0.2] }), rise.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] })) : 1;
+  const goes = { Zoom: 0.2, Flip: 0.2, Fade: 0, Cube: 0.4 }[style as string], comes = { Zoom: 0.2, Flip: 0.2, Fade: 0, Stack: 0, Cube: 0.4 }[style as string];
+  const opacity = Animated.multiply(zoomIn, Animated.multiply(leaving.interpolate({ inputRange: [0, 1], outputRange: [1, goes ?? 1] }), enter(comes ?? 1, 1)));
+  return {
+    handlers: responder.panHandlers,
+    onWidth: (next: number) => { width.current = Math.max(1, next); setSpan(width.current); },
+    style: { opacity, transform: [...motion(), { scale: zoomIn.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] as never },
+  };
+}
 
+/** The deck's pages: named chips on top, the page under them. Long-press a chip for the next page-change style. */
+export function DeckStack({ pages, index, onChange, hideChips, chipInk, children }: { pages: Page[]; index: number; onChange: (next: number) => void; hideChips?: boolean; chipInk?: Scheme | null; children: ReactNode }) {
+  const styles = useStyles(makeStyles);
+  const { turn } = usePrefs();
+  const page = usePageTurn({ id: pages[index]?.id, index, count: pages.length, onChange });
+  const cycle = () => { haptic.select(); setPrefs({ turn: TURNS[(TURNS.indexOf(turn) + 1) % TURNS.length] }); };
   return (
-    <View style={styles.wrap} onLayout={(event) => { width.current = event.nativeEvent.layout.width; setCardWidth(width.current); }}>
+    <View style={styles.wrap} onLayout={(event) => page.onWidth(event.nativeEvent.layout.width)}>
       {hideChips ? null : <WidgetInk.Provider value={chipInk ?? null}><PageChips pages={pages} index={index} onChange={onChange} onLongPress={cycle} style={styles.chipRow} /></WidgetInk.Provider>}
-      <Animated.View style={[styles.body, { opacity: Animated.multiply(fade, zoomIn), transform: [...motion[swipe], { scale: zoomScale }] as never }]} {...responder.panHandlers}>
+      <Animated.View style={[styles.body, page.style]} {...page.handlers}>
         {children}
       </Animated.View>
     </View>

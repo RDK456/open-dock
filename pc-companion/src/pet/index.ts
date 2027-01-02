@@ -2,7 +2,7 @@ import './pet.js';
 
 export type PetFace = { id: string; name: string; blurb: string };
 export type PetTouch = 'down' | 'move' | 'up' | 'cancel';
-export type PetOptions = { outfit?: string; mood?: boolean; sound?: boolean; camera?: boolean; sleepy?: number; hyper?: number; shy?: number; grumpy?: number; quietFrom?: number; quietTo?: number };
+export type PetOptions = { outfit?: string; mood?: boolean; sound?: boolean; camera?: boolean; grow?: boolean; sleepy?: number; hyper?: number; shy?: number; grumpy?: number; quietFrom?: number; quietTo?: number };
 export const PET_OUTFITS = ['auto', 'none', 'glasses', 'mustache', 'crown', 'tophat', 'bowtie'] as const;
 type OpenDockPetApi = {
   faces: PetFace[];

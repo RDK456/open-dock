@@ -53,6 +53,16 @@ const PET = { joy: 0.55, energy: 0.9, touchAt: performance.now() };
 // What the host tells it about the world (setWorld): music playing on the PC, and the game in front on the PC.
 // The phone's senses too: battery 0 to 1, charging, tilt to the right (-1 to 1), time of the last shake, face down, room light in lux, how it is held.
 const WORLD = { music: false, game: null, battery: undefined, charging: false, tiltX: 0, shakeAt: 0, facedown: false, lux: undefined, orientation: undefined };
+// Growing up (the `grow` option): one life shared by every pet here, kept by the host. An egg hatches after WARMTH touches,
+// then each meal counts towards growing. It is hungry HUNGRY ms after a meal; a starving pet sulks, but never dies.
+const LIFE = { warm: 0, meals: 0, fedAt: 0 };
+const WARMTH = 12, HUNGRY = 3 * 3600000, STARVING = 12 * 3600000, SIZES = [0, 0.55, 0.78, 1];
+const stageOf = () => (LIFE.warm < WARMTH ? 0 : LIFE.meals < 4 ? 1 : LIFE.meals < 14 ? 2 : 3);
+const hungryFor = () => Date.now() - LIFE.fedAt - HUNGRY;
+// A host that saves the life gives it back before anything is drawn, so a grown pet never flashes up as an egg.
+let lifeKnown = false;
+const waiting = () => !!api.onLife && !lifeKnown;
+const saveLife = () => { if (api.onLife) api.onLife({ ...LIFE }); };
 let raf = 0, last = 0, off = false;
 function loop(now) {
   raf = 0;
@@ -110,6 +120,8 @@ const ENDS = {
   party: () => ['giggle', 900],
   sing: () => ['giggle', 900],
   love: () => ['giggle', 500],
+  eat: () => (LIFE.meals === 4 || LIFE.meals === 14 ? ['party', 2600] : ['giggle', 900]),
+  hatch: () => ['party', 1800],
 };
 const GAMES = ['rps', 'bang', 'chase', 'peek', 'stare'];
 
@@ -168,6 +180,7 @@ function mount(host, { face, color, width, height, opacity = 100, screen, pet: o
   const setAct = (name, duration, now) => { if (S.act !== name) sfx(name); S.act = name; S.t = now; S.d = duration; if (name === 'purr') S.purrAt = now; };
   const quantize = info.pixel ? (v, step) => Math.round(v / step) * step : (v) => v;
   const step = Math.max(1, sw / 26);
+  const food = (x, y, left) => { const r = Math.max(2, Math.min(sw, sh) * 0.07) * (0.3 + 0.7 * left); return circ(x - r * 0.35, y, r * 0.8) + circ(x + r * 0.35, y, r * 0.8) + seg(x, y - r * 0.7, x + r * 0.3, y - r * 1.5); };
 
   // --- Games -------------------------------------------------------------------------------
   const cell = (i) => { const cw = sw / 3, ch = sh / 2; return { x: p + (i % 3) * cw, y: p + Math.floor(i / 3) * ch, w: cw, h: ch }; };
@@ -319,6 +332,7 @@ function mount(host, { face, color, width, height, opacity = 100, screen, pet: o
     const E = { shapes: one ? ['round'] : ['round', 'round'], open: PET.joy < 0.25 ? 0.62 : 1, wide: 1, tall: 1, bob: 0, sway: 0, shake: 0, tilt: 0, dy: 0, scale: 1, dim: night ? 0.8 : 1, hide: false, noBlink: false, gaze: null, out: [] };
     const all = (shape) => E.shapes.map(() => shape);
     const idleFor = now - PET.touchAt;
+    const stage = opt.grow ? stageOf() : 3;
     const g = S.game;
     const hushed = quiet(hour);
     // The phone's own senses: a shake, being plugged in, turned on its side or put face down, the room going dark.
@@ -383,6 +397,11 @@ function mount(host, { face, color, width, height, opacity = 100, screen, pet: o
       }
     }
     PET.joy = Math.max(0, PET.joy - 0.004 * dt);
+    if (stage === 0 && !g) { S.act = 'egg'; S.d = 0; }
+    else if (S.act === 'egg') setAct(S.hadEgg ? 'hatch' : 'idle', S.hadEgg ? 1300 : 0, now);
+    S.hadEgg = stage === 0 && !waiting();
+    const hungry = opt.grow && stage > 0 && hungryFor() > 0;
+    if (hungry && hungryFor() > STARVING) PET.joy = Math.min(PET.joy, 0.4);
 
     // The action on screen (outside a game).
     const age = now - S.t, hh = hour % 12 || 12;
@@ -516,8 +535,37 @@ function mount(host, { face, color, width, height, opacity = 100, screen, pet: o
         E.out.push([notes, 0.9, true, lw]);
         break;
       }
+      case 'egg': {
+        // It rocks after each touch, and cracks a little more every few.
+        E.hide = true;
+        if (waiting()) break;
+        const since = now - (S.warmAt || -1e9), rock = Math.sin(now / 55) * Math.max(0, 1 - since / 700) * sw * 0.03 + Math.sin(now / 1300) * sw * 0.006;
+        const eb = Math.min(sh * 0.36, sw * 0.34), ea = eb * 0.76, ex = cx + rock;
+        E.out.push([`M${f1(ex)},${f1(cy - eb)}C${f1(ex + ea * 0.75)},${f1(cy - eb)} ${f1(ex + ea)},${f1(cy - eb * 0.1)} ${f1(ex + ea)},${f1(cy + eb * 0.25)}C${f1(ex + ea)},${f1(cy + eb * 0.75)} ${f1(ex + ea * 0.55)},${f1(cy + eb)} ${f1(ex)},${f1(cy + eb)}C${f1(ex - ea * 0.55)},${f1(cy + eb)} ${f1(ex - ea)},${f1(cy + eb * 0.75)} ${f1(ex - ea)},${f1(cy + eb * 0.25)}C${f1(ex - ea)},${f1(cy - eb * 0.1)} ${f1(ex - ea * 0.75)},${f1(cy - eb)} ${f1(ex)},${f1(cy - eb)}Z`, 1, true, lw]);
+        const cracks = Math.floor(LIFE.warm / 3), zig = ea * 0.4;
+        let d = '';
+        for (let i = 0; i < cracks; i++) { const x0 = ex - ea * 0.8 + i * zig, y0 = cy - eb * 0.05; d += `M${f1(x0)},${f1(y0)}L${f1(x0 + zig * 0.5)},${f1(y0 - eb * 0.18)}L${f1(x0 + zig)},${f1(y0 + eb * 0.06)}`; }
+        if (d) E.out.push([d, 1, false, Math.max(1.5, lw), backed ? screen : SCREEN]);
+        break;
+      }
+      case 'hatch': {
+        // The two halves of the shell fall away from a new pair of eyes.
+        const k = clamp(age / 1300, 0, 1), s = Math.min(sh, sw) * 0.2;
+        E.shapes = all('happy'); E.bob = -Math.abs(Math.sin(age / 160)) * sh * 0.05;
+        E.out.push([tri(cx - s * (1 + k * 2), cy + s, cx - s * 0.2 - k * s * 2, cy + s * 1.3, cx - s * 0.9 - k * s * 2, cy + s * 2) + tri(cx + s * (1 + k * 2), cy + s, cx + s * 0.2 + k * s * 2, cy + s * 1.3, cx + s * 0.9 + k * s * 2, cy + s * 2), 1 - k, true, lw]);
+        break;
+      }
+      case 'eat': {
+        const bite = clamp(1 - age / 1700, 0, 1), munch = Math.abs(Math.sin(age / 110));
+        E.gaze = [-0.8, 0.8]; E.shapes = all(age < 250 ? 'round' : 'happy'); E.bob = munch * sh * 0.03; E.tall = 1 - munch * 0.15;
+        E.out.push([food(cx, p + sh * 0.84, bite), 0.95, true, lw]);
+        break;
+      }
       default: if (S.down) { E.open = 1.1; E.wide = 1.1; }
     }
+    if (opt.grow) E.scale *= SIZES[stage] || 1;
+    // Hungry: an apple waits in the corner. A tap feeds it.
+    if (hungry && !g && S.act !== 'eat') E.out.push([food(p + sw * 0.16, p + sh * 0.84 - Math.abs(Math.sin(now / 420)) * sh * 0.03, 1), 0.95, true, lw]);
 
     // The phone's senses shade the idle look: tilt slides the eyes to the low side, a dark room makes them droop, bright light squints them.
     if (!g && (S.act === 'idle' || S.act === 'lowbat')) {
@@ -530,7 +578,8 @@ function mount(host, { face, color, width, height, opacity = 100, screen, pet: o
     const month = D.getMonth(), day = D.getDate();
     const hx = cx + (one ? 0 : offset * 0.5), hw = ew * 1.3, hb = p + sh * 0.27 + E.bob, ht = p + sh * 0.02 + E.bob;
     const dressed = outfit === 'auto';
-    if (!dressed) {
+    if (!stage) { /* an egg wears nothing */ }
+    else if (!dressed) {
       const y0 = cy + E.bob, xs = one ? [cx] : [cx - offset, cx + offset];
       const ring = (x) => (info.pixel ? rr(x - ew * 0.62, y0 - eh * 0.58, ew * 1.24, eh * 1.16, 0) : circ(x, y0, Math.max(ew, eh) * 0.62));
       if (outfit === 'glasses') E.out.push([xs.map(ring).join('') + (one ? '' : seg(xs[0] + ew * 0.62, y0, xs[1] - ew * 0.62, y0)), 0.95, false, lw]);
@@ -544,7 +593,7 @@ function mount(host, { face, color, width, height, opacity = 100, screen, pet: o
         E.out.push([tri(cx, by, cx - bw, by - bw * 0.6, cx - bw, by + bw * 0.6) + tri(cx, by, cx + bw, by - bw * 0.6, cx + bw, by + bw * 0.6) + circ(cx, by, bw * 0.22), 0.95, true, lw]);
       }
     }
-    if (!dressed) { /* a chosen outfit replaces the date hats and the nightcap */ }
+    if (!dressed || !stage) { /* a chosen outfit replaces the date hats and the nightcap */ }
     else if (month === 9 && day === 31) E.out.push([tri(hx - hw * 0.5, hb, hx + hw * 0.5, hb, hx + hw * 0.1, ht) + seg(hx - hw * 0.8, hb, hx + hw * 0.8, hb), 0.95, true, lw]);
     else if (month === 11 && day >= 24 && day <= 26) E.out.push([tri(hx - hw * 0.5, hb, hx + hw * 0.5, hb, hx + hw * 0.6, ht + sh * 0.1) + circ(hx + hw * 0.6, ht + sh * 0.1, sh * 0.04), 0.95, true, lw]);
     else if ((month === 11 && day === 31) || (month === 0 && day === 1)) E.out.push([tri(hx - hw * 0.4, hb, hx + hw * 0.4, hb, hx, ht) + circ(hx, ht, sh * 0.035), 0.95, true, lw]);
@@ -568,7 +617,7 @@ function mount(host, { face, color, width, height, opacity = 100, screen, pet: o
     const y = quantize(cy + S.gy * sh * 0.08 + E.bob + E.dy, step), x = quantize(cx + S.gx * sw * 0.06 + E.sway + E.shake, step);
     const eo = offset * E.scale;
     eyes.forEach((node, i) => eye(node, E.shapes[i], x + (one ? 0 : (i ? 1 : -1) * eo), y, a, b, i ? 1 : -1, info));
-    S.eye = { x, y, a, b };
+    S.eye = { x, y, a, b, apart: eo };
     group.setAttribute('opacity', f1(E.hide ? 1 : E.dim));
     group.setAttribute('transform', E.tilt ? `rotate(${f1(E.tilt)} ${f1(cx)} ${f1(cy + sh * 0.15)})` : '');
     if (info.cat && !E.hide) {
@@ -594,6 +643,22 @@ function mount(host, { face, color, width, height, opacity = 100, screen, pet: o
     const now = performance.now();
     const look = () => { S.tgx = clamp((x - cx) / (sw / 2), -1, 1); S.tgy = clamp((y - cy) / (sh / 2), -1, 1); };
     S.px = x; S.py = y;
+    if (opt.grow && waiting()) return;
+    if (opt.grow && !S.game && kind === 'up' && S.act !== 'eat') {
+      if (!stageOf()) {
+        LIFE.warm++; S.warmAt = now; S.down = null;
+        if (stageOf()) { LIFE.fedAt = Date.now(); LIFE.meals = 0; PET.joy = 0.9; setAct('hatch', 1300, now); }
+        saveLife();
+        if (!raf) frame(now, 0.05);
+        return;
+      }
+      if (hungryFor() > 0 && x < p + sw * 0.32 && y > p + sh * 0.66) {
+        LIFE.meals++; LIFE.fedAt = Date.now(); S.down = null; PET.joy = Math.min(1, PET.joy + 0.3); PET.touchAt = now;
+        setAct('eat', 1900, now); saveLife();
+        if (!raf) frame(now, 0.05);
+        return;
+      }
+    }
     if (kind === 'down') {
       const away = now - PET.touchAt;
       S.down = { t: now, x, y, moved: false, hist: [[now, x, y]], stroke: 0, fast: false, spin: 0, ang: Math.atan2(y - cy, x - cx), petting: false, greet: false };
@@ -652,7 +717,7 @@ function mount(host, { face, color, width, height, opacity = 100, screen, pet: o
           if (S.act !== 'party' && S.act !== 'sing') setAct('startle', 450, now);
         } else if (now - S.lastTap < 420) { S.pokes = 0; PET.joy = Math.min(1, PET.joy + 0.15); setAct('dance', 2600, now); }
         else {
-          const e = S.eye, onEye = (one ? [0] : [-1, 1]).some((s) => Math.abs(x - (e.x + s * offset)) < e.a / 2 + 4 && Math.abs(y - e.y) < Math.max(e.b, sh * 0.1) / 2 + 4);
+          const e = S.eye, onEye = (one ? [0] : [-1, 1]).some((s) => Math.abs(x - (e.x + s * (e.apart ?? offset))) < e.a / 2 + 4 && Math.abs(y - e.y) < Math.max(e.b, sh * 0.1) / 2 + 4);
           const em = 0.14 * T.shy, edge = x < p + sw * em || x > p + sw * (1 - em) || y < p + sh * em || y > p + sh * (1 - em);
           if (onEye) {
             S.eyePokes = S.eyePokes.filter((t) => now - t < 5000); S.eyePokes.push(now);
@@ -677,16 +742,19 @@ function mount(host, { face, color, width, height, opacity = 100, screen, pet: o
   return { destroy() { pets.delete(pet); root.remove(); if (audio && audio.close) { try { audio.close(); } catch (error) { /* already closed */ } } }, touch, step: (now, dt) => frame(now, dt) };
 }
 
-globalThis.OpenDockPet = {
+const api = globalThis.OpenDockPet = {
   faces: FACES.map(({ id, name, blurb }) => ({ id, name, blurb })),
   defaultColor: DEFAULT_COLOR,
   mount,
   // The phone pauses the page while the deck is hidden; pets stop animating until resumed.
+  // The host sets onLife to be told when the pet's life changes, saves it, and gives it back as setWorld's `life`.
+  onLife: null,
   setWorld(world) {
     const w = world || {};
     const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : undefined);
     WORLD.music = !!w.music; WORLD.game = typeof w.game === 'string' ? w.game : null;
     WORLD.battery = num(w.battery, 0, 1); WORLD.charging = !!w.charging; WORLD.tiltX = num(w.tiltX, -1, 1) || 0; WORLD.shakeAt = num(w.shakeAt, 0, Infinity) || 0;
+    if (w.life && typeof w.life === 'object') { lifeKnown = true; LIFE.warm = Math.round(num(w.life.warm, 0, WARMTH) || 0); LIFE.meals = Math.round(num(w.life.meals, 0, 1e6) || 0); LIFE.fedAt = num(w.life.fedAt, 0, Date.now()) || 0; }
     WORLD.facedown = !!w.facedown; WORLD.lux = num(w.lux, 0, 1e6); WORLD.orientation = w.orientation === 'portrait' || w.orientation === 'landscape' ? w.orientation : undefined;
   },
   setPaused(paused) { off = !!paused; if (!off) start(); },

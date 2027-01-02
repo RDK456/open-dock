@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { useCalendars } from 'expo-localization';
+import { listenToMotion } from './accelerometer';
+import { leanOf } from './gesture-rules';
 import { CLOCK_FACES_SOURCE } from './clock-faces-source';
 import { PC_STATS_SOURCE } from './pc-stats-source';
 import { PET_SOURCE } from './pet-source';
 import type { PetOptions } from './connection';
 import { startPetSensors } from './pet-sensors';
-import { getPetWorld, subscribePetWorld } from './pet-world';
+import { getPetWorld, savePetLife, subscribePetWorld } from './pet-world';
 import { pcStatsHistory, setLayerNeeds, subscribePcStats, validNeeds } from './pc-stats-feed';
 import { countWakes, WAKE_COUNTER_JS } from './perf-overlay';
 import { useTheme } from './theme';
@@ -130,6 +132,23 @@ export function WebWidgetLayer({ widgets, focused = true }: { widgets: WebWidget
   // The phone's senses run only while a pet is on screen.
   useEffect(() => (ready && hasPet && view.visible ? startPetSensors() : undefined), [ready, hasPet, view.visible, view.instance]);
 
+  // Water and balls lean with the phone.
+  const leans = widgets.some((widget) => widget.kind === 'clock' && (widget.face === 'water' || widget.face === 'balls'));
+  const { width: across, height: down } = useWindowDimensions();
+  const landscape = across > down;
+  useEffect(() => {
+    if (!ready || !leans || !view.visible) return;
+    let last = 9;
+    try {
+      return listenToMotion(80, ({ x, y }) => {
+        const lean = Math.round(leanOf(x, y, landscape) * 25) / 25;
+        if (lean === last) return;
+        last = lean;
+        webView.current?.injectJavaScript(`OpenDockClock.setTilt(${lean});true;`);
+      });
+    } catch { return undefined; }
+  }, [ready, leans, landscape, view.visible, view.instance]);
+
   // Samples go to the page while it shows stats and is on screen.
   const feeding = view.mounted && view.ready && view.visible && hasStats;
   useEffect(() => {
@@ -144,9 +163,10 @@ export function WebWidgetLayer({ widgets, focused = true }: { widgets: WebWidget
   const { instance } = view;
   const onMessage = useCallback((event: WebViewMessageEvent) => {
     try {
-      const message = JSON.parse(event.nativeEvent.data) as { ready?: unknown; ack?: unknown; needs?: unknown; wakes?: unknown };
+      const message = JSON.parse(event.nativeEvent.data) as { ready?: unknown; ack?: unknown; needs?: unknown; wakes?: unknown; life?: Parameters<typeof savePetLife>[0] };
       if (typeof message.ready === 'number') dispatch({ type: 'ready', instance });
       else if (typeof message.ack === 'number') dispatch({ type: 'ack', instance, seq: message.ack, needs: validNeeds(message.needs) ? message.needs : [] });
+      if (message.life && typeof message.life === 'object') savePetLife(message.life);
       if (typeof message.wakes === 'number') countWakes('web widgets', message.wakes);
     } catch { /* not a message from the page */ }
   }, [dispatch, instance]);

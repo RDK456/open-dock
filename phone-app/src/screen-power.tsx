@@ -6,7 +6,7 @@ import Storage from 'expo-sqlite/kv-store';
 import * as Brightness from 'expo-brightness';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { setAppLock, useAppLockEnabled } from './app-lock';
-import { setPrefs, usePrefs } from './prefs';
+import { ARRIVALS, PRESSES, setPrefs, TURNS, usePrefs } from './prefs';
 import { darkColors, DESIGNS, isNewLook, keyLook, lightColors, LOOK_THEMES, type NewLook, tileAt } from './theme-colors';
 import { typedHex } from './look-pending';
 import { ACCENTS, CORNERS, LOOKS, setAccent, setCorners, setLook, setThemeMode, useAccent, useCorners, useLook, useStyles, useThemeMode, useTheme, type Colors, type Look, type ThemeMode } from './theme';
@@ -14,7 +14,9 @@ import { clearWallpaperImage, GRADIENTS, ICON_STYLES, ORIENTATIONS, pickWallpape
 import { sendWallpaperMatch, useDesktopWallpapers } from './desktop-wallpaper-feed';
 import { usePcConnection } from './connection';
 import { shareLook } from './phone-look-sync';
-import { AmbientView } from './ambient';
+import { REST_STYLES, restStyle, type RestStyle } from './gesture-rules';
+import { pickIdlePhotos, useIdlePhotos } from './idle-photos';
+import { RestScreen, useBurnInShift } from './rest-screen';
 
 const LOOK_HINTS: Record<Exclude<Look, NewLook>, string> = {
   classic: 'Plain keys in light or dark, with a wallpaper of your choice.',
@@ -28,9 +30,9 @@ const LOOK_HINTS: Record<Exclude<Look, NewLook>, string> = {
 
 // The screen is a deck's biggest power draw. These settings decide whether the deck keeps it on and
 // whether it dims when nobody is touching it. (Expo Go keeps the screen on while developing anyway.)
-export type ScreenSettings = { keepAwake: boolean; dimAfterMin: 0 | 1 | 2 | 5; ambientAfterMin: 0 | 1 | 2 | 5 };
+export type ScreenSettings = { keepAwake: boolean; dimAfterMin: 0 | 1 | 2 | 5; ambientAfterMin: 0 | 1 | 2 | 5; rest: RestStyle };
 const KEY = 'opendock.screen';
-const DEFAULTS: ScreenSettings = { keepAwake: false, dimAfterMin: 0, ambientAfterMin: 0 };
+const DEFAULTS: ScreenSettings = { keepAwake: false, dimAfterMin: 0, ambientAfterMin: 0, rest: 'auto' };
 const DIM_LEVEL = 0.05;
 
 let settings = DEFAULTS;
@@ -42,6 +44,7 @@ void Storage.getItem(KEY).then((saved) => {
       keepAwake: value.keepAwake === true,
       dimAfterMin: ([0, 1, 2, 5] as const).find((minutes) => minutes === value.dimAfterMin) ?? 0,
       ambientAfterMin: ([0, 1, 2, 5] as const).find((minutes) => minutes === value.ambientAfterMin) ?? 0,
+      rest: restStyle(value.rest),
     };
     listeners.forEach((listener) => listener());
   } catch { /* defaults */ }
@@ -61,7 +64,9 @@ export function useScreenSettings(): ScreenSettings {
  * The ambient screen (clock and now playing) comes in after its own idle time, under the dimming.
  */
 export function useDeckScreenPower() {
-  const { keepAwake, dimAfterMin, ambientAfterMin } = useScreenSettings();
+  const { keepAwake, dimAfterMin, ambientAfterMin, rest } = useScreenSettings();
+  // A deck kept on shows the same keys for hours.
+  const shift = useBurnInShift(keepAwake);
   const [dimmed, setDimmed] = useState(false);
   const [ambient, setAmbient] = useState(false);
   const ambientTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -108,10 +113,10 @@ export function useDeckScreenPower() {
   }, [dimAfterMin, ambientAfterMin]);
 
   const overlay = <>
-    {ambient ? <AmbientView onWake={() => { setAmbient(false); poke(); }} /> : null}
+    {ambient ? <RestScreen rest={rest} onRest={(next) => setScreenSettings({ rest: next })} onWake={() => { setAmbient(false); poke(); }} /> : null}
     {dimmed ? <Pressable style={StyleSheet.absoluteFill} onPress={() => { restore(); poke(); }} accessibilityRole="button" accessibilityLabel="Screen dimmed. Tap to brighten" /> : null}
   </>;
-  return { touchProps: { onTouchStart: poke }, overlay };
+  return { touchProps: { onTouchStart: poke }, overlay, shift, resting: ambient, rest: () => setAmbient(true) };
 }
 
 function Choice<T extends string | number | boolean>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (value: T) => void }) {
@@ -119,6 +124,16 @@ function Choice<T extends string | number | boolean>({ options, value, onChange 
   return <View style={styles.segments}>
     {options.map(([option, label]) => <Pressable key={String(option)} style={[styles.segment, option === value && styles.segmentActive]} onPress={() => onChange(option)} accessibilityRole="button" accessibilityState={{ selected: option === value }}>
       <Text style={[styles.segmentText, option === value && styles.segmentTextActive]}>{label}</Text>
+    </Pressable>)}
+  </View>;
+}
+
+/** One of many, as chips that wrap. */
+export function Chips<T extends string>({ label, options, value, onChange }: { label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void }) {
+  const styles = useStyles(makeStyles);
+  return <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    {options.map(([option, name]) => <Pressable key={option} style={[styles.chip, option === value && styles.chipOn]} onPress={() => onChange(option)} hitSlop={4} accessibilityRole="radio" accessibilityState={{ selected: option === value }}>
+      <Text style={[styles.segmentText, option === value && styles.segmentTextActive]}>{name}</Text>
     </Pressable>)}
   </View>;
 }
@@ -246,13 +261,21 @@ export function MatchPcSection() {
 /** The Feel section of the settings tab: a buzz on key presses, and whether anything moves. */
 export function FeelSection() {
   const styles = useStyles(makeStyles);
-  const { haptics, motion } = usePrefs();
+  const { haptics, motion, turn, arrive, press } = usePrefs();
   return <View style={styles.card}>
     <Text style={styles.title}>Feel</Text>
     <Text style={styles.label}>Haptics on key presses</Text>
     <Choice options={[[false, 'Off'], [true, 'On']]} value={haptics} onChange={(value) => setPrefs({ haptics: value })} />
     <Text style={styles.label}>Motion</Text>
     <Choice options={[[false, 'Off'], [true, 'On']]} value={motion} onChange={(value) => setPrefs({ motion: value })} />
+    {motion ? <>
+    <Text style={styles.label}>Page change</Text>
+    <Chips label="Page change" options={TURNS.map((id) => [id, id])} value={turn} onChange={(value) => setPrefs({ turn: value })} />
+    <Text style={styles.label}>Keys arrive</Text>
+    <Chips label="Keys arrive" options={ARRIVALS.map((id) => [id, id === 'Auto' ? 'Look’s own' : id])} value={arrive} onChange={(value) => setPrefs({ arrive: value })} />
+    <Text style={styles.label}>Key press</Text>
+    <Chips label="Key press" options={PRESSES.map((id) => [id, id === 'Auto' ? 'Look’s own' : id])} value={press} onChange={(value) => setPrefs({ press: value })} />
+    </> : null}
     <Text style={styles.hint}>Off keeps screens, pages and keys still. This switch is Open Dock&apos;s own; it does not follow the phone&apos;s animation setting.</Text>
   </View>;
 }
@@ -273,16 +296,20 @@ export function PrivacySection() {
 /** The Screen section of the settings tab. */
 export function ScreenSettingsSection() {
   const styles = useStyles(makeStyles);
-  const { keepAwake, dimAfterMin, ambientAfterMin } = useScreenSettings();
+  const { keepAwake, dimAfterMin, ambientAfterMin, rest } = useScreenSettings();
+  const photos = useIdlePhotos();
   return <View style={styles.card}>
     <Text style={styles.title}>Screen</Text>
     <Text style={styles.label}>Keep screen on while the deck is open</Text>
     <Choice options={[[false, 'Off'], [true, 'On']]} value={keepAwake} onChange={(value) => setScreenSettings({ keepAwake: value })} />
     <Text style={styles.label}>Dim when idle</Text>
     <Choice options={[[0, 'Off'], [1, '1 min'], [2, '2 min'], [5, '5 min']]} value={dimAfterMin} onChange={(value) => setScreenSettings({ dimAfterMin: value })} />
-    <Text style={styles.label}>Clock and now playing when idle</Text>
+    <Text style={styles.label}>Resting screen when idle</Text>
     <Choice options={[[0, 'Off'], [1, '1 min'], [2, '2 min'], [5, '5 min']]} value={ambientAfterMin} onChange={(value) => setScreenSettings({ ambientAfterMin: value })} />
-    <Text style={styles.hint}>{"The screen uses the most battery on a deck. Dimming brings it back on your first tap, which won't press a button."}</Text>
+    <Text style={styles.label}>Resting screen shows</Text>
+    <Chips label="Resting screen shows" options={REST_STYLES} value={rest} onChange={(value) => setScreenSettings({ rest: value })} />
+    {rest === 'photos' ? <View style={styles.segments}><Pressable style={styles.segment} onPress={() => void pickIdlePhotos()} accessibilityRole="button"><Text style={styles.segmentText}>{photos.length ? `Change photos (${photos.length})` : 'Choose photos'}</Text></Pressable></View> : null}
+    <Text style={styles.hint}>{"The screen uses the most battery on a deck. Dimming brings it back on your first tap, which won't press a button. Swipe sideways on the resting screen for the next one. It moves a few pixels every minute, and so does a deck kept on, so nothing burns in."}</Text>
   </View>;
 }
 
@@ -303,5 +330,7 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   lookCard: { width: 94, gap: 5 },
   lookShot: { height: 56, borderRadius: 12, borderWidth: 3, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   lookName: { color: colors.muted, fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: colors.border },
+  chipOn: { backgroundColor: colors.pressed, borderColor: colors.accent },
   hex: { minWidth: 92, height: 34, paddingHorizontal: 10, paddingVertical: 0, borderRadius: 8, borderWidth: 1, borderColor: colors.borderStrong, color: colors.text, fontSize: 13 },
 });
