@@ -58,6 +58,24 @@ Prices and platforms are from public pages and may be out of date. Open Dock is 
 - **Private by design.** Runs on your local network. No cloud, no sign-up, no tracking.
 - **Updates itself** on Windows and Android.
 
+## New in 0.0.27
+
+- **Resting screen.** When idle, the phone shows a clock, your own photos, or one of 18 moving scenes such as Fish Tank, Fireflies and Star Warp. Tap to wake, swipe sideways for the next.
+- **Burn-in protection.** The resting screen and a deck that stays on shift a few pixels every minute.
+- **More motion.** Five new page changes (Cube, Stack, Fade, Drop, Mix), six ways for keys to arrive and four key press effects.
+- **Gestures.** Swipe two fingers up or down for PC volume and sideways to change track. Choose what a two- or three-finger tap, a double tap, a shake and a tap on the phone's back do.
+- **New widget styles.** 13 clock faces, three PC stats styles and four music visualisers. Tilt Water and Ball Seconds lean with the phone.
+- **Truly see-through widgets.** Backgrounds clear fully, and colours adapt to the picture behind.
+- **A pet that grows.** Turn on the egg in the PC app's pet settings: it hatches, gets hungry and grows up.
+- **Fixed:** the FPS widget flashing "No game", and decks with GitHub Stars, Home Assistant or Steam Library widgets being refused by the phone.
+
+Motion, gestures and the resting screen are in **Settings → This phone** on the phone.
+
+<p align="center">
+  <img src="docs/media/phone-scenes.jpg" width="49%" alt="New widget styles in full screen: Fish Tank, Tilt Water, Falling Blocks, Colour Hands, Campfire and pets (sample data)">
+  <img src="docs/media/phone-resting.jpg" width="49%" alt="Fireflies resting screen with the time">
+</p>
+
 ## New in 0.0.26
 
 - **Quick setup.** The first time a phone pairs, pick Streamer, Coder, Gamer or Desk and Open Dock adds ready-made pages.
