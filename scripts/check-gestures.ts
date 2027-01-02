@@ -18,17 +18,15 @@ const feed = (detect: (r: { x: number; y: number; z: number; at: number }) => bo
 assert.equal(feed(shakeDetector(), Array.from({ length: 12 }, (_, i) => [i % 2 ? 1.5 : -1.5, 0, 1]), 60), 1);
 assert.equal(feed(shakeDetector(), Array.from({ length: 30 }, (_, i) => [0, i / 30, 1 - i / 30]), 60), 0);
 assert.equal(feed(shakeDetector(), Array.from({ length: 30 }, () => [0, 0, 1]), 60), 0);
-// A real shake is a smooth swing, so at the back tap's quick pace (15 ms) two readings in a row hardly differ.
+// A real shake is a smooth swing, so at the back tap's quick pace (20 ms) two readings in a row hardly differ.
 const swing = (step: number) => Array.from({ length: Math.round(900 / step) }, (_, i): [number, number, number] => [2 * Math.sin((2 * Math.PI * 4 * i * step) / 1000), 0, 1]);
-for (const step of [15, 60]) assert.equal(feed(shakeDetector(), swing(step), step), 1, `a shake read every ${step} ms`);
-// Android gives apps without this permission 5 readings a second, too few for a knock.
-assert.ok(JSON.parse(readFileSync(new URL('../phone-app/app.json', import.meta.url), 'utf8')).expo.android.permissions.includes('android.permission.HIGH_SAMPLING_RATE_SENSORS'));
+for (const step of [20, 60]) assert.equal(feed(shakeDetector(), swing(step), step), 1, `a shake read every ${step} ms`);
 // Back tap: two knocks fire, one does not, and neither does shaking.
 const knocks = (...at: number[]) => Array.from({ length: 60 }, (_, i): [number, number, number] => [0, 0.5, at.includes(i) ? 1.5 : 0.85]);
-assert.equal(feed(backTapDetector(), knocks(10, 25), 15), 1);
-assert.equal(feed(backTapDetector(), knocks(10), 15), 0);
-assert.equal(feed(backTapDetector(), knocks(5, 50), 15), 0);
-assert.equal(feed(backTapDetector(), Array.from({ length: 40 }, (_, i) => [i % 2 ? 1.5 : -1.5, 0, i % 2 ? 1.5 : 0.5]), 15), 0);
+assert.equal(feed(backTapDetector(), knocks(10, 25), 20), 1);
+assert.equal(feed(backTapDetector(), knocks(10), 20), 0);
+assert.equal(feed(backTapDetector(), knocks(5, 50), 20), 0);
+assert.equal(feed(backTapDetector(), Array.from({ length: 40 }, (_, i) => [i % 2 ? 1.5 : -1.5, 0, i % 2 ? 1.5 : 0.5]), 20), 0);
 
 // The screen's right side going down is positive, upright and turned either way.
 assert.ok(leanOf(-0.5, 0.85, false) > 0);

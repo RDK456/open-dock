@@ -12,6 +12,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 
 class KeepAliveModule : Module() {
   @Volatile private var socketKey = ""
+  private val motion = Motion { sendEvent("onMotion", it) }
 
   override fun definition() = ModuleDefinition {
     Name("KeepAlive")
@@ -123,7 +124,16 @@ class KeepAliveModule : Module() {
       }
     }
 
-    Events("onVolumeKey")
+    Events("onVolumeKey", "onMotion")
+
+    // How often to read the phone's movement, in ms; 0 stops it. It also rests while the app is in the background.
+    Function("setMotionPace") { ms: Int ->
+      appContext.reactContext?.let { motion.setPace(it, ms) }
+      Unit
+    }
+    OnActivityEntersBackground { appContext.reactContext?.let { motion.pause(it) } }
+    OnActivityEntersForeground { appContext.reactContext?.let { motion.pause(it); motion.resume(it) } }
+    OnDestroy { appContext.reactContext?.let { motion.pause(it) } }
 
     Function("setVolumeKeys") { on: Boolean ->
       appContext.currentActivity?.let { VolumeKeys.set(it, on) { up -> sendEvent("onVolumeKey", mapOf("up" to up)) } }

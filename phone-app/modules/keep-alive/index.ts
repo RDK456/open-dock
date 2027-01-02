@@ -20,6 +20,8 @@ const native = Platform.OS === 'android' ? requireOptionalNativeModule<{
   setVolumeKeys(on: boolean): void;
   pcAction(run: string): void;
   addListener(event: "onVolumeKey", listener: (event: { up: boolean }) => void): { remove(): void };
+  addListener(event: "onMotion", listener: (reading: { x: number; y: number; z: number }) => void): { remove(): void };
+  setMotionPace(ms: number): void;
   notificationsToPc(): { enabled: boolean; allowed: boolean };
   setNotificationsToPc(on: boolean): void;
   setRinging(on: boolean): void;
@@ -36,6 +38,17 @@ export type WebDavStatus = {
 /** Null where there is no server to run (iOS, web, or a build without the module). */
 export function webDavStatus(): WebDavStatus | null {
   try { return native ? native.webDavStatus() : null; } catch { return null; }
+}
+
+/** Sets how often the phone's movement is read, in ms (0 stops); false where this build cannot. */
+export function setMotionPace(ms: number) {
+  if (!native) return false;
+  native.setMotionPace(ms);
+  return true;
+}
+
+export function addMotionListener(listener: (reading: { x: number; y: number; z: number }) => void) {
+  return native?.addListener('onMotion', listener);
 }
 
 export function setWebDav(on: boolean) {

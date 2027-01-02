@@ -77,7 +77,7 @@ export function usePhoneShortcuts(active: boolean, sendMedia: (command: DeckMedi
     const shaken = shakeDetector(), tapped = backTapDetector();
     try {
       // A knock is over in a few hundredths of a second, so the back tap needs a quick sensor.
-      return listenToMotion(backTap === 'off' ? 60 : 15, (reading) => {
+      return listenToMotion(backTap === 'off' ? 60 : 20, (reading) => {
         const now = { ...reading, at: Date.now() };
         if (shake !== 'off' && shaken(now)) control.run('shake');
         else if (backTap !== 'off' && tapped(now)) control.run('backTap');
