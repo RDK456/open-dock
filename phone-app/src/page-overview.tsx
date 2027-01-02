@@ -129,6 +129,8 @@ type Props = {
   bottom?: number;
   /** Adds a ready-made page and resolves to an error message, if any. Missing without a PC. */
   onTemplate?: (profileId: string, template: string) => Promise<string | undefined>;
+  /** Smart dock: whether it is on, and its switch. Missing without a PC. */
+  smart?: { on: boolean; set: (profileId: string, on: boolean) => Promise<string | undefined> };
 };
 
 /**
@@ -139,7 +141,7 @@ export function PageOverview(props: Props) {
   return props.control.phase === 'closed' ? null : <Carousel {...props} />;
 }
 
-function Carousel({ control, profiles, profileId, activeId, onPick, renderPage, bottom = 0, onTemplate }: Props) {
+function Carousel({ control, profiles, profileId, activeId, onPick, renderPage, bottom = 0, onTemplate, smart }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -150,6 +152,8 @@ function Carousel({ control, profiles, profileId, activeId, onPick, renderPage, 
   const profile = profiles[shown] ?? profiles[0];
   const pages = profile?.pages ?? [];
   const canAdd = onTemplate && profile && pages.length < 8 ? onTemplate : undefined;
+  // A full profile keeps the card for the Smart dock switch.
+  const extras = !!profile && !!(canAdd || smart);
   const [lift] = useState(() => new Animated.Value(0));
   const activeIndex = Math.max(0, pages.findIndex((page) => page.id === activeId));
   const [note, setNote] = useState('');
@@ -163,7 +167,7 @@ function Carousel({ control, profiles, profileId, activeId, onPick, renderPage, 
   const step = cardWidth + gap;
   const side = (width - cardWidth) / 2;
   // The templates card sits after the last page; slots go on forever and wrap round these.
-  const count = Math.max(1, pages.length + (canAdd ? 1 : 0));
+  const count = Math.max(1, pages.length + (extras ? 1 : 0));
   const itemAt = (slot: number) => ((slot % count) + count) % count;
   const [focused, setFocused] = useState(activeIndex);
   const [offset] = useState(() => new Animated.Value(-activeIndex * step));
@@ -260,10 +264,15 @@ function Carousel({ control, profiles, profileId, activeId, onPick, renderPage, 
           {page ? <Pressable style={[styles.card, { height: cardHeight }, away === 0 && styles.cardActive]} onPress={() => pick(page.id)} accessibilityRole="button" accessibilityState={{ selected: page.id === activeId }} accessibilityLabel={`${page.name}${page.id === activeId ? ', current page' : ''}`}>
             {/* Only the card in front and its neighbours run live widgets. */}
             {Math.abs(away) <= 1 ? <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{renderPage(page, cardWidth - 20, cardHeight - 20)}</View> : null}
-          </Pressable> : canAdd ? <View style={[styles.card, styles.templates, { height: cardHeight }, away === 0 && styles.cardActive]}>
+          </Pressable> : extras ? <View style={[styles.card, styles.templates, { height: cardHeight }, away === 0 && styles.cardActive]}>
             <ScrollView contentContainerStyle={styles.templateList} showsVerticalScrollIndicator={false}>
-              <Text style={styles.templateHeading} accessibilityRole="header">Add a template</Text>
-              {DECK_TEMPLATES.map(([id, name, hint]) => <Pressable key={id} style={styles.template} disabled={adding} accessibilityRole="button" accessibilityLabel={`Add ${name} page`} accessibilityHint={hint}
+              {smart ? <Pressable style={styles.template} disabled={adding} accessibilityRole="switch" accessibilityState={{ checked: smart.on }} accessibilityLabel="Smart dock"
+                onPress={() => { haptic.select(); setAdding(true); setNote(''); void smart.set(profile.id, !smart.on).then((error) => { setAdding(false); setNote(error ?? ''); }); }}>
+                <Text style={styles.templateName}>{smart.on ? 'Smart dock: on' : 'Smart dock'}</Text>
+                <Text style={styles.templateHint}>{smart.on ? 'Pages change by themselves. Tap to turn off.' : 'Shows game stats, the player or your pet by itself'}</Text>
+              </Pressable> : null}
+              {canAdd ? <Text style={styles.templateHeading} accessibilityRole="header">Add a template</Text> : null}
+              {!canAdd ? null : DECK_TEMPLATES.map(([id, name, hint]) => <Pressable key={id} style={styles.template} disabled={adding} accessibilityRole="button" accessibilityLabel={`Add ${name} page`} accessibilityHint={hint}
                 onPress={() => { haptic.select(); setAdding(true); setNote('Adding…'); void canAdd(profile.id, id).then((error) => { setAdding(false); setNote(error ?? ''); if (!error) control.close(); }); }}>
                 <Text style={styles.templateName}>{name}</Text>
                 <Text style={styles.templateHint}>{hint}</Text>

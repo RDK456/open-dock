@@ -474,11 +474,10 @@ export default function DeckScreen() {
   const svgInk = (svg: string, ink: string) => (look === 'classic' ? inkIcon(svg, scheme) : inkIconAs(svg, ink));
   const styles = useStyles(makeStyles);
   countRender('deck');
-  const power = useDeckScreenPower();
   const router = useRouter();
   const isFocused = useIsFocused();
   const setTabBarHidden = useContext(TabBarHiddenContext);
-  const { connection, status, playbackState, actionError, deckConfig, independentNavigation, selectedProfileId, selectedPageId, sendButton, editButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, sendLevel, toggleMute, seekMedia, selectPage, selectProfile, reportWidgetSurface, addTemplate, listWindows, busyButtons } = usePcConnection();
+  const { connection, status, playbackState, actionError, deckConfig, independentNavigation, selectedProfileId, selectedPageId, sendButton, editButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, sendLevel, toggleMute, seekMedia, selectPage, selectProfile, reportWidgetSurface, setSmartDock, addTemplate, listWindows, busyButtons } = usePcConnection();
   const [feedback, setFeedback] = useState('');
   const [immersive, setImmersive] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -519,6 +518,8 @@ export default function DeckScreen() {
   const immersiveToolsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeProfile = deckConfig?.profiles.find((profile) => profile.id === (independentNavigation ? selectedProfileId : deckConfig.activeProfileId));
   const activePage = activeProfile?.pages.find((page) => page.id === (independentNavigation ? selectedPageId : activeProfile.activePageId));
+  // Smart dock: a page the PC chose stays lit, and the resting screen stands in while the PC is off.
+  const power = useDeckScreenPower({ smartPage: !!deckConfig?.smartDock && !!activePage?.moment, pcGone: !!deckConfig?.smartDock && status !== 'connected' });
   const activePageIndex = activeProfile?.pages.findIndex((page) => page.id === activePage?.id) ?? -1;
   const pageKey = `${activeProfile?.id}:${activePage?.id}`;
   const folder = activePage?.folders.find((entry) => entry.id === openFolders[pageKey]);
@@ -868,6 +869,7 @@ export default function DeckScreen() {
   const addTemplatePage = connected
     ? async (profileId: string, template: string) => (await addTemplate(profileId, template)).error
     : undefined;
+  const smart = connected ? { on: !!deckConfig?.smartDock, set: async (profileId: string, on: boolean) => (await setSmartDock(profileId, on)).error } : undefined;
 
   if (immersive) {
     return <>
@@ -899,7 +901,7 @@ export default function DeckScreen() {
         <MediaToastView toast={mediaSource.toast} bottom={12} onSwitch={(player) => mediaSource.choose(player.id, player.name)} onDismiss={mediaSource.dismissToast} />
         <PlayerSheet visible={mediaSource.sheetOpen} landscape={wide} state={mediaSource.players} onChoose={mediaSource.choose} onClose={mediaSource.closeSheet} />
       </SafeAreaView>
-      <PageOverview control={pinch} profiles={deckConfig?.profiles ?? []} profileId={activeProfile?.id} activeId={activePage?.id} onPick={showPage} renderPage={renderPage} onTemplate={addTemplatePage} />
+      <PageOverview control={pinch} profiles={deckConfig?.profiles ?? []} profileId={activeProfile?.id} activeId={activePage?.id} onPick={showPage} renderPage={renderPage} onTemplate={addTemplatePage} smart={smart} />
       <PerfOverlay />
       {power.overlay}
     </>;
@@ -970,7 +972,7 @@ export default function DeckScreen() {
       {keyDrag.ghost}
       {editTarget ? <ButtonEditor key={editTarget.button?.id ?? `${editTarget.placement.row}-${editTarget.placement.column}`} target={editTarget} onClose={() => setEditTarget(null)} /> : null}
       <PlayerSheet visible={mediaSource.sheetOpen} landscape={wide} state={mediaSource.players} onChoose={mediaSource.choose} onClose={mediaSource.closeSheet} />
-      <PageOverview control={pinch} profiles={deckConfig?.profiles ?? []} profileId={activeProfile?.id} activeId={activePage?.id} onPick={showPage} bottom={bottomClearance} renderPage={renderPage} onTemplate={addTemplatePage} />
+      <PageOverview control={pinch} profiles={deckConfig?.profiles ?? []} profileId={activeProfile?.id} activeId={activePage?.id} onPick={showPage} bottom={bottomClearance} renderPage={renderPage} onTemplate={addTemplatePage} smart={smart} />
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuAway} onPress={() => setMenuOpen(false)} accessibilityRole="button" accessibilityLabel="Close menu">
           <View style={styles.menu}>

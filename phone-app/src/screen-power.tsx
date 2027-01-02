@@ -59,18 +59,25 @@ export function useScreenSettings(): ScreenSettings {
   return useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, () => settings);
 }
 
+/** How long the PC has to be gone, with nobody touching the phone, before the resting screen stands in for the deck. */
+const PC_GONE_MS = 20_000;
+
 /**
  * Applies the screen settings while the deck is open. Spread `touchProps` on the deck's root view
  * and render `overlay` last inside it: once dimmed, the first tap only brightens the screen again.
  * The ambient screen (clock and now playing) comes in after its own idle time, under the dimming.
+ * Smart dock: `smartPage` is a page the PC chose for the moment, which the resting screen must not cover, and
+ * `pcGone` shows the resting screen while the PC is off.
  */
-export function useDeckScreenPower() {
+export function useDeckScreenPower({ smartPage, pcGone }: { smartPage: boolean; pcGone: boolean }) {
   const { keepAwake, dimAfterMin, ambientAfterMin, rest } = useScreenSettings();
   // A deck kept on shows the same keys for hours.
   const shift = useBurnInShift(keepAwake);
   const [dimmed, setDimmed] = useState(false);
   const [ambient, setAmbient] = useState(false);
   const ambientTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [gone, setGone] = useState(false);
+  const goneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saved = useRef<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -98,6 +105,8 @@ export function useDeckScreenPower() {
     timer.current = dimAfterMin ? setTimeout(() => void dim(), dimAfterMin * 60_000) : null;
     if (ambientTimer.current) clearTimeout(ambientTimer.current);
     ambientTimer.current = ambientAfterMin ? setTimeout(() => setAmbient(true), ambientAfterMin * 60_000) : null;
+    if (goneTimer.current) clearTimeout(goneTimer.current);
+    goneTimer.current = pcGone ? setTimeout(() => setGone(true), PC_GONE_MS) : null;
   };
   useEffect(() => {
     poke();
@@ -107,17 +116,20 @@ export function useDeckScreenPower() {
       subscription.remove();
       if (timer.current) clearTimeout(timer.current);
       if (ambientTimer.current) clearTimeout(ambientTimer.current);
+      if (goneTimer.current) clearTimeout(goneTimer.current);
+      setGone(false);
       restore();
     };
     // poke/restore read refs and the current setting; re-run only when the setting changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dimAfterMin, ambientAfterMin]);
+  }, [dimAfterMin, ambientAfterMin, pcGone]);
 
+  const resting = (ambient && !(smartPage && !pcGone)) || (pcGone && gone);
   const overlay = <>
-    {ambient ? <RestScreen rest={rest} onRest={(next) => setScreenSettings({ rest: next })} onWake={() => { setAmbient(false); poke(); }} /> : null}
+    {resting ? <RestScreen rest={rest} onRest={(next) => setScreenSettings({ rest: next })} onWake={() => { setAmbient(false); setGone(false); poke(); }} /> : null}
     {dimmed ? <Pressable style={StyleSheet.absoluteFill} onPress={() => { restore(); poke(); }} accessibilityRole="button" accessibilityLabel="Screen dimmed. Tap to brighten" /> : null}
   </>;
-  return { touchProps: { onTouchStart: poke }, overlay, shift, resting: ambient, rest: () => setAmbient(true) };
+  return { touchProps: { onTouchStart: poke }, overlay, shift, resting, rest: () => setAmbient(true) };
 }
 
 function Choice<T extends string | number | boolean>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (value: T) => void }) {

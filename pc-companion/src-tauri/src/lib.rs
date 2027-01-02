@@ -45,6 +45,7 @@ mod stream_deck;
 #[cfg(windows)]
 mod quiet_hours;
 mod app_tint;
+mod smart_dock;
 mod guest;
 mod phone_alerts;
 mod key_usage;
@@ -221,6 +222,9 @@ struct DeckConfig {
     /// The phone's background follows the wallpaper on this PC's main display.
     #[serde(default)]
     match_pc_wallpaper: bool,
+    /// Phones turn to the page that fits what is happening on this PC (smart_dock.rs).
+    #[serde(default)]
+    smart_dock: bool,
     /// The phone's look (design, colours, background), set on the phone or here. None until either sets it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     phone_look: Option<PhoneLook>,
@@ -598,6 +602,9 @@ struct DeckPage {
     widgets: Vec<DeckWidget>,
     #[serde(default)]
     folders: Vec<DeckFolder>,
+    /// When Smart dock shows this page by itself: "game", "media" or "idle" (smart_dock.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    moment: Option<String>,
     /// Legacy: converted into pages by `normalize_deck_layout` and never written back.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     widget_area: Option<DeckWidgetArea>,
@@ -909,6 +916,7 @@ fn default_deck_config() -> DeckConfig {
                 buttons,
                 widgets: Vec::new(),
                 folders: Vec::new(),
+                moment: None,
                 widget_area: None,
             }],
             active_page_id: "main".to_owned(),
@@ -922,6 +930,7 @@ fn default_deck_config() -> DeckConfig {
         fallback_profile_id: "default".to_owned(),
         migration_notes: Vec::new(),
         match_pc_wallpaper: false,
+        smart_dock: false,
         phone_look: None,
     }
 }
@@ -956,6 +965,9 @@ fn validate_deck_config(config: &DeckConfig) -> Result<(), String> {
             }
             if !(1..=MAX_GRID).contains(&page.rows) || !(1..=MAX_GRID).contains(&page.columns) {
                 return Err("Page rows and columns must be between 1 and 6".into());
+            }
+            if page.moment.as_deref().is_some_and(|moment| !["game", "media", "idle"].contains(&moment)) {
+                return Err("That page is for an unknown moment".into());
             }
             if page.widget_area.is_some() {
                 return Err("Widget areas must be converted to pages before saving".into());
@@ -1515,6 +1527,7 @@ fn convert_widget_areas(profile: &mut DeckProfile, notes: &mut Vec<String>) {
                     buttons: widget_page.buttons,
                     widgets: widget_page.widgets,
                     folders: Vec::new(),
+                    moment: None,
                     widget_area: None,
                 });
                 moved += 1;
@@ -2920,6 +2933,15 @@ enum ClientMessage {
         profile_id: String,
         template: String,
     },
+    /// Turns Smart dock on or off; on adds the pages it needs to this profile.
+    SetSmartDock {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        revision: u64,
+        #[serde(rename = "profileId")]
+        profile_id: String,
+        enabled: bool,
+    },
 }
 
 enum ClientAction {
@@ -3298,6 +3320,7 @@ fn import_legacy_deck(
                 buttons: buttons?,
                 widgets: Vec::new(),
                 folders: Vec::new(),
+                moment: None,
                 widget_area: None,
             })
         })
@@ -4122,6 +4145,8 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
     let mut navigation_updates = state.navigation_updates.subscribe();
     let mut auto_profile_updates = state.auto_profile_updates.subscribe();
     let mut page_pushes = state.page_pushes.subscribe();
+    let mut smart_updates = smart_dock::subscribe();
+    smart_updates.mark_changed();
     // Productivity answers arrive here, so a slow one (a service restart) never holds up the connection.
     let (productivity_tx, mut productivity_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let mut legacy_requests = state.legacy_requests.subscribe();
@@ -4216,13 +4241,23 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
             push = page_pushes.recv(), if authenticated => {
                 if let Ok((target, profile_id, page_id)) = push {
                     // "*": every phone (a rule's page switch).
-                    if target == device_id || target == "*" {
-                        if let Some(config) = device_config(&state, &device_id) {
-                            selected_profile_id = profile_id;
-                            selected_page_id = page_id;
-                            let message = device_deck_snapshot(protocol, &config, state.independent_navigation.load(Ordering::Relaxed), &mut selected_profile_id, &mut selected_page_id);
-                            if socket.send(Message::Text(message.to_string().into())).await.is_err() { break; }
-                        }
+                    if (target == device_id || target == "*")
+                        && !turn_phone(&state, &mut socket, protocol, &device_id, (&mut selected_profile_id, &mut selected_page_id), (profile_id, page_id)).await
+                    {
+                        break;
+                    }
+                }
+                continue;
+            }
+            _ = smart_updates.changed(), if authenticated => {
+                let wanted = smart_updates.borrow_and_update().clone();
+                let next = device_config(&state, &device_id).and_then(|config| {
+                    let now = if state.independent_navigation.load(Ordering::Relaxed) { (selected_profile_id.clone(), selected_page_id.clone()) } else { shared_place(&config) };
+                    smart_dock::follow(&config, &smart_scope(&state, &device_id), &wanted, &now)
+                });
+                if let Some(next) = next {
+                    if !turn_phone(&state, &mut socket, protocol, &device_id, (&mut selected_profile_id, &mut selected_page_id), next).await {
+                        break;
                     }
                 }
                 continue;
@@ -5040,6 +5075,11 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 };
                 let stale_revision = matches!(&result, Err(error) if error == "stale_revision");
                 let succeeded = result.is_ok();
+                if succeeded {
+                    if let Some(config) = device_config(&state, &device_id) {
+                        smart_dock::picked(&config, &smart_scope(&state, &device_id), &page_id);
+                    }
+                }
                 let reply = selection_reply(&request_id, result);
                 if socket
                     .send(Message::Text(reply.to_string().into()))
@@ -5245,6 +5285,25 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                     }
                     Err(error) => serde_json::json!({ "type": "edit_result", "requestId": request_id, "ok": false, "error": error }),
                 };
+                if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
+            ClientMessage::SetSmartDock { request_id, revision, profile_id, enabled } if authenticated => {
+                let result = if valid_id(&request_id) {
+                    mutate_deck(&state, &deck_key(&state, &device_id), |config| {
+                        if config.revision != revision {
+                            return Err("stale_revision".into());
+                        }
+                        let mut next = config.clone();
+                        set_smart_dock(&mut next, &profile_id, enabled, &request_id)?;
+                        *config = next;
+                        Ok(())
+                    })
+                } else {
+                    Err("invalid_request".into())
+                };
+                let reply = serde_json::json!({ "type": "edit_result", "requestId": request_id, "ok": result.is_ok(), "error": result.err() });
                 if socket.send(Message::Text(reply.to_string().into())).await.is_err() {
                     break;
                 }
@@ -5619,6 +5678,35 @@ fn move_button(config: &mut DeckConfig, page_id: &str, button_id: &str, to_page:
 }
 
 fn add_template_page(config: &mut DeckConfig, profile_id: &str, template: &str, page_id: &str) -> Result<(), String> {
+    push_template_page(config, profile_id, template, page_id)?;
+    // The new page is the one shown. The phone cannot ask for it itself: its revision is already out of date.
+    if let Some(profile) = config.profiles.iter_mut().find(|profile| profile.id == profile_id) {
+        profile.active_page_id = page_id.into();
+    }
+    config.active_profile_id = profile_id.into();
+    normalize_deck_layout(config);
+    validate_deck_config(config)
+}
+
+/// Turns Smart dock on or off. Turning it on adds a ready-made page for each moment the deck has none for; the page on
+/// screen stays. Turning it off keeps the pages.
+fn set_smart_dock(config: &mut DeckConfig, profile_id: &str, on: bool, id: &str) -> Result<(), String> {
+    config.smart_dock = on;
+    if on {
+        let missing: Vec<&str> = [("game", "stats"), ("media", "player"), ("idle", "pet")]
+            .into_iter()
+            .filter(|(moment, _)| !config.profiles.iter().flat_map(|profile| &profile.pages).any(|page| page.moment.as_deref() == Some(moment)))
+            .map(|(_, template)| template)
+            .collect();
+        for template in missing {
+            push_template_page(config, profile_id, template, &format!("page-{id}-{template}"))?;
+        }
+    }
+    normalize_deck_layout(config);
+    validate_deck_config(config)
+}
+
+fn push_template_page(config: &mut DeckConfig, profile_id: &str, template: &str, page_id: &str) -> Result<(), String> {
     let templates: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../src/deck-templates.json")).map_err(|error| error.to_string())?;
     let mut page = templates.into_iter().find(|entry| entry["id"] == template).ok_or("unknown_template")?;
     let profile = config.profiles.iter_mut().find(|profile| profile.id == profile_id).ok_or("unknown_profile")?;
@@ -5642,11 +5730,37 @@ fn add_template_page(config: &mut DeckConfig, profile_id: &str, template: &str, 
         }
     }
     profile.pages.push(serde_json::from_value(page).map_err(|error| error.to_string())?);
-    // The new page is the one shown. The phone cannot ask for it itself: its revision is already out of date.
-    profile.active_page_id = page_id.into();
-    config.active_profile_id = profile_id.into();
-    normalize_deck_layout(config);
-    validate_deck_config(config)
+    Ok(())
+}
+
+/// Turns a phone to a page: its own view when phones browse on their own, or the deck they share. False when the
+/// connection is gone.
+async fn turn_phone(state: &AppState, socket: &mut WebSocket, protocol: u32, device_id: &str, selected: (&mut String, &mut String), to: smart_dock::Place) -> bool {
+    let key = deck_key(state, device_id);
+    let Some(config) = device_config(state, device_id) else { return true };
+    if !state.independent_navigation.load(Ordering::Relaxed) {
+        // The change reaches every phone on this deck as a deck update.
+        if shared_place(&config) != to {
+            if let Err(error) = update_selection(state, &key, config.revision, Some(&to.0), Some(&to.1)) {
+                eprintln!("Could not turn the phones to a page: {error}");
+            }
+        }
+        return true;
+    }
+    (*selected.0, *selected.1) = to;
+    let message = device_deck_snapshot(protocol, &config, true, selected.0, selected.1);
+    socket.send(Message::Text(message.to_string().into())).await.is_ok()
+}
+
+/// The page every phone on a shared deck shows.
+fn shared_place(config: &DeckConfig) -> smart_dock::Place {
+    let page = config.profiles.iter().find(|profile| profile.id == config.active_profile_id).map(|profile| profile.active_page_id.clone());
+    (config.active_profile_id.clone(), page.unwrap_or_default())
+}
+
+/// Whose page Smart dock remembers: this phone's, or the deck's when its phones show one page together.
+fn smart_scope(state: &AppState, device_id: &str) -> String {
+    if state.independent_navigation.load(Ordering::Relaxed) { format!("phone:{device_id}") } else { format!("deck:{}", deck_key(state, device_id)) }
 }
 
 fn edit_button(
@@ -6896,6 +7010,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
+            smart_dock::forget_smart_dock,
             write_text_file,
             webdav_log,
             set_match_pc_wallpaper,
@@ -7080,6 +7195,7 @@ pub fn run() {
                     app_tint::follow(&foreground.path);
                 }
                 let game = foreground.as_ref().and_then(game_name);
+                smart_dock::tick(&profile_monitor, foreground.as_ref(), game.is_some());
                 let started = game.is_some() && profile_monitor.pet_context.borrow().is_none();
                 if started {
                     audio_deck::game_started();

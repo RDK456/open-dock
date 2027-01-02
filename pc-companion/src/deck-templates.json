@@ -1042,5 +1042,217 @@
         }
       }
     ]
+  },
+  {
+    "id": "stats",
+    "name": "Game stats",
+    "hint": "FPS, load, temperatures and memory while you play",
+    "moment": "game",
+    "rows": 3,
+    "columns": 4,
+    "widgets": [
+      {
+        "id": "fps",
+        "type": "pc_stats",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 2,
+          "columnSpan": 2
+        },
+        "metric": "fps"
+      },
+      {
+        "id": "cpu",
+        "type": "pc_stats",
+        "placement": {
+          "row": 0,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "metric": "cpu"
+      },
+      {
+        "id": "gpu",
+        "type": "pc_stats",
+        "placement": {
+          "row": 0,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "metric": "gpu"
+      },
+      {
+        "id": "cputemp",
+        "type": "pc_stats",
+        "placement": {
+          "row": 1,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "metric": "cputemp"
+      },
+      {
+        "id": "gputemp",
+        "type": "pc_stats",
+        "placement": {
+          "row": 1,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "metric": "gputemp"
+      },
+      {
+        "id": "ram",
+        "type": "pc_stats",
+        "placement": {
+          "row": 2,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 2
+        },
+        "metric": "ram"
+      },
+      {
+        "id": "vram",
+        "type": "pc_stats",
+        "placement": {
+          "row": 2,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 2
+        },
+        "metric": "vram"
+      }
+    ],
+    "buttons": []
+  },
+  {
+    "id": "player",
+    "name": "Player",
+    "hint": "What is playing, with its lyrics",
+    "moment": "media",
+    "rows": 3,
+    "columns": 4,
+    "widgets": [
+      {
+        "id": "now",
+        "type": "now_playing",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 2,
+          "columnSpan": 2
+        }
+      },
+      {
+        "id": "lyrics",
+        "type": "lyrics",
+        "placement": {
+          "row": 0,
+          "column": 2,
+          "rowSpan": 2,
+          "columnSpan": 2
+        }
+      }
+    ],
+    "buttons": [
+      {
+        "id": "prev",
+        "label": "Back",
+        "icon": "auto",
+        "placement": {
+          "row": 2,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "media",
+          "command": "previous_track"
+        }
+      },
+      {
+        "id": "play",
+        "label": "Play",
+        "icon": "auto",
+        "placement": {
+          "row": 2,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "media",
+          "command": "play_pause"
+        }
+      },
+      {
+        "id": "next",
+        "label": "Next",
+        "icon": "auto",
+        "placement": {
+          "row": 2,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "media",
+          "command": "next_track"
+        }
+      },
+      {
+        "id": "mute",
+        "label": "Mute",
+        "icon": "auto",
+        "placement": {
+          "row": 2,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1
+        },
+        "action": {
+          "type": "media",
+          "command": "mute"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pet",
+    "name": "Pet",
+    "hint": "Your pet and the time, for when you are away",
+    "moment": "idle",
+    "rows": 3,
+    "columns": 4,
+    "widgets": [
+      {
+        "id": "clock",
+        "type": "clock",
+        "placement": {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 4
+        },
+        "face": "digital"
+      },
+      {
+        "id": "pet",
+        "type": "pet",
+        "placement": {
+          "row": 1,
+          "column": 0,
+          "rowSpan": 2,
+          "columnSpan": 4
+        }
+      }
+    ],
+    "buttons": []
   }
 ]

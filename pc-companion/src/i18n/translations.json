@@ -3916,5 +3916,107 @@
 "Meu PC",
 "Mein PC",
 "मेरा PC"
+],
+"Smart dock": [
+"Dock inteligente",
+"Dock inteligente",
+"Smartes Dock",
+"स्मार्ट डॉक"
+],
+"Smart dock: on": [
+"Dock inteligente: activado",
+"Dock inteligente: ativado",
+"Smartes Dock: an",
+"स्मार्ट डॉक: चालू"
+],
+"Let the phone change pages by itself": [
+"Deja que el teléfono cambie de página solo",
+"Deixe o celular trocar de página sozinho",
+"Das Handy wechselt die Seiten von selbst",
+"फ़ोन को अपने आप पेज बदलने दें"
+],
+"Change pages by itself": [
+"Cambiar de página solo",
+"Trocar de página sozinho",
+"Seiten von selbst wechseln",
+"अपने आप पेज बदलें"
+],
+"The phone shows the page that fits what you are doing, then goes back to the one you had open.": [
+"El teléfono muestra la página que encaja con lo que haces y luego vuelve a la que tenías abierta.",
+"O celular mostra a página que combina com o que você está fazendo e depois volta para a que estava aberta.",
+"Das Handy zeigt die Seite, die zu dem passt, was du gerade tust, und kehrt dann zur vorher offenen zurück.",
+"फ़ोन आपके काम के हिसाब से पेज दिखाता है, फिर पहले वाले पेज पर लौट आता है।"
+],
+"In a game": [
+"En un juego",
+"Em um jogo",
+"Im Spiel",
+"गेम में"
+],
+"Music or a video is playing": [
+"Suena música o un vídeo",
+"Tocando música ou um vídeo",
+"Musik oder ein Video läuft",
+"संगीत या वीडियो चल रहा है"
+],
+"Away from the PC for 5 minutes": [
+"5 minutos lejos del PC",
+"5 minutos longe do PC",
+"5 Minuten nicht am PC",
+"5 मिनट से PC से दूर"
+],
+"Stay on the same page": [
+"Seguir en la misma página",
+"Ficar na mesma página",
+"Auf derselben Seite bleiben",
+"उसी पेज पर रहें"
+],
+"Learns your pages": [
+"Aprende tus páginas",
+"Aprende suas páginas",
+"Lernt deine Seiten",
+"आपके पेज सीखता है"
+],
+"Open the same page three times while using an app, and it opens there by itself. This stays on this PC.": [
+"Abre la misma página tres veces mientras usas una app y se abrirá sola con ella. Esto se queda en este PC.",
+"Abra a mesma página três vezes enquanto usa um app e ela abrirá sozinha nele. Isso fica neste PC.",
+"Öffne dieselbe Seite dreimal in einer App, dann öffnet sie sich dort von selbst. Das bleibt auf diesem PC.",
+"किसी ऐप के साथ एक ही पेज तीन बार खोलें, फिर वह उसमें अपने आप खुलेगा। यह जानकारी इसी PC पर रहती है।"
+],
+"Turning it on adds three pages you can change: Game stats, Player and Pet.": [
+"Al activarlo se añaden tres páginas que puedes cambiar: Game stats, Player y Pet.",
+"Ao ativar, três páginas que você pode mudar são adicionadas: Game stats, Player e Pet.",
+"Beim Einschalten kommen drei Seiten dazu, die du ändern kannst: Game stats, Player und Pet.",
+"चालू करने पर तीन पेज जुड़ते हैं जिन्हें आप बदल सकते हैं: Game stats, Player और Pet।"
+],
+"Pages change by themselves. Tap to turn off.": [
+"Las páginas cambian solas. Toca para desactivar.",
+"As páginas mudam sozinhas. Toque para desativar.",
+"Seiten wechseln von selbst. Zum Ausschalten tippen.",
+"पेज अपने आप बदलते हैं। बंद करने के लिए टैप करें।"
+],
+"Shows game stats, the player or your pet by itself": [
+"Muestra solo los datos del juego, el reproductor o tu mascota",
+"Mostra sozinho os dados do jogo, o player ou seu mascote",
+"Zeigt Spielwerte, Player oder Haustier von selbst",
+"गेम के आँकड़े, प्लेयर या आपका पालतू अपने आप दिखाता है"
+],
+"Smart": [
+"Inteligente",
+"Inteligente",
+"Smart",
+"स्मार्ट"
+],
+"Changes by itself: game stats, player, pet": [
+"Cambia solo: datos del juego, reproductor, mascota",
+"Muda sozinho: dados do jogo, player, mascote",
+"Wechselt von selbst: Spielwerte, Player, Haustier",
+"अपने आप बदलता है: गेम के आँकड़े, प्लेयर, पालतू"
+],
+"When this PC is off, the phone shows its resting screen. Turn on “Keep screen on while the deck is open” on the phone, or its screen goes dark as usual.": [
+"Cuando este PC está apagado, el teléfono muestra su pantalla de reposo. Activa «Mantener la pantalla encendida con el panel abierto» en el teléfono o la pantalla se apagará como siempre.",
+"Quando este PC está desligado, o celular mostra a tela de descanso. Ative “Manter a tela ligada com o painel aberto” no celular, ou a tela apaga como sempre.",
+"Wenn dieser PC aus ist, zeigt das Handy seinen Ruhebildschirm. Schalte am Handy „Bildschirm an lassen, solange das Deck offen ist“ ein, sonst geht er wie gewohnt aus.",
+"जब यह PC बंद हो, तो फ़ोन अपनी आराम वाली स्क्रीन दिखाता है। फ़ोन पर “डेक खुला रहने तक स्क्रीन चालू रखें” चालू करें, वरना स्क्रीन हमेशा की तरह बंद हो जाएगी।"
 ]
 }

@@ -10,4 +10,7 @@ export const DECK_TEMPLATES: [id: string, name: string, hint: string][] = [
   ['gaming', 'Gaming', 'FPS and temperatures, volume, mic mute'],
   ['desk', 'Desk clock', 'A big clock with what is playing'],
   ['night', 'Night', 'Brightness, volume, lock and sleep'],
+  ['stats', 'Game stats', 'FPS, load, temperatures and memory while you play'],
+  ['player', 'Player', 'What is playing, with its lyrics'],
+  ['pet', 'Pet', 'Your pet and the time, for when you are away'],
 ];

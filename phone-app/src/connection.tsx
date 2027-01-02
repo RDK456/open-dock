@@ -31,9 +31,9 @@ export type DeckButton = { id: string; label: string; icon: string; placement?: 
 export type PetOptions = { outfit?: string; mood?: boolean; sound?: boolean; camera?: boolean; grow?: boolean; sleepy?: number; hyper?: number; shy?: number; grumpy?: number; quietFrom?: number; quietTo?: number };
 export type DeckWidget = { borderless?: boolean } & ({ id: string; type: 'clock'; placement: DeckPlacement; face?: string; color?: string; opacity?: number; finish?: string } | { id: string; type: 'now_playing'; placement: DeckPlacement; face?: string; opacity?: number; finish?: string } | { id: string; type: 'windows'; placement: DeckPlacement; face?: string; opacity?: number; finish?: string } | { id: string; type: 'claude'; placement: DeckPlacement; face?: string; opacity?: number; finish?: string } | { id: string; type: 'lyrics'; placement: DeckPlacement; opacity?: number; finish?: string } | { id: string; type: 'wallpaper'; placement: DeckPlacement; face?: string; opacity?: number; finish?: string } | { id: string; type: 'info'; placement: DeckPlacement; face?: string; opacity?: number; finish?: string; info?: InfoOptions } | { id: string; type: 'clipboard'; placement: DeckPlacement; face?: string; color?: string; opacity?: number; finish?: string; scroll?: string } | { id: string; type: 'pet'; placement: DeckPlacement; face?: string; color?: string; opacity?: number; finish?: string; pet?: PetOptions } | { id: string; type: 'pc_stats'; placement: DeckPlacement; face?: string; metric?: string; color?: string; gpu?: string; opacity?: number; finish?: string } | { id: string; type: 'slider'; placement: DeckPlacement; face?: string; app?: string; look?: string; color?: string; opacity?: number; finish?: string } | { id: string; type: 'audio'; placement: DeckPlacement; face?: string; opacity?: number; finish?: string } | { id: string; type: 'music'; placement: DeckPlacement; face?: string; opacity?: number; finish?: string } | { id: string; type: 'plugin'; pluginId: string; widgetId: string; renderType: string; values: Record<string, string>; placement: DeckPlacement });
 export type DeckFolder = { id: string; name: string; rows: number; columns: number; buttons: DeckButton[]; widgets: DeckWidget[] };
-export type DeckPage = { id: string; name: string; rows: number; columns: number; buttons: DeckButton[]; widgets: DeckWidget[]; folders: DeckFolder[] };
+export type DeckPage = { id: string; name: string; rows: number; columns: number; buttons: DeckButton[]; widgets: DeckWidget[]; folders: DeckFolder[]; /** Smart dock shows this page by itself: "game", "media" or "idle". */ moment?: string };
 export type DeckProfile = { id: string; name: string; pages: DeckPage[]; activePageId: string };
-export type DeckConfig = { schemaVersion: number; revision: number; profiles: DeckProfile[]; activeProfileId: string; matchPcWallpaper?: boolean; phoneLook?: Record<string, unknown> };
+export type DeckConfig = { schemaVersion: number; revision: number; profiles: DeckProfile[]; activeProfileId: string; matchPcWallpaper?: boolean; smartDock?: boolean; phoneLook?: Record<string, unknown> };
 /** A window on the PC for the window switcher; `icon` only comes for apps the phone didn't know yet. */
 export type OpenWindow = { id: string; app: string; title: string; icon?: string };
 /** A Claude Code session on the PC; `ask` is an open permission request the phone may answer. */
@@ -245,6 +245,8 @@ type ConnectionContextValue = {
   editButton: (edit: { pageId: string; folderId?: string; button?: DeckButton; removeId?: string; moveId?: string; moveTo?: string; moveCell?: [number, number] }) => Promise<string | null>;
   /** Adds a ready-made page; resolves to its id, or an error. */
   addTemplate: (profileId: string, template: string) => Promise<{ error?: string }>;
+  /** Lets the PC turn this deck's pages by itself; on adds the pages it needs to the profile. */
+  setSmartDock: (profileId: string, enabled: boolean) => Promise<{ error?: string }>;
   /** Sends a spoken sentence ("open spotify"); resolves with what the PC did, or why it could not. */
   sendVoice: (text: string) => Promise<{ ok: boolean; text: string }>;
   /** Tells the PC the mic is (or stopped) listening for a command, for its voice island. */
@@ -1258,22 +1260,24 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     }
   }), [deckConfig, status]);
 
-  const addTemplate = useCallback((profileId: string, template: string) => new Promise<{ error?: string }>((resolve) => {
+  const changeDeck = useCallback((change: object) => new Promise<{ error?: string }>((resolve) => {
     const socket = socketRef.current;
     if (status !== 'connected' || socket?.readyState !== WebSocket.OPEN || !deckConfig) return resolve({ error: 'Connect to your PC first' });
     const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const replies = editRepliesRef.current;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const reply = (error: string | null) => { clearTimeout(timer); replies.delete(requestId); resolve(error ? { error } : {}); };
-    // A PC from before templates ignores the message, so say what would fix that.
+    // A PC too old to know the message ignores it, so say what would fix that.
     timer = setTimeout(() => reply('No answer. Update Open Dock on the PC'), 10_000);
     replies.set(requestId, reply);
     try {
-      socket.send(JSON.stringify({ type: 'add_template', requestId, revision: deckConfig.revision, profileId, template }));
+      socket.send(JSON.stringify({ ...change, requestId, revision: deckConfig.revision }));
     } catch {
       reply('Could not reach the PC');
     }
   }), [deckConfig, status]);
+  const addTemplate = useCallback((profileId: string, template: string) => changeDeck({ type: 'add_template', profileId, template }), [changeDeck]);
+  const setSmartDock = useCallback((profileId: string, enabled: boolean) => changeDeck({ type: 'set_smart_dock', profileId, enabled }), [changeDeck]);
 
   const sendVoiceState = useCallback((listening: boolean, text: string) => {
     const socket = socketRef.current;
@@ -1298,7 +1302,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   }), [status]);
 
   return (
-    <ConnectionContext.Provider value={{ addTemplate, connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, busyButtons, focusWindow, claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude, claudeConversation, productivity, sendLevel, toggleMute, ask, pcAddress, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
+    <ConnectionContext.Provider value={{ addTemplate, setSmartDock, connection, pairedDevices, status, protocolError, playbackState, mediaPlayers, selectMediaPlayer, deckConfig, independentNavigation, selectedProfileId, selectedPageId, actionError, connect, disconnect, removePairedDevice, sendButton, sendMediaCommand, sendSystemVolume, sendBrightness, sendAppVolume, requestLevel, listWindows, busyButtons, focusWindow, claudeSessions, claudeUsage, aiAgents, decideClaude, answerClaude, claudeConversation, productivity, sendLevel, toggleMute, ask, pcAddress, seekMedia, selectProfile, selectPage, reportWidgetSurface, sendPointer, sendSignature, editButton, sendVoice, sendVoiceState }}>
       {children}
     </ConnectionContext.Provider>
   );

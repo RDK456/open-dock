@@ -18,7 +18,7 @@ const SETUPS: [label: string, pages: string[]][] = [
 
 export function SetupPicker() {
   const styles = useStyles(makeStyles);
-  const { status, deckConfig, selectedProfileId, addTemplate } = usePcConnection();
+  const { status, deckConfig, selectedProfileId, addTemplate, setSmartDock } = usePcConnection();
   const [done, setDone] = useState(() => { try { return Storage.getItemSync(KEY) === 'yes'; } catch { return true; } });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -47,11 +47,22 @@ export function SetupPicker() {
     setBusy(false);
     close();
   };
+  const smart = async () => {
+    setBusy(true);
+    setError('');
+    const { error: failed } = await setSmartDock(profileId, true);
+    setBusy(false);
+    if (failed) setError(failed); else close();
+  };
   return (
     <ScrollView style={styles.cover} contentContainerStyle={styles.content} accessibilityViewIsModal>
       <View style={styles.card}>
         <Text style={styles.title} accessibilityRole="header">How do you use your PC?</Text>
         <Text style={styles.body}>Pick one and Open Dock adds ready-made pages. You can change them any time.</Text>
+        <Pressable style={styles.option} disabled={busy} accessibilityRole="button" accessibilityLabel="Smart: changes pages by itself" onPress={() => void smart()}>
+          <Text style={styles.optionTitle}>Smart</Text>
+          <Text style={styles.optionHint}>Changes by itself: game stats, player, pet</Text>
+        </Pressable>
         {SETUPS.map(([label, pages]) => (
           <Pressable key={label} style={styles.option} disabled={busy} accessibilityRole="button" accessibilityLabel={`${label}: ${pages.map((id) => DECK_TEMPLATES.find(([t]) => t === id)?.[1] ?? id).join(', ')}`} onPress={() => void pick(pages)}>
             <Text style={styles.optionTitle}>{label}</Text>
@@ -67,7 +78,7 @@ export function SetupPicker() {
 
 const makeStyles = (colors: Colors) => StyleSheet.create({
   cover: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg },
-  // Scrolls on a phone held sideways, where the four choices are taller than the screen.
+  // Scrolls on a phone held sideways, where the choices are taller than the screen.
   content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 420, gap: 12 },
   title: { color: colors.text, fontSize: 22, fontWeight: '700', textAlign: 'center' },

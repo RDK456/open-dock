@@ -155,9 +155,11 @@ type SystemMediaState = { sourceAppId?: string | null; title?: string | null; ar
 type SystemMediaProgress = Pick<SystemMediaState, 'playbackState' | 'positionMs' | 'durationMs' | 'volumePercent' | 'playbackRate'>;
 type LucideRegistry = Record<string, typeof Command>;
 type DeckFolder = { id: string; name: string; rows: number; columns: number; buttons: DeckButton[]; widgets: DeckWidget[] };
-type DeckPage = { id: string; name: string; rows: number; columns: number; buttons: DeckButton[]; widgets: DeckWidget[]; folders: DeckFolder[] };
+type Moment = 'game' | 'media' | 'idle';
+type DeckPage = { id: string; name: string; rows: number; columns: number; buttons: DeckButton[]; widgets: DeckWidget[]; folders: DeckFolder[]; /** When Smart dock shows it (src-tauri/src/smart_dock.rs). */ moment?: Moment };
 type DeckProfile = { id: string; name: string; pages: DeckPage[]; activePageId: string; defaultPageId: string; autoSwitchApps: string[]; autoSwitchEnabled: boolean };
-type DeckConfig = { schemaVersion: number; revision: number; profiles: DeckProfile[]; activeProfileId: string; fallbackProfileId: string; migrationNotes?: string[]; matchPcWallpaper?: boolean };
+type DeckConfig = { schemaVersion: number; revision: number; profiles: DeckProfile[]; activeProfileId: string; fallbackProfileId: string; migrationNotes?: string[]; matchPcWallpaper?: boolean; smartDock?: boolean };
+const MOMENTS: [Moment, string][] = [['game', 'In a game'], ['media', 'Music or a video is playing'], ['idle', 'Away from the PC for 5 minutes']];
 const PROFILE_FILE_FORMAT = 'open-dock-profile';
 type LegacyImportSummary = { sourceId: string; pages: number; buttons: number; requested: boolean; ready: boolean };
 
@@ -854,7 +856,7 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
   const [resizePreview, setResizePreview] = useState<{ id: string; placement: DeckPlacement; valid: boolean } | null>(null);
   const [autoSwitchAppDraft, setAutoSwitchAppDraft] = useState('');
   const [menu, setMenu] = useState<{ kind: 'profile' | 'page'; profileId: string; pageId?: string; x: number; y: number } | null>(null);
-  const [dialog, setDialog] = useState<{ type: 'deletePage' | 'deleteProfile' | 'settings'; profileId: string; pageId?: string } | null>(null);
+  const [dialog, setDialog] = useState<{ type: 'deletePage' | 'deleteProfile' | 'settings' | 'smart'; profileId: string; pageId?: string } | null>(null);
   const [depChoice, setDepChoice] = useState<'remove' | 'move'>('remove');
   const [depTarget, setDepTarget] = useState('');
   const [undo, setUndo] = useState<{ message: string; config: DeckConfig } | null>(null);
@@ -1725,15 +1727,36 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
     void save(next);
   }
 
-  function addTemplateTo(target: DeckProfile, templateId: string) {
-    const template = DECK_TEMPLATES.find((entry) => entry.id === templateId);
-    if (!template || target.pages.length >= 8) return;
-    const id = `page-${Date.now()}`;
+  function templatePage(target: DeckProfile, template: (typeof DECK_TEMPLATES)[number]): DeckPage {
+    const id = `page-${Date.now()}-${template.id}`;
     const taken = new Set(target.pages.map((item) => item.name.toLowerCase()));
     let name = template.name;
     for (let number = 2; taken.has(name.toLowerCase()); number++) name = `${template.name} ${number}`;
     const own = <T extends { id: string }>(items: T[]) => items.map((item) => ({ ...item, id: `${id}-${item.id}` }));
-    const nextPage = { id, name, rows: template.rows, columns: template.columns, buttons: own<{ id: string }>(template.buttons), widgets: own<{ id: string }>(template.widgets), folders: [] } as unknown as DeckPage;
+    return { id, name, rows: template.rows, columns: template.columns, buttons: own<{ id: string }>(template.buttons), widgets: own<{ id: string }>(template.widgets), folders: [], ...(template.moment ? { moment: template.moment } : {}) } as unknown as DeckPage;
+  }
+
+  // The same as set_smart_dock in lib.rs: turning it on adds a ready-made page for each moment the deck has none for.
+  function setSmartDock(target: DeckProfile, on: boolean) {
+    const has = (moment: string) => deck.profiles.some((entry) => entry.pages.some((item) => item.moment === moment));
+    const added = on ? DECK_TEMPLATES.filter((entry) => entry.moment && !has(entry.moment)).map((entry) => templatePage(target, entry)) : [];
+    if (target.pages.length + added.length > 8) return setError(`${target.name} has no room for ${added.length} more pages. Delete some, or turn Smart dock on in another profile.`);
+    setError('');
+    void save({ ...deck, smartDock: on, profiles: deck.profiles.map((entry) => entry.id === target.id ? { ...entry, pages: [...entry.pages, ...added] } : entry) });
+  }
+
+  function setMoment(moment: Moment, place: string) {
+    void save({ ...deck, profiles: deck.profiles.map((entry) => ({ ...entry, pages: entry.pages.map((item) => {
+      const chosen = place === `${entry.id}/${item.id}`;
+      return chosen ? { ...item, moment } : item.moment === moment ? { ...item, moment: undefined } : item;
+    }) })) });
+  }
+
+  function addTemplateTo(target: DeckProfile, templateId: string) {
+    const template = DECK_TEMPLATES.find((entry) => entry.id === templateId);
+    if (!template || target.pages.length >= 8) return;
+    const nextPage = templatePage(target, template);
+    const { id, name } = nextPage;
     setPageId(id);
     setProfileId(target.id);
     setButtonId('');
@@ -1803,7 +1826,7 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
   }
 
   function confirmDelete() {
-    if (!dialog || dialog.type === 'settings') return;
+    if (!dialog || dialog.type === 'settings' || dialog.type === 'smart') return;
     const target = deck.profiles.find((item) => item.id === dialog.profileId);
     if (!target) return setDialog(null);
     if (dialog.type === 'deletePage') {
@@ -2212,6 +2235,7 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
             <option value="" disabled>Templates</option>
             {DECK_TEMPLATES.map((entry) => <option key={entry.id} value={entry.id} title={entry.hint}>{entry.name}</option>)}
           </select>
+          <button type="button" className="deck-template" aria-haspopup="dialog" title="Let the phone change pages by itself" disabled={busy} onClick={() => { setError(''); setDialog({ type: 'smart', profileId: profile.id }); }}>{deck.smartDock ? 'Smart dock: on' : 'Smart dock'}</button>
         </div>}
         {deviceId && !folder ? <button type="button" className="secondary-button" title="Turn this phone to this page now" onClick={() => { setError(''); invoke('show_on_phone', { deviceId, profileId: profile.id, pageId: page.id }).then(() => setAnnounce(`${page.name} is showing on the phone`)).catch((reason) => setError(String(reason))); }}><Smartphone size={13} /> Show on phone</button> : null}
         {folder ? <button type="button" className="secondary-button" data-deck-back onClick={closeFolder}><ArrowLeft size={13} /> Back to {page.name}</button> : null}
@@ -2332,7 +2356,20 @@ function DesktopDeckEditor({ config: savedConfig, deviceId, onSaved, playbackSta
       </div>
     </> : null}
     {dialog && dialogProfile ? <div className="deck-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null); }}>
-      {dialog.type === 'settings' ? <div className="deck-dialog" role="dialog" aria-modal="true" aria-label={`${dialogProfile.name} settings`}>
+      {dialog.type === 'smart' ? <div className="deck-dialog" role="dialog" aria-modal="true" aria-label="Smart dock">
+        <h2>Smart dock</h2>
+        <div className="deck-dialog-row"><div><strong>Change pages by itself</strong><p>The phone shows the page that fits what you are doing, then goes back to the one you had open.</p></div><button type="button" role="switch" aria-checked={!!deck.smartDock} aria-label="Change pages by itself" className={`setting-switch ${deck.smartDock ? 'enabled' : ''}`} disabled={busy} onClick={() => setSmartDock(dialogProfile, !deck.smartDock)}><span /></button></div>
+        {deck.smartDock ? <>
+          {MOMENTS.map(([moment, label]) => {
+            const places = deck.profiles.flatMap((entry) => entry.pages.map((item) => ({ value: `${entry.id}/${item.id}`, label: deck.profiles.length > 1 ? `${entry.name} › ${item.name}` : item.name, moment: item.moment })));
+            return <div key={moment} className="deck-dialog-field"><span>{label}</span><DeckSelect value={places.find((place) => place.moment === moment)?.value ?? ''} options={[{ value: '', label: 'Stay on the same page' }, ...places]} onChange={(place) => setMoment(moment, place)} disabled={busy} /></div>;
+          })}
+          <p>When this PC is off, the phone shows its resting screen. Turn on “Keep screen on while the deck is open” on the phone, or its screen goes dark as usual.</p>
+          <div className="deck-dialog-row"><div><strong>Learns your pages</strong><p>Open the same page three times while using an app, and it opens there by itself. This stays on this PC.</p></div><button type="button" className="secondary-button" disabled={busy} onClick={() => { invoke('forget_smart_dock').then(() => setAnnounce('Forgot which pages go with which apps')).catch((reason) => setError(String(reason))); }}>Forget</button></div>
+        </> : <p>Turning it on adds three pages you can change: Game stats, Player and Pet.</p>}
+        {error ? <p className="usb-error" role="alert">{error}</p> : null}
+        <div className="deck-dialog-foot"><button type="button" className="primary-button" onClick={() => setDialog(null)}>Done</button></div>
+      </div> : dialog.type === 'settings' ? <div className="deck-dialog" role="dialog" aria-modal="true" aria-label={`${dialogProfile.name} settings`}>
         <h2>{dialogProfile.name} settings</h2>
         <label className="deck-dialog-field">Name<input value={renaming?.kind === 'profile' && renaming.id === dialogProfile.id ? renameDraft : dialogProfile.name} maxLength={32} disabled={busy} onFocus={() => startRename('profile', dialogProfile.id, dialogProfile.id, dialogProfile.name)} onChange={(event) => setRenameDraft(event.target.value)} onBlur={commitRename} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} /></label>
         <div className="deck-dialog-row"><div><strong>Default profile</strong><p>Open Dock opens on this profile, and returns to it when an automatic profile is left.</p></div><button type="button" role="switch" aria-checked={profileDefault === dialogProfile.id} aria-label="Default profile" className={`setting-switch ${profileDefault === dialogProfile.id ? 'enabled' : ''}`} disabled={busy || profileDefault === dialogProfile.id} onClick={() => setDefaultProfile(dialogProfile.id)}><span /></button></div>
