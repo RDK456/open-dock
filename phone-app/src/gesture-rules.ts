@@ -10,10 +10,11 @@ export function readTwoFingers(dx: number, dy: number, gapChange: number): 'pinc
 
 type Reading = { x: number; y: number; z: number; at: number };
 
-/** Feed it accelerometer readings (in g); true on the third hard change of pull within 0.8 s, then quiet for 1.5 s. */
+/** Feed it accelerometer readings (in g); true on the third hard change of pull within 0.8 s, then quiet for 1.5 s. Looks every 50 ms: quicker readings hardly differ from one another. */
 export function shakeDetector() {
   let last: Reading | null = null, hits: number[] = [], quietUntil = 0;
   return (now: Reading) => {
+    if (last && now.at - last.at < 50) return false;
     const jerk = last ? Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z) : 0;
     last = now;
     if (now.at < quietUntil || jerk < 1.1) return false;

@@ -28,7 +28,8 @@
       "predictiveBackGestureEnabled": false,
       "versionCode": 27,
       "permissions": [
-        "REQUEST_INSTALL_PACKAGES"
+        "REQUEST_INSTALL_PACKAGES",
+        "android.permission.HIGH_SAMPLING_RATE_SENSORS"
       ]
     },
     "web": {
