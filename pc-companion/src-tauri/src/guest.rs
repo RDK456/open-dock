@@ -9,7 +9,7 @@ fn file(state: &AppState, name: &str) -> Option<PathBuf> {
     Some(state.config_dir.read().ok()?.clone()?.join(name))
 }
 
-fn saved_key(state: &AppState) -> Option<String> {
+pub(super) fn saved_key(state: &AppState) -> Option<String> {
     let key = std::fs::read_to_string(file(state, "guest-key")?).ok()?;
     Some(key.trim().to_owned())
 }
@@ -46,7 +46,7 @@ async fn send(socket: &mut WebSocket, message: Value) -> bool {
 pub(super) async fn serve(mut socket: WebSocket, state: Arc<AppState>, protocol: u32) {
     let (mut profile, mut page) = (String::new(), String::new());
     let deck = super::device_deck_snapshot(protocol, &super::default_deck_config(), false, &mut profile, &mut page);
-    if !send(&mut socket, json!({ "type": "ready", "name": super::pc_name(&state) })).await || !send(&mut socket, deck).await {
+    if !send(&mut socket, json!({ "type": "ready", "name": super::pc_name(&state), "encryption": true })).await || !send(&mut socket, deck).await {
         return;
     }
     let key = saved_key(&state);

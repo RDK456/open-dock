@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { setPcLink, setRinging } from '../modules/keep-alive';
+import { setPcLink, setRinging, prepareEncryptedSocket } from '../modules/keep-alive';
 import { showPhoneAlert } from './phone-alert';
 import { setAppTint } from './app-tint';
 import Storage from 'expo-sqlite/kv-store';
@@ -19,7 +19,7 @@ import { countMessage } from './perf-overlay';
 import { setPetWorld } from './pet-world';
 import { findPcs } from './discovery';
 
-export type PcConnection = { host: string; port: number; token: string; deviceName?: string; transport?: 'wifi' | 'usb' };
+export type PcConnection = { host: string; port: number; token: string; deviceName?: string; transport?: 'wifi' | 'usb'; /** Has connected encrypted before, so it never falls back to a plain link. */ secure?: boolean };
 export type DeckMediaCommand = 'play_pause' | 'next_track' | 'previous_track' | 'volume_up' | 'volume_down' | 'mute';
 export type DeckStep = { type: 'media'; command: DeckMediaCommand } | { type: 'hotkey'; keys: string[] } | { type: 'launch_app'; app: string } | { type: 'launch_file'; path: string } | { type: 'launch_folder'; path: string } | { type: 'type_text'; text: string } | { type: 'open_url'; url: string } | { type: 'delay'; ms: number };
 export type DeckAction = DeckStep | { type: 'run_script'; path: string; allowOnPc: boolean } | { type: 'plugin_action'; pluginId: string; actionId: string; allowOnPc: boolean; inputs?: Record<string, string> } | { type: 'sequence'; steps: DeckStep[] } | { type: 'macro' } | { type: 'select_profile'; profileId: string } | { type: 'select_page'; pageId: string } | { type: 'open_folder'; folderId: string } | { type: 'system'; command: SystemCommand };
@@ -318,10 +318,10 @@ async function legacyDeckForPairing(connection: PcConnection) {
   return { sourceId, pages };
 }
 
-function websocketUrl(connection: PcConnection) {
+function websocketUrl(connection: PcConnection, encrypted: boolean) {
   const address = connection.transport === 'usb' ? '127.0.0.1' : connection.host;
   const formattedHost = address.includes(':') && !address.startsWith('[') ? `[${address}]` : address;
-  return `ws://${formattedHost}:${connection.port}/ws`;
+  return `${encrypted ? 'wss' : 'ws'}://${formattedHost}:${connection.port}/ws`;
 }
 
 function validDeckButton(value: unknown): value is DeckButton {
@@ -512,6 +512,10 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
   });
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptRef = useRef(0);
+  // Encrypted link: whether the next try is the plain one, the PCs seen encrypted, and those already asked to upgrade.
+  const plainNextRef = useRef(false);
+  const securedRef = useRef(new Set<string>());
+  const upgradedRef = useRef(new Set<string>());
   const targetRef = useRef<PcConnection | null>(null);
   const discoveringRef = useRef(false);
   // Set once the PC has accepted the key. Anything else it receives before that is answered "unauthorized".
@@ -586,6 +590,8 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
       shouldReconnectRef.current = true;
       terminalErrorRef.current = false;
       reconnectAttemptRef.current = 0;
+      // Pairing again is how to go back to a PC app from before the encrypted link.
+      if (!next.secure) securedRef.current.delete(next.token);
     }
     targetRef.current = next;
     authenticatedRef.current = false;
@@ -645,7 +651,12 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     };
 
     try {
-      const socket = new WebSocket(websocketUrl(next));
+      // Encrypted first. A PC app from before that existed refuses it, and then one plain try follows.
+      const secured = next.secure === true || securedRef.current.has(next.token);
+      const plain = plainNextRef.current && !secured;
+      plainNextRef.current = false;
+      const encrypted = prepareEncryptedSocket(next.token) && !plain;
+      const socket = new WebSocket(websocketUrl(next, encrypted));
       socketRef.current = socket;
       let opened = false;
       const giveUp = setTimeout(() => {
@@ -693,10 +704,18 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
           const message = JSON.parse(event.data) as { type?: string; name?: string; message?: string; state?: unknown; ok?: boolean; reason?: string; error?: unknown; requestId?: string; sourceId?: string; volumePercent?: unknown; done?: unknown; game?: unknown; level?: unknown; app?: unknown; muted?: unknown; icon?: unknown; windows?: unknown; enabled?: unknown; messages?: unknown; steps?: unknown };
           countMessage(message.type ?? 'unknown');
           if (message.type === 'ready') {
+            // Connected plainly to a PC that can encrypt (it was still starting, say): switch over, once.
+            if (!encrypted && (message as { encryption?: unknown }).encryption === true && !upgradedRef.current.has(next.token) && prepareEncryptedSocket(next.token)) {
+              upgradedRef.current.add(next.token);
+              openConnectionRef.current?.(next, true);
+              return;
+            }
             // The PC's own name for itself replaces whatever the pairing saved (often its IP address).
             const pcName = typeof message.name === 'string' ? message.name.trim() : '';
-            if (pcName && pcName !== next.deviceName) {
-              const renamed = { ...next, deviceName: pcName };
+            const secure = encrypted || secured;
+            if (encrypted) securedRef.current.add(next.token);
+            if ((pcName && pcName !== next.deviceName) || (secure && !next.secure)) {
+              const renamed = { ...next, deviceName: pcName || next.deviceName, ...(secure ? { secure } : {}) };
               setConnection((current) => current && connectionId(current) === connectionId(next) ? renamed : current);
               void persistPairedDevices(pairedDevicesRef.current.map((device) => connectionId(device) === connectionId(next) ? renamed : device));
               void SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(renamed));
@@ -896,10 +915,19 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
       socket.onerror = () => {
         if (socketRef.current === socket) setStatus('error');
       };
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         clearTimeout(giveUp);
         if (socketRef.current !== socket) return;
         socketRef.current = null;
+        if (encrypted && !opened) {
+          // The PC (or something posing as it) does not have this pairing key: never offer it the key over a plain link.
+          if (event.reason?.includes('opendock-unpaired')) unauthorizedRef.current = true;
+          else if (!secured && shouldReconnectRef.current) {
+            plainNextRef.current = true;
+            openConnectionRef.current?.(next, true);
+            return;
+          }
+        }
         setPcStatsSender(null);
         setClipboardSender(null);
         setServiceSender(null);
@@ -925,7 +953,7 @@ export function ConnectionProvider({ children }: PropsWithChildren) {
     if (Platform.OS !== 'android' || status !== 'connected' || !connection || connection.transport === 'usb') return;
     const target = connection;
     const timer = setInterval(() => {
-      const probe = new WebSocket(websocketUrl({ ...target, transport: 'usb' }));
+      const probe = new WebSocket(websocketUrl({ ...target, transport: 'usb' }, target.secure === true && prepareEncryptedSocket(target.token)));
       const done = setTimeout(() => probe.close(), 2000);
       probe.onopen = () => {
         clearTimeout(done);

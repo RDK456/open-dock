@@ -5,15 +5,24 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import com.facebook.react.modules.network.CustomClientBuilder
+import com.facebook.react.modules.websocket.WebSocketModule
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 class KeepAliveModule : Module() {
+  @Volatile private var socketKey = ""
+
   override fun definition() = ModuleDefinition {
     Name("KeepAlive")
 
-    // The WebDAV server is meant to be running whenever the phone is, unless it was switched off.
     OnCreate {
+      // The app's only encrypted WebSockets go to the PC.
+      WebSocketModule.setCustomClientBuilder(CustomClientBuilder { builder ->
+        val trust = PcTls.Trust { socketKey }
+        builder.sslSocketFactory(PcTls.sockets(trust), trust).hostnameVerifier(PcTls.anyName)
+      })
+      // The WebDAV server is meant to be running whenever the phone is, unless it was switched off.
       appContext.reactContext?.let { if (WebDavSettings.enabled(it) && !WebDavSettings.running) WebDavSettings.start(it) }
     }
 
@@ -86,8 +95,13 @@ class KeepAliveModule : Module() {
       )
     }
 
-    Function("setPcLink") { host: String, port: Int, token: String, name: String ->
-      appContext.reactContext?.let { if (token.isEmpty()) PcLink.clear(it) else PcLink.set(it, host, port, token, name) }
+    // The pairing key of the PC the next encrypted WebSocket must belong to.
+    Function("setSocketKey") { key: String -> socketKey = key }
+
+    AsyncFunction("pairEncrypted") { host: String, port: Int, pin: String -> PcTls.pair(host, port, pin) }
+
+    Function("setPcLink") { host: String, port: Int, token: String, name: String, secure: Boolean ->
+      appContext.reactContext?.let { if (token.isEmpty()) PcLink.clear(it) else PcLink.set(it, host, port, token, name, secure) }
       Unit
     }
 

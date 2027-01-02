@@ -1,5 +1,7 @@
 import * as Network from 'expo-network';
 
+import { pairEncrypted } from '../modules/keep-alive';
+
 export type FoundPc = { host: string; port: number; name: string };
 
 const PORT = 39421;
@@ -46,6 +48,10 @@ export async function findPcs(onFound?: (pc: FoundPc) => void): Promise<FoundPc[
 
 /** Trades the PIN shown on the PC for its pairing key. Throws 'wrong_pin' or 'unreachable'. */
 export async function pairWithPin(pc: FoundPc, pin: string): Promise<string> {
+  const secret = await pairEncrypted(pc.host, pc.port, pin);
+  if (secret === 'wrong_pin') throw new Error('wrong_pin');
+  if (secret) return secret;
+  // A PC app from before the encrypted link.
   let response: Response;
   try {
     response = await fetchWithin(`http://${pc.host}:${pc.port}/pair`, 6000, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin.replace(/\D/g, '') }) });

@@ -13,3 +13,8 @@ android {
     versionName '1.0.0'
   }
 }
+
+dependencies {
+  // For the encrypted WebSocket to the PC (KeepAliveModule).
+  implementation 'com.facebook.react:react-android'
+}

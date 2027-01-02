@@ -23,7 +23,9 @@ const native = Platform.OS === 'android' ? requireOptionalNativeModule<{
   notificationsToPc(): { enabled: boolean; allowed: boolean };
   setNotificationsToPc(on: boolean): void;
   setRinging(on: boolean): void;
-  setPcLink(host: string, port: number, token: string, name: string): void;
+  setPcLink(host: string, port: number, token: string, name: string, secure: boolean): void;
+  setSocketKey?(key: string): void;
+  pairEncrypted?(host: string, port: number, pin: string): Promise<string | null>;
 }>('KeepAlive') : null;
 
 export type WebDavStatus = {
@@ -91,8 +93,20 @@ export async function applyApkPatch(patchPath: string, outPath: string): Promise
 }
 
 /** Tells Android which PC the share sheet and the Quick Settings tiles talk to; null when no PC is paired. */
-export function setPcLink(pc: { host: string; port: number; token: string; deviceName?: string } | null) {
-  try { native?.setPcLink(pc?.host ?? '', pc?.port ?? 0, pc?.token ?? '', pc?.deviceName ?? ''); } catch { /* older build */ }
+export function setPcLink(pc: { host: string; port: number; token: string; deviceName?: string; secure?: boolean } | null) {
+  try { native?.setPcLink(pc?.host ?? '', pc?.port ?? 0, pc?.token ?? '', pc?.deviceName ?? '', pc?.secure === true); } catch { /* older build */ }
+}
+
+/** Prepares an encrypted WebSocket to the PC with this pairing key. False where this build can only connect plainly. */
+export function prepareEncryptedSocket(key: string) {
+  if (!native?.setSocketKey) return false;
+  native.setSocketKey(key);
+  return true;
+}
+
+/** The pairing key for a PIN over an encrypted connection, 'wrong_pin', or null when that did not work. */
+export async function pairEncrypted(host: string, port: number, pin: string) {
+  return (await native?.pairEncrypted?.(host, port, pin)) ?? null;
 }
 
 export function setRinging(on: boolean) {

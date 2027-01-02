@@ -40,6 +40,7 @@ mod clipboard;
 mod phone_api;
 mod backup;
 mod macros;
+mod phone_link;
 mod stream_deck;
 #[cfg(windows)]
 mod quiet_hours;
@@ -4539,7 +4540,7 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>, over_usb: bo
                 }
                 if socket
                     .send(Message::Text(
-                        serde_json::json!({ "type": "ready", "name": pc_name(&state) })
+                        serde_json::json!({ "type": "ready", "name": pc_name(&state), "encryption": true })
                             .to_string()
                             .into(),
                     ))
@@ -6653,7 +6654,7 @@ async fn serve(state: Arc<AppState>) {
     tokio::spawn(productivity::supervise(state.clone()));
     tokio::spawn(services::supervise(state.clone()));
     phone_alerts::watch(state.clone());
-    if let Err(error) = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await {
+    if let Err(error) = phone_link::serve(listener, state.clone(), app).await {
         eprintln!("Open Dock connection server stopped: {error}");
         state.server_online.store(false, Ordering::Relaxed);
     }

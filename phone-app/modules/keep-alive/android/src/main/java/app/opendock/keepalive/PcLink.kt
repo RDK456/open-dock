@@ -10,8 +10,8 @@ import java.net.URLEncoder
 object PcLink {
   private fun prefs(context: Context) = context.getSharedPreferences("opendock-pc-link", Context.MODE_PRIVATE)
 
-  fun set(context: Context, host: String, port: Int, token: String, name: String) {
-    prefs(context).edit().putString("host", host).putInt("port", port).putString("token", token).putString("name", name).apply()
+  fun set(context: Context, host: String, port: Int, token: String, name: String, secure: Boolean) {
+    prefs(context).edit().putString("host", host).putInt("port", port).putString("token", token).putString("name", name).putBoolean("secure", secure).apply()
   }
 
   fun clear(context: Context) = prefs(context).edit().clear().apply()
@@ -21,14 +21,21 @@ object PcLink {
 
   fun paired(context: Context) = prefs(context).contains("token")
 
+  /** Encrypted once the app has been connected to this PC that way; it never goes back to plain. */
+  private fun open(context: Context, token: String, path: String): HttpURLConnection {
+    val saved = prefs(context)
+    val host = saved.getString("host", "")!!.let { if (it.contains(':') && !it.startsWith("[")) "[$it]" else it }
+    val address = "$host:${saved.getInt("port", 0)}/phone/$path"
+    return if (saved.getBoolean("secure", false)) PcTls.open("https://$address", PcTls.Trust { token }) else URL("http://$address").openConnection() as HttpURLConnection
+  }
+
   /** POSTs to the PC and returns null on success, or a sentence saying what went wrong. Call off the main thread. */
   fun post(context: Context, path: String, body: InputStream? = null): String? {
     val saved = prefs(context)
     val token = saved.getString("token", null) ?: return "Connect Open Dock to your PC first."
-    val host = saved.getString("host", "")!!.let { if (it.contains(':') && !it.startsWith("[")) "[$it]" else it }
     var connection: HttpURLConnection? = null
     return try {
-      connection = URL("http://$host:${saved.getInt("port", 0)}/phone/$path").openConnection() as HttpURLConnection
+      connection = open(context, token, path)
       connection.requestMethod = "POST"
       connection.connectTimeout = 5_000
       connection.readTimeout = 30_000
@@ -56,10 +63,9 @@ object PcLink {
   fun json(context: Context, path: String, body: String? = null): String? {
     val saved = prefs(context)
     val token = saved.getString("token", null) ?: return null
-    val host = saved.getString("host", "")!!.let { if (it.contains(':') && !it.startsWith("[")) "[$it]" else it }
     var connection: HttpURLConnection? = null
     return try {
-      connection = URL("http://$host:${saved.getInt("port", 0)}/phone/$path").openConnection() as HttpURLConnection
+      connection = open(context, token, path)
       connection.connectTimeout = 5_000
       connection.readTimeout = 35_000
       connection.instanceFollowRedirects = false
