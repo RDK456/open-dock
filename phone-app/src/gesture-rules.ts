@@ -8,6 +8,15 @@ export function readTwoFingers(dx: number, dy: number, gapChange: number): 'pinc
   return Math.abs(dx) > Math.abs(dy) ? 'sideways' : 'upright';
 }
 
+/** Whether a touch is a two-finger one: from the second finger landing until the last has lifted, as fingers rarely lift together. */
+export function fingerCount() {
+  let two = false;
+  return {
+    start: (touches: number) => { two = touches === 2 || (two && touches > 1); return two; },
+    move: (touches: number) => two || touches === 2,
+  };
+}
+
 type Reading = { x: number; y: number; z: number; at: number };
 
 /** Feed it accelerometer readings (in g); true on the third hard change of pull within 0.8 s, then quiet for 1.5 s. Looks every 50 ms: quicker readings hardly differ from one another. */

@@ -1,13 +1,17 @@
 // Run: node scripts/check-gestures.ts
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { backTapDetector, burnInShift, leanOf, readTwoFingers, REST_STYLES, restStyle, shakeDetector } from '../phone-app/src/gesture-rules.ts';
+import { backTapDetector, burnInShift, fingerCount, leanOf, readTwoFingers, REST_STYLES, restStyle, shakeDetector } from '../phone-app/src/gesture-rules.ts';
 
 // Two fingers: a pinch still opens the overview, a drag does not.
 assert.equal(readTwoFingers(4, 6, 8), null);
 assert.equal(readTwoFingers(5, 4, -60), 'pinch');
 assert.equal(readTwoFingers(3, -50, 10), 'upright');
 assert.equal(readTwoFingers(70, 12, -20), 'sideways');
+
+// Lifting one of two fingers first must not leave the other turning the page; the next touch starts afresh.
+const many = fingerCount();
+assert.deepEqual([many.start(1), many.move(1), many.start(2), many.move(2), many.move(1), many.start(1), many.move(1)], [false, false, true, true, true, false, false]);
 
 const feed = (detect: (r: { x: number; y: number; z: number; at: number }) => boolean, readings: [number, number, number][], step: number) => readings.filter(([x, y, z], i) => detect({ x, y, z, at: 1000 + i * step })).length;
 // Shaking fires once; picking the phone up, or lying still, does not.

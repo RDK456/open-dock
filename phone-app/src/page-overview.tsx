@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, ChevronsUpDown, X } from 'lucide-react-nativ
 import type { DeckPage } from './connection';
 import { DECK_TEMPLATES } from './deck-templates';
 import { Pressable } from './motion';
-import { readTwoFingers } from './gesture-rules';
+import { fingerCount, readTwoFingers } from './gesture-rules';
 import { haptic } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
 
@@ -50,8 +50,8 @@ export function usePageOverview(enabled: boolean, fingers?: RefObject<FingerCont
       let start = 0, value = 0, last = { value: 0, at: 0 }, speed = 0;
       // Until the two fingers show whether they pinch or swipe; `most` is how many touched at once.
       let doing: 'pinch' | 'sideways' | 'upright' | null = null, from = { x: 0, y: 0 }, startGap = 0, startedAt = 0, most = 0, steps = 0;
-      const twoFingers = (event: GestureResponderEvent) => event.nativeEvent.touches.length === 2
-        && (inward ? latest.current.enabled && latest.current.phase === 'closed' : latest.current.phase === 'open');
+      const count = fingerCount();
+      const mine = () => (inward ? latest.current.enabled && latest.current.phase === 'closed' : latest.current.phase === 'open');
       const release = () => {
         if (!start) return;
         start = 0;
@@ -61,13 +61,15 @@ export function usePageOverview(enabled: boolean, fingers?: RefObject<FingerCont
         settle(open ? 1 : 0, Math.max(-6, Math.min(6, speed)));
       };
       return PanResponder.create({
-        onStartShouldSetPanResponderCapture: twoFingers,
-        onMoveShouldSetPanResponderCapture: twoFingers,
+        onStartShouldSetPanResponderCapture: (event) => count.start(event.nativeEvent.touches.length) && mine(),
+        // The finger left over when the other lifts stays here too, where it does nothing, rather than turning the page.
+        onMoveShouldSetPanResponderCapture: (event) => count.move(event.nativeEvent.touches.length) && mine(),
         onPanResponderStart: (event) => { most = Math.max(most, event.nativeEvent.touches.length); },
         onPanResponderGrant: (event) => { doing = null; from = middle(event); startGap = spread(event); startedAt = event.nativeEvent.timestamp; most = event.nativeEvent.touches.length; steps = 0; start = spread(event); value = inward ? 0 : 1; speed = 0; last = { value, at: event.nativeEvent.timestamp }; },
         onPanResponderMove: (event) => {
           if (event.nativeEvent.touches.length < 2) return;
           const now = spread(event);
+          if (!start) { start = startGap = now; from = middle(event); return; }
           if (inward && doing !== 'pinch') {
             const at = middle(event), dx = at.x - from.x, dy = at.y - from.y;
             doing ??= readTwoFingers(dx, dy, now - startGap);
@@ -90,7 +92,7 @@ export function usePageOverview(enabled: boolean, fingers?: RefObject<FingerCont
           if (at > last.at) { speed = speed * 0.4 + ((value - last.value) / (at - last.at)) * 1000 * 0.6; last = { value, at }; }
         },
         onPanResponderRelease: (event) => {
-          if (inward && !doing && event.nativeEvent.timestamp - startedAt < 450) fingers?.current?.run(most > 2 ? 'threeTap' : 'twoTap');
+          if (inward && start && !doing && event.nativeEvent.timestamp - startedAt < 450) fingers?.current?.run(most > 2 ? 'threeTap' : 'twoTap');
           release();
         },
         onPanResponderTerminate: release,
