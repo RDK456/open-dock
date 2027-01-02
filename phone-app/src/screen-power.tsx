@@ -17,6 +17,7 @@ import { shareLook } from './phone-look-sync';
 import { REST_STYLES, restStyle, type RestStyle } from './gesture-rules';
 import { pickIdlePhotos, useIdlePhotos } from './idle-photos';
 import { RestScreen, useBurnInShift } from './rest-screen';
+import { LANGUAGES } from './translate';
 
 const LOOK_HINTS: Record<Exclude<Look, NewLook>, string> = {
   classic: 'Plain keys in light or dark, with a wallpaper of your choice.',
@@ -259,6 +260,16 @@ export function MatchPcSection() {
 }
 
 /** The Feel section of the settings tab: a buzz on key presses, and whether anything moves. */
+export function LanguageSection() {
+  const styles = useStyles(makeStyles);
+  const { language } = usePrefs();
+  return <View style={styles.card}>
+    <Text style={styles.title}>Language</Text>
+    <Chips label="Language" options={[['', 'Same as this phone'], ...LANGUAGES]} value={language} onChange={(value) => setPrefs({ language: value })} />
+    <Text style={styles.hint}>Some text may still be in English.</Text>
+  </View>;
+}
+
 export function FeelSection() {
   const styles = useStyles(makeStyles);
   const { haptics, motion, turn, arrive, press } = usePrefs();

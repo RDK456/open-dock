@@ -7,6 +7,7 @@ import { Pressable } from './motion';
 import { Entrance, haptic, usePrefs } from './prefs';
 import { SolidGround, useStyles, useTheme, type Colors } from './theme';
 import { useInnerFill } from './widget-fill';
+import { own } from './translate';
 
 const STATUS: Record<ClaudeSession['status'], string> = { working: 'Working', waiting: 'Needs you', done: 'Done' };
 const ORDER: Record<ClaudeSession['status'], number> = { waiting: 0, working: 1, done: 2 };
@@ -172,7 +173,7 @@ function AskBox({ session, actions, full = false, now, styles, colors }: { sessi
   const Icon = ask.kind === 'reply' ? Reply : ask.kind === 'question' ? ShieldQuestion : ask.highRisk ? ShieldAlert : Wrench;
   const head = <View style={styles.row}>
     <Icon size={14} color={ask.kind === 'permission' && ask.highRisk ? colors.red : colors.accent} strokeWidth={2.2} />
-    <Text style={styles.askTitle} numberOfLines={1}>{ask.title}</Text>
+    <Text style={styles.askTitle} numberOfLines={1}>{own(ask.title)}</Text>
     {left ? <Text style={styles.askLeft}>{left}</Text> : null}
   </View>;
   const detail = ask.detail ? <Text style={[ask.kind === 'permission' ? styles.detail : styles.prose]} numberOfLines={full ? undefined : 3} selectable={full}>{ask.detail}</Text> : null;
@@ -257,7 +258,7 @@ function Conversation({ sessionId, styles, colors }: { sessionId: string; styles
     {view.messages.length ? <ScrollView ref={scroll} style={styles.bubbles} contentContainerStyle={styles.bubbleList} nestedScrollEnabled onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
       {view.messages.map((message, index) => <View key={`${message.at}-${index}`} style={[styles.bubble, message.role === 'user' ? styles.bubbleUser : styles.bubbleClaude]}>
         {/* shortcut: Markdown shows as plain text; render it if long replies read badly. */}
-        <Text style={styles.bubbleText} selectable>{message.text}</Text>
+        <Text style={styles.bubbleText} selectable>{own(message.text)}</Text>
       </View>)}
     </ScrollView> : <Text style={styles.note}>No messages yet.</Text>}
   </View>;
@@ -305,7 +306,7 @@ function Details({ session, onClose, actions, now }: { session: ClaudeSession; o
         <Pressable style={styles.close} onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close"><X size={16} color={colors.text} /></Pressable>
       </View>
       <Text style={styles.sheetTitle} numberOfLines={2}>{session.project || 'Session'}</Text>
-      {session.title ? <Text style={styles.sheetSub} numberOfLines={2}>{session.title}</Text> : null}
+      {session.title ? <Text style={styles.sheetSub} numberOfLines={2}>{own(session.title)}</Text> : null}
       <ScrollView contentContainerStyle={styles.sheetBody}>
         {open ? <View style={[styles.card, styles.cardAsk]}><AskBox session={open} actions={actions} full now={now} styles={styles} colors={colors} /></View> : null}
         {share != null ? <View style={styles.sheetContext}>
@@ -398,7 +399,7 @@ function AgentRow({ session, now, styles, colors }: { session: AgentSession; now
       <Animated.View style={[styles.agentDot, { backgroundColor: color, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.4] }) }]} />
       <Text style={styles.mark}>{toolName(session.tool)}</Text>
       <View style={styles.lineMain}>
-        <Text style={styles.lineProject} numberOfLines={1}>{session.title || session.project || session.name}</Text>
+        <Text style={styles.lineProject} numberOfLines={1}>{own(session.title || session.project || session.name)}</Text>
         <Text style={styles.lineMeta} numberOfLines={1}>{session.title ? `${session.project} · ${meta}` : meta}</Text>
       </View>
       <Text style={styles.age}>{duration(now - (session.status === 'busy' && session.turnStartedAt ? session.turnStartedAt : session.since))}</Text>
@@ -524,7 +525,7 @@ export function ClaudeWidget({ connected, face = 'cards' }: { connected: boolean
           <Dot session={session} colors={colors} />
           <Text style={styles.mark}>{session.tool === 'claude' ? '✳' : toolName(session.tool)}</Text>
           <View style={styles.lineMain}>
-            <Text style={styles.lineProject} numberOfLines={1}>{session.title || session.project || 'Session'}</Text>
+            <Text style={styles.lineProject} numberOfLines={1}>{own(session.title || session.project) ?? 'Session'}</Text>
             <Text style={styles.lineMeta} numberOfLines={1}>{metaOf(session)}</Text>
           </View>
           <Text style={styles.age}>{duration(now - (session.since ?? session.updated) * 1000)}</Text>

@@ -12,6 +12,7 @@ import { PRAYERS, prayerTimes } from './prayer-times';
 import { useStyles, useTheme } from './theme';
 import { fade } from './wallpaper';
 import { useInnerFill } from './widget-fill';
+import { own } from './translate';
 
 // Productivity and system tiles (PhoneBox parity, group D). The first half lives on the phone alone; the second asks
 // the PC (pc-companion/src-tauri/src/productivity) and runs only what was set up there, by id.
@@ -535,14 +536,14 @@ function Agenda({ on }: { on: boolean }) {
   if (!data.configured) return <Shell title="Agenda"><PcStatus connected retry={retry} empty="Add a calendar's ICS address in Open Dock › Settings › Productivity" /></Shell>;
   const next = events.find((event) => !event.allDay) ?? events[0];
   if (style === 'next') return <Shell title="Next up">{next ? <View style={styles.center}>
-    <Text style={[styles.headline, { fontSize: Math.round(18 * scale) }]} numberOfLines={2}>{next.title}</Text>
+    <Text style={[styles.headline, { fontSize: Math.round(18 * scale) }]} numberOfLines={2}>{own(next.title)}</Text>
     <Text style={[styles.small, { color: colors.accent, fontWeight: '600' }]}>{when(next)}</Text>
     {next.location ? <Text style={styles.faint} numberOfLines={1}>{next.location}</Text> : null}
   </View> : <View style={styles.center}><Text style={styles.muted}>Nothing coming up</Text></View>}</Shell>;
   return <Shell title="Agenda"><ErrorLine error={data.errors[0]} />
     <ScrollView style={styles.fill} nestedScrollEnabled showsVerticalScrollIndicator={false}>{events.length ? events.slice(0, 30).map((event, index) => <View key={`${event.start}-${index}`} style={[styles.row, styles.story]}>
       <View style={[local.stripe, { backgroundColor: /^#[0-9a-f]{6}$/i.test(event.color) ? event.color : colors.accent }]} />
-      <View style={styles.grow}><Text style={styles.small} numberOfLines={1}>{event.title}</Text><Text style={styles.faint} numberOfLines={1}>{when(event)}{event.location ? ` · ${event.location}` : ''}</Text></View>
+      <View style={styles.grow}><Text style={styles.small} numberOfLines={1}>{own(event.title)}</Text><Text style={styles.faint} numberOfLines={1}>{when(event)}{event.location ? ` · ${event.location}` : ''}</Text></View>
     </View>) : <Text style={styles.muted}>Nothing in the next two weeks</Text>}</ScrollView>
   </Shell>;
 }

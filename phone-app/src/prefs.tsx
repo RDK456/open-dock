@@ -10,16 +10,16 @@ export const TURNS = ['Fling', 'Slide', 'Flip', 'Zoom', 'Cube', 'Stack', 'Fade',
 export const ARRIVALS = ['Auto', 'Deal', 'Drop', 'Spin', 'Scatter', 'Wave', 'Pop'] as const;
 export const PRESSES = ['Auto', 'Ripple', 'Shockwave', 'Jelly', 'Glow'] as const;
 /** How a page changes, how keys arrive on it, and what a pressed key does. */
-export type Prefs = { haptics: boolean; motion: boolean; turn: (typeof TURNS)[number]; arrive: (typeof ARRIVALS)[number]; press: (typeof PRESSES)[number] };
+export type Prefs = { haptics: boolean; motion: boolean; turn: (typeof TURNS)[number]; arrive: (typeof ARRIVALS)[number]; press: (typeof PRESSES)[number]; /** '' follows the phone. */ language: string };
 const oneOf = <T extends string>(options: readonly T[], value: unknown) => options.find((option) => option === value) ?? options[0];
 const KEY = 'opendock.prefs';
-const DEFAULTS: Prefs = { haptics: true, motion: true, turn: 'Fling', arrive: 'Auto', press: 'Auto' };
+const DEFAULTS: Prefs = { haptics: true, motion: true, turn: 'Fling', arrive: 'Auto', press: 'Auto', language: '' };
 
 function read(): Prefs {
   try {
     const saved = JSON.parse(Storage.getItemSync(KEY) ?? '{}') as Partial<Prefs>;
     // The page change had a place of its own before.
-    return { haptics: saved.haptics !== false, motion: saved.motion !== false, turn: oneOf(TURNS, saved.turn ?? Storage.getItemSync('opendock.swipe')), arrive: oneOf(ARRIVALS, saved.arrive), press: oneOf(PRESSES, saved.press) };
+    return { haptics: saved.haptics !== false, motion: saved.motion !== false, turn: oneOf(TURNS, saved.turn ?? Storage.getItemSync('opendock.swipe')), arrive: oneOf(ARRIVALS, saved.arrive), press: oneOf(PRESSES, saved.press), language: typeof saved.language === 'string' ? saved.language : '' };
   } catch {
     return DEFAULTS;
   }

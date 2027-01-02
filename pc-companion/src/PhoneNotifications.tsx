@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { own } from "./i18n/translate";
 
 type Note = { key: string; app: string; title: string; text: string; canReply: boolean };
 
@@ -28,8 +29,8 @@ export function PhoneNotifications() {
   return <div className="phone-notes">
     {notes.map((note) => <article key={note.key} className="phone-note">
       <small>{note.app}</small>
-      <strong>{note.title}</strong>
-      <p>{note.text}</p>
+      <strong>{own(note.title)}</strong>
+      <p>{own(note.text)}</p>
       {note.canReply ? <form onSubmit={(event) => { event.preventDefault(); send(note.key); }}>
         <input value={drafts[note.key] ?? ""} onChange={(event) => setDrafts((all) => ({ ...all, [note.key]: event.target.value }))} placeholder="Reply" aria-label={`Reply to ${note.title || note.app}`} />
         <button type="submit" className="secondary-button">Send</button>

@@ -10,6 +10,7 @@ import { useInnerFill } from './widget-fill';
 import { useBands } from './audio-bands';
 import { isVisualizer, Visualizer } from './visualizer';
 import { readAudioState, readService, str, type AudioState, type Device, type Pad, type Service, type Track } from './audio-state';
+import { own } from './translate';
 
 
 /** The audio deck's state, read every `every` ms while shown, and a way to act on it. */
@@ -390,16 +391,16 @@ function ServiceFace({ service, face, live, ask }: { service: 'spotify' | 'plex'
   if (face === 'favorite') {
     return <Frame title={title} error={error}>{state.current ? <View style={styles.buttons}>
       {cover(state.current, 56)}
-      <Text style={styles.rowTitle} numberOfLines={1}>{state.current.name}</Text>
-      {state.current.artist ? <Text style={styles.small} numberOfLines={1}>{state.current.artist}</Text> : null}
+      <Text style={styles.rowTitle} numberOfLines={1}>{own(state.current.name)}</Text>
+      {state.current.artist ? <Text style={styles.small} numberOfLines={1}>{own(state.current.artist)}</Text> : null}
       <Chip label="Save to your library" onPress={() => void act('favorite')} icon={<Heart size={16} color={colors.text} />} />
     </View> : <Empty text="Nothing is playing on Spotify" />}</Frame>;
   }
   return <Frame title={title} error={error ?? state.error}>
-    {state.current ? <View style={[styles.row, styles.rowHead, fill]}>{cover(state.current, 36)}<View style={styles.fill}><Text style={styles.rowTitle} numberOfLines={1}>{state.current.name}</Text>{state.current.artist ? <Text style={styles.small} numberOfLines={1}>{state.current.artist}</Text> : null}</View></View> : null}
+    {state.current ? <View style={[styles.row, styles.rowHead, fill]}>{cover(state.current, 36)}<View style={styles.fill}><Text style={styles.rowTitle} numberOfLines={1}>{own(state.current.name)}</Text>{state.current.artist ? <Text style={styles.small} numberOfLines={1}>{own(state.current.artist)}</Text> : null}</View></View> : null}
     {state.queue.length === 0 ? <Empty text="Nothing is queued" /> : <ScrollView style={styles.fill} contentContainerStyle={styles.list} nestedScrollEnabled showsVerticalScrollIndicator={false}>
       {state.queue.map((track, index) => <Pressable key={`${track.id}-${index}`} style={[styles.row, styles.rowHead, fill]} onPress={() => void act('play-queued', track.id)} accessibilityRole="button" accessibilityLabel={`Play ${track.name}`}>
-        {cover(track, 28)}<View style={styles.fill}><Text style={styles.rowTitle} numberOfLines={1}>{track.name}</Text>{track.artist ? <Text style={styles.small} numberOfLines={1}>{track.artist}</Text> : null}</View>
+        {cover(track, 28)}<View style={styles.fill}><Text style={styles.rowTitle} numberOfLines={1}>{own(track.name)}</Text>{track.artist ? <Text style={styles.small} numberOfLines={1}>{own(track.artist)}</Text> : null}</View>
       </Pressable>)}
     </ScrollView>}
   </Frame>;

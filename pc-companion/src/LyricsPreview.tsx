@@ -3,6 +3,7 @@ import { activeLineAt, fetchLyrics, isGapLine, lyricLineOpacity, lyricsLayout, l
 import { widgetBlockSize, type WidgetSurface } from './now-playing-layout';
 import { useElementSize } from './useElementSize';
 import { useTheme } from './theme';
+import { own } from './i18n/translate';
 
 type PreviewMedia = { title?: string | null; artist?: string | null; album?: string | null; playbackState: string; positionMs?: number | null; durationMs?: number | null; playbackRate?: number | null };
 
@@ -80,7 +81,7 @@ export function LyricsPreview({ media, surface, columns, rows, columnSpan, rowSp
             }}>{isGapLine(line) ? <span className={`lyrics-preview-dots${index === active ? ' breathing' : ''}`} style={{ fontSize: layout.fontSize * 0.42 }}><i /><i /><i /></span> : line.text}</p>;
           })}
         </div>
-        : lyrics.kind === 'plain' ? <div className="lyrics-preview-plain" style={{ fontSize: layout.messageSize * 1.05, padding: layout.messageSize }}>{lyrics.text}</div>
+        : lyrics.kind === 'plain' ? <div className="lyrics-preview-plain" style={{ fontSize: layout.messageSize * 1.05, padding: layout.messageSize }}>{own(lyrics.text)}</div>
         : lyrics.kind === 'instrumental' ? dots('Instrumental')
         : message(lyrics.kind === 'error' ? 'Lyrics unavailable' : 'No lyrics found')}
     </div>

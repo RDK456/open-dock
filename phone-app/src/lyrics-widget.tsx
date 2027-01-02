@@ -10,6 +10,7 @@ import { ChevronLeft, Minus, Plus, RefreshCw, Search, X } from 'lucide-react-nat
 import { LyricsFinder } from './lyrics-finder';
 import { SolidGround, useStyles, useTheme, type Colors } from './theme';
 import { IDLE_MS } from './web-widget-lifecycle';
+import { own } from './translate';
 
 // ponytail: one fixed lead for every setup; make it a setting if lines feel early or late on some PCs.
 const LYRICS_LEAD_MS = 250;
@@ -478,7 +479,7 @@ function SyncedLyrics({ lines, media, active, width, height, canSeek, seekMedia,
         <Pressable disabled={!canSeek || gap} onPress={() => seekTo(line)} onLongPress={onLongPress} accessibilityRole={canSeek && !gap ? 'button' : undefined} accessibilityLabel={gap ? 'Instrumental' : line.text}>
           {gap
             ? <GapDots size={fontSize * 0.42} active={index === shown} rate={rate} startMs={line.timeMs} endMs={lines[index + 1]?.timeMs ?? line.timeMs + NEUTRAL_GAP_MS} now={now} clock={`${media.positionMs}:${rate}:${tick}:${offsetMs}`} reduceMotion={reduceMotion} />
-            : <Text allowFontScaling={false} style={[styles.line, { fontSize, lineHeight: fontSize * 1.25 }]}>{line.text}</Text>}
+            : <Text allowFontScaling={false} style={[styles.line, { fontSize, lineHeight: fontSize * 1.25 }]}>{own(line.text)}</Text>}
         </Pressable>
       </Animated.View>;
     })}
@@ -602,7 +603,7 @@ export function LyricsWidget({ media, connected, focused, seekMedia }: { media: 
   else if (lines) content = <SyncedLyrics key={`${key}:${picked ? `${picked.firstMs}:${picked.lastMs}` : 'auto'}`} lines={lines} media={media} active={active} width={width} height={height} canSeek={canSeek} seekMedia={seekMedia} onLongPress={showDebug} offsetMs={choice.offsetMs} onNudge={nudge} onResetOffset={resetOffset} />;
   else if (lyrics.kind === 'plain') content = <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: messageSize }}>
     {versions.length > 0 ? <Text allowFontScaling={false} style={[styles.plainHint, { fontSize: messageSize * 0.8 }]}>Not synced to this video · long-press to pick a timing</Text> : null}
-    <Text allowFontScaling={false} onLongPress={showDebug} style={[styles.plain, { fontSize: messageSize * 1.05, lineHeight: messageSize * 1.55 }]}>{lyrics.text}</Text>
+    <Text allowFontScaling={false} onLongPress={showDebug} style={[styles.plain, { fontSize: messageSize * 1.05, lineHeight: messageSize * 1.55 }]}>{own(lyrics.text)}</Text>
   </ScrollView>;
   else if (lyrics.kind === 'instrumental') content = <BreathingDots size={messageSize * 0.5} label="Instrumental" labelSize={messageSize} />;
   else content = <Message title={lyrics.kind === 'error' ? 'Lyrics unavailable' : 'No lyrics found'} size={messageSize} />;

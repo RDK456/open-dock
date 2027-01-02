@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../i18n';
 import { useEffect, useMemo } from 'react';
 import { recordCrashes } from '../phone-shortcuts';
 import { PhoneAlertFlash } from '../phone-alert';
@@ -10,6 +11,7 @@ import { FirstRunTour } from '../first-run';
 import { SetupPicker } from '../setup-picker';
 import { ConnectionProvider } from '../connection';
 import { HandsFreeProvider } from '../hands-free';
+import { usePrefs } from '../prefs';
 import { setLyricsUserAgent } from '../lyrics';
 import { useTheme } from '../theme';
 import { lockOrientation } from '../wallpaper';
@@ -22,6 +24,9 @@ recordCrashes();
 
 export default function RootLayout() {
   const { colors, scheme } = useTheme();
+  const { language } = usePrefs();
+  // Before anything below is drawn; the key draws it all again in the new language.
+  useMemo(() => chooseLanguage(language), [language]);
   // The navigation container's own colors follow the look too, so a screen change never flashes the other one.
   const navigationTheme = useMemo(() => {
     const base = scheme === 'light' ? DefaultTheme : DarkTheme;
@@ -31,7 +36,7 @@ export default function RootLayout() {
   useEffect(() => { void SystemUI.setBackgroundColorAsync(colors.bg); }, [colors.bg]);
   useEffect(() => { void lockOrientation(); }, []);
   return (
-    <ThemeProvider value={navigationTheme}>
+    <ThemeProvider key={language} value={navigationTheme}>
       <ConnectionProvider>
         <HandsFreeProvider>
           <StatusBar style="auto" />

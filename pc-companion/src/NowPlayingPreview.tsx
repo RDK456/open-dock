@@ -1,6 +1,7 @@
 import { Music, Pause, Play, SkipBack, SkipForward, Volume2 } from 'lucide-react';
 import { nowPlayingLayout, widgetBlockSize, type WidgetSurface } from './now-playing-layout';
 import { useElementSize } from './useElementSize';
+import { own } from './i18n/translate';
 
 // Used until a phone reports its widget area: an iPhone Pro Max in landscape on a widget-only page.
 export const REFERENCE_WIDGET_SURFACE: WidgetSurface = { width: 790, height: 385, gap: 10, inset: 5, fixedRowHeight: null };
@@ -31,9 +32,9 @@ export function NowPlayingPreview({ media, face, surface, columns, rows, columnS
       <div className="now-playing-preview-content" style={{ flexDirection: stacked ? 'column' : 'row', padding: layout.padding, gap: layout.gap, ...(cover ? { justifyContent: 'flex-end' } : {}) }}>
         {cover || face === 'minimal' ? null : <span className={`now-playing-preview-art ${face === 'vinyl' ? 'vinyl' : ''}`} style={{ width: layout.artSize, height: layout.artSize, borderRadius: face === 'vinyl' ? '50%' : artRadius }}>{media.artworkDataUrl ? <img src={media.artworkDataUrl} alt="" /> : <Music size={Math.max(12, layout.artSize * 0.43)} />}</span>}
         <div className={`now-playing-preview-copy ${cover ? 'over' : ''}`} style={{ gap: layout.gap, textAlign, ...(stacked || cover ? { width: '100%' } : { flex: 1 }) }}>
-          <strong style={{ fontSize: layout.titleSize, lineHeight: 1.25 }}>{media.title || media.artist || 'No media'}</strong>
-          {on('detail') ? <small style={{ fontSize: layout.detailSize, lineHeight: 1.3 }}>{supportingText}</small> : null}
-          {on('album') && media.album && media.album !== supportingText ? <small className="now-playing-preview-album" style={{ fontSize: layout.detailSize, lineHeight: 1.3 }}>{media.album}</small> : null}
+          <strong style={{ fontSize: layout.titleSize, lineHeight: 1.25 }}>{own(media.title || media.artist) ?? 'No media'}</strong>
+          {on('detail') ? <small style={{ fontSize: layout.detailSize, lineHeight: 1.3 }}>{own(supportingText)}</small> : null}
+          {on('album') && media.album && media.album !== supportingText ? <small className="now-playing-preview-album" style={{ fontSize: layout.detailSize, lineHeight: 1.3 }}>{own(media.album)}</small> : null}
           {on('progress') ? <span className="now-playing-preview-progress" style={{ height: layout.barHeight + 2 }}><i style={{ height: layout.barHeight }}><i style={{ width: `${duration ? position / duration * 100 : 0}%` }} /></i></span> : null}
           {on('times') && duration ? <span className="now-playing-preview-times" style={{ fontSize: layout.timeSize, lineHeight: 1.3 }}><small>{timeLabel(position)}</small><small>{timeLabel(duration)}</small></span> : null}
           {on('controls') ? <span className="now-playing-preview-controls" style={{ height: layout.primaryControlSize, gap: layout.gap * 1.3 }}>

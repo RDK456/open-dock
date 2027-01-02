@@ -6,6 +6,7 @@ import { Pressable } from './motion';
 import { haptic, usePrefs } from './prefs';
 import { useStyles, type Colors } from './theme';
 import { useInnerFill } from './widget-fill';
+import { own } from './translate';
 
 // The PC's recent copies as a tile on the deck. Four looks (`face`) and three ways to scroll (`scroll`).
 // Tapping a clip puts it back on the PC's clipboard.
@@ -147,7 +148,7 @@ export function ClipboardWidget({ connected, focused, face, scroll, color, immer
           {items.map((clip, index) => (
             <View key={clip.id} style={{ width: pageWidth }}>
               {clipButton(clip, <>
-                <Text numberOfLines={immersive ? 9 : 6} style={[styles.focusText, immersive && styles.focusTextBig]}>{clip.text}</Text>
+                <Text numberOfLines={immersive ? 9 : 6} style={[styles.focusText, immersive && styles.focusTextBig]}>{own(clip.text)}</Text>
                 <Text style={styles.meta}>{ago(clip.atMs, now)} · {index + 1} of {items.length} · tap: PC · hold: phone</Text>
               </>, styles.focusPage)}
             </View>
@@ -162,15 +163,15 @@ export function ClipboardWidget({ connected, focused, face, scroll, color, immer
           contentContainerStyle={look === 'chips' ? styles.chipsWrap : styles.stack}>
           {items.map((clip) => look === 'list'
             ? clipButton(clip, <>
-              <Text numberOfLines={1} style={styles.rowText}>{squeeze(clip.text)}</Text>
+              <Text numberOfLines={1} style={styles.rowText}>{own(squeeze(clip.text))}</Text>
               <Text style={styles.time}>{ago(clip.atMs, now)}</Text>
             </>, [styles.row, fill])
             : look === 'cards'
               ? clipButton(clip, <>
-                <Text numberOfLines={3} style={styles.cardText}>{clip.text.trim()}</Text>
+                <Text numberOfLines={3} style={styles.cardText}>{own(clip.text.trim())}</Text>
                 <Text style={styles.meta}>{ago(clip.atMs, now)}</Text>
               </>, [styles.card, fill])
-              : clipButton(clip, <Text numberOfLines={1} style={styles.chipText}>{squeeze(clip.text)}</Text>, [styles.chip, fill]))}
+              : clipButton(clip, <Text numberOfLines={1} style={styles.chipText}>{own(squeeze(clip.text))}</Text>, [styles.chip, fill]))}
         </ScrollView>
       );
     }

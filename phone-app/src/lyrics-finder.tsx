@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Search } from 'lucide-react-native';
 import type { SystemMediaState } from './connection';
 import { guessFields, searchEntries, type EntryFields, type EntryList, type LyricsEntry } from './lyrics';
 import { useStyles, useTheme, type Colors } from './theme';
+import { own } from './translate';
 
 // The Find lyrics screen, shown in the lyrics details modal: search LRCLIB for a song, see every matching
 // entry with its length and timing, preview one, and use it for this song. The entry Open Dock would pick is
@@ -77,7 +78,7 @@ export function LyricsFinder({ media, pickedId, shown, onUse, onAutomatic }: Fin
   const editing = status === 'form' || status === 'error';
   return <ScrollView ref={scroller} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentInsetAdjustmentBehavior="never" bounces={false} overScrollMode="never" indicatorStyle="white">
     {preview ? <Preview entry={preview} media={media} inUse={inUse(preview)} onBack={() => setPreview(null)} onUse={() => onUse(preview)} /> : <>
-      <Text style={styles.playing} numberOfLines={2}>Playing: <Text style={styles.playingTitle}>{media.title ?? 'unknown'}</Text>{media.durationMs ? ` · ${length(media.durationMs)}` : ''}</Text>
+      <Text style={styles.playing} numberOfLines={2}>Playing: <Text style={styles.playingTitle}>{own(media.title ?? 'unknown')}</Text>{media.durationMs ? ` · ${length(media.durationMs)}` : ''}</Text>
 
       {editing ? <View style={styles.card}>
         <Text style={styles.label}>Song</Text>
@@ -160,7 +161,7 @@ function EntryRow({ entry, recommended, closest, reason, inUse, onPress }: { ent
   const subtitle = [entry.artist, entry.album].filter(Boolean).join(' · ');
   return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${entry.title}, ${subtitle}${recommended ? ', recommended' : ''}${inUse ? ', in use' : ''}`} style={({ pressed }) => [styles.row, recommended && styles.rowRecommended, pressed && styles.pressed]}>
     <View style={styles.rowTitle}>
-      <Text style={styles.rowName} numberOfLines={1}>{entry.title}</Text>
+      <Text style={styles.rowName} numberOfLines={1}>{own(entry.title)}</Text>
       <ChevronRight size={16} color={colors.faint} />
     </View>
     {subtitle ? <Text style={styles.rowSub} numberOfLines={1}>{subtitle}</Text> : null}
@@ -182,14 +183,14 @@ function Preview({ entry, media, inUse, onBack, onUse }: { entry: LyricsEntry; m
   return <>
     <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to results" style={styles.back}><ChevronLeft size={16} color={colors.muted} /><Text style={styles.backText}>Results</Text></Pressable>
     <View style={styles.card}>
-      <Text style={styles.rowName}>{entry.title}</Text>
+      <Text style={styles.rowName}>{own(entry.title)}</Text>
       <Text style={styles.rowSub}>{[entry.artist, entry.album].filter(Boolean).join(' · ')}</Text>
       <Tags entry={entry} inUse={inUse} />
     </View>
     <View style={styles.card}>
       {entry.preview.length > 0 ? entry.preview.map((line, index) => <View key={index} style={styles.lyricRow}>
         {line.timeMs !== undefined ? <Text style={styles.lyricTime}>{clock(line.timeMs)}</Text> : null}
-        <Text style={styles.lyric}>{line.text}</Text>
+        <Text style={styles.lyric}>{own(line.text)}</Text>
       </View>) : <Text style={styles.cardText}>This entry is marked instrumental, so it has no lyrics.</Text>}
       {entry.lineCount > entry.preview.length ? <Text style={styles.cardText}>…</Text> : null}
     </View>

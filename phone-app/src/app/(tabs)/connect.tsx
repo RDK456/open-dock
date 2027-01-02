@@ -11,7 +11,7 @@ import { useStyles, useTheme, type Colors } from '../../theme';
 import { WebDavSection } from '../../webdav-section';
 import { NotificationsToPc } from '../../notifications-to-pc';
 import { ShortcutSettings } from '../../phone-shortcuts';
-import { AppearanceSection, FeelSection, MatchPcSection, PrivacySection, ScreenSettingsSection } from '../../screen-power';
+import { AppearanceSection, FeelSection, LanguageSection, MatchPcSection, PrivacySection, ScreenSettingsSection } from '../../screen-power';
 import { Entrance } from '../../prefs';
 import { AppUpdatesSection } from '../../app-updates';
 
@@ -283,6 +283,7 @@ export default function ConnectScreen() {
             <TextInput value={phoneName} onChangeText={setPhoneNameDraft} onSubmitEditing={() => void savePhoneName()} onBlur={() => void savePhoneName()} maxLength={40} placeholder="My phone" placeholderTextColor={colors.faint} autoCapitalize="words" returnKeyType="done" style={styles.input} accessibilityLabel="This phone's name" />
             <Text style={styles.portHint}>The PC lists this phone by this name.</Text>
           </View></Entrance>
+          <Entrance index={8}><LanguageSection /></Entrance>
           <Entrance index={8}><FeelSection /></Entrance>
           <Entrance index={9}><PrivacySection /></Entrance>
           <Entrance index={8}><ScreenSettingsSection /></Entrance>
@@ -295,7 +296,7 @@ export default function ConnectScreen() {
           {section === 'phone' && Platform.OS === 'android' ? <><NotificationsToPc /><ShortcutSettings /></> : null}
           {section === 'webdav' ? <Entrance index={1}><WebDavSection /></Entrance> : null}
 
-          <View style={styles.localNote}><ShieldCheck size={15} color={colors.muted} /><Text style={styles.localNoteText}>{connection?.transport === 'usb' ? 'Direct Android USB connection through authorized USB debugging.' : 'Direct connection over your local Wi-Fi. Use a trusted network.'}</Text></View>
+          <View style={styles.localNote}><ShieldCheck size={15} color={colors.muted} /><Text style={styles.localNoteText}>{connection?.secure ? 'Encrypted with your pairing key. Sound streaming, the phone camera and file sharing are not encrypted, so use a trusted network for those.' : connection?.transport === 'usb' ? 'Direct Android USB connection through authorized USB debugging.' : 'Direct connection over your local Wi-Fi. Use a trusted network.'}</Text></View>
           {section === 'pc' && !permission?.granted && !scanning && <View style={styles.permissionNote}><Camera size={14} color={colors.faint} /><Text style={styles.permissionText}>Camera access is only used to scan the pairing code.</Text></View>}
         </ScrollView>
       </KeyboardAvoidingView>

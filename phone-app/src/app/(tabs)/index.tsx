@@ -43,6 +43,7 @@ import { TabBarHiddenContext } from '../../navigation/tab-bar-context';
 import { useTabBarClearance } from '../../tab-inset';
 import { MediaToastView, PlayerSheet, SourceChip, useMediaSource } from '../../media-source';
 import { playerColor, type PlayersState } from '../../media-players';
+import { own } from '../../translate';
 // Breathing room around every widget's content, so it stays centred in a tile that is a little off-size.
 const WIDGET_PAD = 8;
 // Widget keys inset their content by a 1 px border plus that padding.
@@ -392,9 +393,9 @@ function NowPlayingWidget({ media, face, connected, sendCommand, sendVolume, see
     <View style={[styles.nowPlayingContent, { flexDirection: stacked ? 'column' : 'row', padding: layout.padding, gap: layout.gap }, cover && { justifyContent: 'flex-end' }]}>
       {cover || face === 'minimal' ? null : look === 'faceplate' && (!face || face === 'standard') && hasTrack ? <DotTime text={mediaTimeLabel(scrubPosition ?? currentPosition)} color={colors.accent} size={layout.artSize * 0.55} maxWidth={layout.artSize} /> : face === 'vinyl' ? <Vinyl size={layout.artSize} art={media.artworkDataUrl} spinning={media.playbackState === 'playing'} /> : media.artworkDataUrl ? <Image source={{ uri: media.artworkDataUrl }} style={[styles.nowPlayingArtwork, { width: layout.artSize, height: layout.artSize, borderRadius: artRadius }]} resizeMode="cover" /> : <View style={[styles.nowPlayingFallback, { width: layout.artSize, height: layout.artSize, borderRadius: artRadius }]}><Music size={Math.max(12, layout.artSize * 0.43)} color={colors.blue} strokeWidth={1.7} /></View>}
       <View style={[styles.nowPlayingColumn, cover || stacked ? styles.nowPlayingColumnStacked : styles.nowPlayingColumnRow, { gap: layout.gap }, cover && styles.nowPlayingOver]}>
-        <Text allowFontScaling={false} numberOfLines={1} style={[styles.nowPlayingTitle, { fontSize: layout.titleSize, lineHeight: layout.titleSize * 1.25, textAlign }]}>{hasTrack ? media.title || media.artist || media.album : 'No media'}</Text>
-        {on('detail') ? <Text allowFontScaling={false} numberOfLines={1} style={[styles.nowPlayingDetail, { fontSize: layout.detailSize, lineHeight: layout.detailSize * 1.3, textAlign }]}>{supportingText}</Text> : null}
-        {on('album') && media.album && media.album !== supportingText ? <Text allowFontScaling={false} numberOfLines={1} style={[styles.nowPlayingAlbum, { fontSize: layout.detailSize, lineHeight: layout.detailSize * 1.3, textAlign }]}>{media.album}</Text> : null}
+        <Text allowFontScaling={false} numberOfLines={1} style={[styles.nowPlayingTitle, { fontSize: layout.titleSize, lineHeight: layout.titleSize * 1.25, textAlign }]}>{hasTrack ? own(media.title || media.artist || media.album) : 'No media'}</Text>
+        {on('detail') ? <Text allowFontScaling={false} numberOfLines={1} style={[styles.nowPlayingDetail, { fontSize: layout.detailSize, lineHeight: layout.detailSize * 1.3, textAlign }]}>{own(supportingText)}</Text> : null}
+        {on('album') && media.album && media.album !== supportingText ? <Text allowFontScaling={false} numberOfLines={1} style={[styles.nowPlayingAlbum, { fontSize: layout.detailSize, lineHeight: layout.detailSize * 1.3, textAlign }]}>{own(media.album)}</Text> : null}
         {on('progress') ? canSeek
           // Seeks once on release; the time label follows the finger while dragging.
           ? <ScrubBar value={progress} disabled={false} height={layout.barHeight + 2} trackHeight={layout.barHeight} knobSize={Math.max(12, layout.barHeight * 3)} hitSlop={{ top: 12, bottom: 12 }} accessibilityLabel="Playback position" accessibilityValue={{ min: 0, max: Math.round(duration / 1000), now: Math.round((scrubPosition ?? currentPosition) / 1000) }} accessibilityStep={Math.min(1, 10_000 / duration)} onScrub={(next) => setScrubPosition(next * duration)} onCommit={(next) => {

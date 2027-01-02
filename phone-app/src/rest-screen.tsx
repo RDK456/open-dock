@@ -7,6 +7,7 @@ import { useIdlePhotos } from './idle-photos';
 import { haptic, motionOn } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
 import { WebWidgetLayer } from './web-widgets';
+import { own } from './translate';
 
 /** The time, renewed on the minute, so nothing wakes every second. */
 function useMinute(on = true) {
@@ -66,7 +67,7 @@ function Face({ face }: { face: string }) {
   const inset = Math.round(Math.min(w, h) * 0.08);
   return <>
     <WebWidgetLayer widgets={[{ id: `rest-${face}`, kind: 'clock', face, panel: colors.bg, x: inset, y: inset, width: w - 2 * inset, height: h - 2 * inset, full: { x: 0, y: 0, width: w, height: h, radius: 0 } }]} />
-    {media.playbackState === 'playing' && media.title ? <Text numberOfLines={1} style={styles.playing}>{media.title}{media.artist ? ` · ${media.artist}` : ''}</Text> : null}
+    {media.playbackState === 'playing' && media.title ? <Text numberOfLines={1} style={styles.playing}>{own(media.title + (media.artist ? ` · ${media.artist}` : ''))}</Text> : null}
   </>;
 }
 

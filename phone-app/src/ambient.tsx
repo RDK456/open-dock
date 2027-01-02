@@ -4,6 +4,7 @@ import { Music, Pause, Play, SkipBack, SkipForward } from 'lucide-react-native';
 import { useMediaState, usePcConnection } from './connection';
 import { Pressable } from './motion';
 import { useStyles, useTheme, type Colors } from './theme';
+import { own } from './translate';
 
 /**
  * The deck's resting screen: a big clock and date and what the PC is playing, in the chosen look's colours
@@ -43,8 +44,8 @@ export function AmbientView({ onWake }: { onWake: () => void }) {
             {media.artworkDataUrl
               ? <Image source={{ uri: media.artworkDataUrl }} style={{ width: art, height: art, borderRadius: Math.min(design.radius ?? 12, art / 6) }} accessibilityIgnoresInvertColors />
               : <View style={[styles.artEmpty, { width: art, height: art, borderRadius: Math.min(design.radius ?? 12, art / 6) }]}><Music size={art * 0.35} color={colors.muted} strokeWidth={1.4} /></View>}
-            <Text numberOfLines={1} style={[styles.title, { fontFamily: design.font }]}>{media.title}</Text>
-            {media.artist ? <Text numberOfLines={1} style={[styles.artist, { fontFamily: design.font }]}>{media.artist}</Text> : null}
+            <Text numberOfLines={1} style={[styles.title, { fontFamily: design.font }]}>{own(media.title)}</Text>
+            {media.artist ? <Text numberOfLines={1} style={[styles.artist, { fontFamily: design.font }]}>{own(media.artist)}</Text> : null}
             <View style={styles.controls}>
               <Pressable onPress={() => sendMediaCommand('previous_track')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Previous track" style={[styles.control, { width: control, height: control }]}><SkipBack size={control * 0.42} color={colors.text} strokeWidth={1.8} /></Pressable>
               <Pressable onPress={() => sendMediaCommand('play_pause')} hitSlop={8} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} style={[styles.control, styles.play, { width: control * 1.25, height: control * 1.25 }]}>

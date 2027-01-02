@@ -6,6 +6,7 @@ import { Pressable } from './motion';
 import { Entrance, haptic, usePrefs } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
 import { useInnerFill } from './widget-fill';
+import { own } from './translate';
 
 /** A dock icon that springs up while pressed, like a dock bar. */
 function DockIcon({ icon, label, onPress, size }: { icon: ReactNode; label: string; onPress: () => void; size: number }) {
@@ -68,7 +69,7 @@ export function WindowsWidget({ connected, focused, face = 'grid' }: { connected
         {windows.map((window, index) => <Entrance key={window.id} index={index}>
           <Pressable style={[styles.row, fill]} onPress={() => choose(window)} accessibilityRole="button" accessibilityLabel={`Switch to ${window.title}`}>
             {iconOf(window, 22)}
-            <View style={styles.rowText}><Text style={styles.rowTitle} numberOfLines={1}>{window.title}</Text><Text style={styles.rowApp} numberOfLines={1}>{window.app}</Text></View>
+            <View style={styles.rowText}><Text style={styles.rowTitle} numberOfLines={1}>{own(window.title)}</Text><Text style={styles.rowApp} numberOfLines={1}>{window.app}</Text></View>
           </Pressable>
         </Entrance>)}
       </ScrollView>
@@ -76,7 +77,7 @@ export function WindowsWidget({ connected, focused, face = 'grid' }: { connected
         {windows.map((window, index) => <Entrance key={window.id} index={index}>
           <Pressable style={[styles.tile, fill, { width: size }]} onPress={() => choose(window)} accessibilityRole="button" accessibilityLabel={`Switch to ${window.title}`}>
             {iconOf(window, 30)}
-            <Text style={styles.label} numberOfLines={1}>{window.title}</Text>
+            <Text style={styles.label} numberOfLines={1}>{own(window.title)}</Text>
           </Pressable>
         </Entrance>)}
       </ScrollView>}

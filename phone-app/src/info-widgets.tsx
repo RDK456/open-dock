@@ -11,6 +11,7 @@ import { useInnerFill } from './widget-fill';
 import { fade } from './wallpaper';
 import { isProductivityFace, ProductivityFace } from './productivity-widgets';
 import { ServiceFace } from './services-widgets';
+import { own } from './translate';
 
 // Glanceable deck tiles. Each reads its own data: weather, news, stocks and scores come straight from free,
 // key-less public sources, so the PC does not need to be connected. What you type (city, symbols, ...) stays on this phone.
@@ -194,12 +195,12 @@ function News({ on }: { on: boolean }) {
     {style === 'headline' ? null : <Chips options={FEEDS.map(([name]) => name)} value={feed} onPick={(index) => save({ feed: index })} />}
     {!data ? <Status error={error} retry={retry} />
       : style === 'headline' ? <Pressable style={styles.pageArea} onPress={next} onLongPress={() => { if (story) openLink(story.link); }} accessibilityRole="button" accessibilityHint="Tap for the next story, hold to read">
-        <Text style={[styles.headline, { fontSize: Math.round(18 * scale), lineHeight: Math.round(24 * scale) }]} numberOfLines={5}>{story?.title}</Text>
+        <Text style={[styles.headline, { fontSize: Math.round(18 * scale), lineHeight: Math.round(24 * scale) }]} numberOfLines={5}>{own(story?.title)}</Text>
         <Text style={styles.faint}>{page + 1} / {data.length} · hold to read</Text>
       </Pressable>
       : <ScrollView style={styles.fill} showsVerticalScrollIndicator={false} nestedScrollEnabled>
         {data.map((item, index) => <Pressable key={`${index}-${item.link}`} style={style === 'compact' ? styles.storyCompact : styles.story} onPress={() => openLink(item.link)} accessibilityRole="link">
-          <Text style={style === 'compact' ? styles.small : styles.storyText} numberOfLines={style === 'compact' ? 1 : 2}>{item.title}</Text>
+          <Text style={style === 'compact' ? styles.small : styles.storyText} numberOfLines={style === 'compact' ? 1 : 2}>{own(item.title)}</Text>
         </Pressable>)}
       </ScrollView>}
   </Shell>;
@@ -487,7 +488,7 @@ function Reminders() {
       {shown.length === 0 ? <Text style={styles.muted}>Nothing to do</Text> : shown.map((item) => <View key={item.id} style={style === 'cards' ? [styles.reminderCard, fill] : styles.quoteRow}>
         <Pressable style={[styles.grow, styles.row, { gap: 8 }]} onPress={() => toggle(item)} accessibilityRole="checkbox" accessibilityState={{ checked: item.done }}>
           {item.done ? <CheckCircle2 size={16} color={colors.accent} /> : <Unchecked size={16} color={colors.faint} />}
-          <Text style={[styles.storyText, styles.grow, item.done && { textDecorationLine: 'line-through', color: colors.faint }]} numberOfLines={2}>{item.text}</Text>
+          <Text style={[styles.storyText, styles.grow, item.done && { textDecorationLine: 'line-through', color: colors.faint }]} numberOfLines={2}>{own(item.text)}</Text>
         </Pressable>
         {item.id.startsWith('pc:') ? null : <Pressable style={styles.gear} onPress={() => remove(item)} accessibilityRole="button" accessibilityLabel={`Delete ${item.text}`}><Trash2 size={14} color={colors.muted} /></Pressable>}
       </View>)}
@@ -580,13 +581,13 @@ function NextMeeting({ on }: { on: boolean }) {
   if (!events.length) return <Shell title="Next meeting"><View style={styles.center}><Text style={styles.muted}>Nothing in the next 7 days</Text></View></Shell>;
   if (style === 'list') return <Shell title="Coming up">
     <ScrollView style={styles.fill} showsVerticalScrollIndicator={false} nestedScrollEnabled>{events.map((event) => <View key={`${event.id}-${event.start}`} style={styles.story}>
-      <Text style={styles.storyText} numberOfLines={1}>{event.title}</Text>
+      <Text style={styles.storyText} numberOfLines={1}>{own(event.title)}</Text>
       <Text style={styles.faint} numberOfLines={1}>{when(event, now)}{event.where ? ` · ${event.where}` : ''}</Text>
     </View>)}</ScrollView>
   </Shell>;
   const next = events[0];
   return <Shell title="Next meeting"><View style={styles.center}>
-    <Text style={[styles.headline, { fontSize: Math.round(20 * scale), textAlign: 'center' }]} numberOfLines={3} adjustsFontSizeToFit>{next.title}</Text>
+    <Text style={[styles.headline, { fontSize: Math.round(20 * scale), textAlign: 'center' }]} numberOfLines={3} adjustsFontSizeToFit>{own(next.title)}</Text>
     <Text style={[styles.small, { color: colors.accent, fontWeight: '600' }]}>{when(next, now)}</Text>
     {next.where ? <Text style={styles.faint} numberOfLines={1}>{next.where}</Text> : null}
   </View></Shell>;

@@ -9,6 +9,7 @@ import { usePcConnection } from '../../connection';
 import { useHandsFree, type Heard } from '../../hands-free';
 import { useStyles, useTheme, type Colors } from '../../theme';
 import { useTabBarClearance } from '../../tab-inset';
+import { own } from '../../translate';
 
 const EXAMPLES = ['Open Spotify', 'Volume up', 'Next song', 'Search for weather', 'Type hello', 'Lock the PC', 'Take a screenshot', 'Open youtube.com'];
 
@@ -161,7 +162,7 @@ export default function VoiceScreen() {
           {EXAMPLES.map((example, at) => (
             <Entrance key={example} index={4 + at}>
               <Pressable style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]} disabled={!connected || busy} onPress={() => void run(example)} accessibilityRole="button">
-                <Text style={styles.chipText}>{example}</Text>
+                <Text style={styles.chipText}>{own(example)}</Text>
               </Pressable>
             </Entrance>
           ))}

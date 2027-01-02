@@ -1,0 +1,3608 @@
+{
+"Previous track":[
+"Pista anterior",
+"Faixa anterior",
+"Vorheriger Titel",
+"पिछला ट्रैक"
+],
+"Pause":[
+"Pausar",
+"Pausar",
+"Pause",
+"रोकें"
+],
+"Play":[
+"Reproducir",
+"Reproduzir",
+"Abspielen",
+"चलाएँ"
+],
+"Next track":[
+"Pista siguiente",
+"Próxima faixa",
+"Nächster Titel",
+"अगला ट्रैक"
+],
+"Camera":[
+"Cámara",
+"Câmera",
+"Kamera",
+"कैमरा"
+],
+"Use this phone as a webcam for your PC. Start it here, then open the Camera section on the PC.":[
+"Usa este teléfono como webcam del PC. Iníciala aquí y abre la sección Cámara en el PC.",
+"Use este celular como webcam do PC. Inicie aqui e abra a seção Câmera no PC.",
+"Nutze dieses Handy als Webcam für deinen PC. Starte sie hier und öffne dann am PC den Bereich Kamera.",
+"इस फ़ोन को PC का वेबकैम बनाएँ। यहाँ शुरू करें, फिर PC पर कैमरा सेक्शन खोलें।"
+],
+"Connect to your PC first.":[
+"Conéctate primero a tu PC.",
+"Conecte-se ao PC primeiro.",
+"Verbinde dich zuerst mit deinem PC.",
+"पहले अपने PC से कनेक्ट करें।"
+],
+"Stop camera":[
+"Detener cámara",
+"Parar câmera",
+"Kamera stoppen",
+"कैमरा बंद करें"
+],
+"Start camera":[
+"Iniciar cámara",
+"Iniciar câmera",
+"Kamera starten",
+"कैमरा शुरू करें"
+],
+"Paused":[
+"En pausa",
+"Pausado",
+"Pausiert",
+"रुका हुआ"
+],
+"Design":[
+"Diseño",
+"Design",
+"Design",
+"डिज़ाइन"
+],
+"This phone":[
+"Este teléfono",
+"Este celular",
+"Dieses Handy",
+"यह फ़ोन"
+],
+"Could not save the connection mode. Try again.":[
+"No se pudo guardar el modo de conexión. Inténtalo de nuevo.",
+"Não foi possível salvar o modo de conexão. Tente de novo.",
+"Der Verbindungsmodus konnte nicht gespeichert werden. Versuch es noch einmal.",
+"कनेक्शन मोड सेव नहीं हुआ। फिर कोशिश करें।"
+],
+"Allow camera access to scan the QR code.":[
+"Permite el acceso a la cámara para escanear el código QR.",
+"Permita o acesso à câmera para ler o código QR.",
+"Erlaube den Kamerazugriff, um den QR-Code zu scannen.",
+"QR कोड स्कैन करने के लिए कैमरा की अनुमति दें।"
+],
+"That QR code is not a valid Open Dock pairing code.":[
+"Ese código QR no es un código de emparejamiento de Open Dock.",
+"Esse código QR não é um código de pareamento do Open Dock.",
+"Das ist kein gültiger Kopplungscode von Open Dock.",
+"यह Open Dock का पेयरिंग कोड नहीं है।"
+],
+"No Open Dock PC answered on this Wi-Fi. Check that Open Dock is open on the PC, or scan its QR code.":[
+"Ningún PC con Open Dock respondió en esta Wi-Fi. Comprueba que Open Dock esté abierto en el PC o escanea su código QR.",
+"Nenhum PC com Open Dock respondeu neste Wi-Fi. Verifique se o Open Dock está aberto no PC ou leia o código QR.",
+"Kein PC mit Open Dock hat in diesem WLAN geantwortet. Prüfe, ob Open Dock am PC geöffnet ist, oder scanne den QR-Code.",
+"इस Wi-Fi पर कोई Open Dock PC नहीं मिला। देखें कि PC पर Open Dock खुला है, या उसका QR कोड स्कैन करें।"
+],
+"Enter the 6-digit PIN shown in Open Dock on the PC.":[
+"Introduce el PIN de 6 dígitos que muestra Open Dock en el PC.",
+"Digite o PIN de 6 dígitos mostrado no Open Dock no PC.",
+"Gib die 6-stellige PIN ein, die Open Dock am PC zeigt.",
+"PC पर Open Dock में दिख रहा 6 अंकों का PIN डालें।"
+],
+"That PIN is not right. Check the PIN in Open Dock on the PC; it changes after a few wrong tries.":[
+"Ese PIN no es correcto. Mira el PIN en Open Dock en el PC; cambia tras varios intentos fallidos.",
+"Esse PIN não está certo. Veja o PIN no Open Dock no PC; ele muda após algumas tentativas erradas.",
+"Diese PIN stimmt nicht. Sieh am PC in Open Dock nach; sie ändert sich nach einigen Fehlversuchen.",
+"यह PIN सही नहीं है। PC पर Open Dock में PIN देखें; कुछ गलत कोशिशों के बाद यह बदल जाता है।"
+],
+"Could not reach that PC. Try again.":[
+"No se pudo contactar con ese PC. Inténtalo de nuevo.",
+"Não foi possível acessar esse PC. Tente de novo.",
+"Dieser PC ist nicht erreichbar. Versuch es noch einmal.",
+"उस PC तक नहीं पहुँच सके। फिर कोशिश करें।"
+],
+"Settings":[
+"Ajustes",
+"Configurações",
+"Einstellungen",
+"सेटिंग्स"
+],
+"Connected to your PC":[
+"Conectado a tu PC",
+"Conectado ao PC",
+"Mit deinem PC verbunden",
+"आपके PC से कनेक्टेड"
+],
+"Connecting…":[
+"Conectando…",
+"Conectando…",
+"Verbinden…",
+"कनेक्ट हो रहा है…"
+],
+"Could not connect":[
+"No se pudo conectar",
+"Não foi possível conectar",
+"Verbindung fehlgeschlagen",
+"कनेक्ट नहीं हो सका"
+],
+"No PC connected":[
+"Ningún PC conectado",
+"Nenhum PC conectado",
+"Kein PC verbunden",
+"कोई PC कनेक्ट नहीं है"
+],
+"Connected by Android USB":[
+"Conectado por USB",
+"Conectado por USB",
+"Über Android-USB verbunden",
+"Android USB से कनेक्टेड"
+],
+"Reconnecting over USB…":[
+"Reconectando por USB…",
+"Reconectando por USB…",
+"Verbinde über USB neu…",
+"USB से फिर कनेक्ट हो रहा है…"
+],
+"Check the connection and confirm the PC app is running.":[
+"Revisa la conexión y que la app del PC esté abierta.",
+"Verifique a conexão e se o app do PC está aberto.",
+"Prüfe die Verbindung und ob die PC-App läuft.",
+"कनेक्शन देखें और पक्का करें कि PC ऐप चल रहा है।"
+],
+"Check the USB cable and that USB debugging is on, then tap Retry.":[
+"Revisa el cable USB y que la depuración USB esté activada, y toca Reintentar.",
+"Verifique o cabo USB e a depuração USB e toque em Tentar de novo.",
+"Prüfe das USB-Kabel und ob USB-Debugging an ist, und tippe dann auf Wiederholen.",
+"USB केबल और USB डीबगिंग देखें, फिर दोबारा कोशिश पर टैप करें।"
+],
+"Tap Retry when the PC is available.":[
+"Toca Reintentar cuando el PC esté disponible.",
+"Toque em Tentar de novo quando o PC estiver disponível.",
+"Tippe auf Wiederholen, wenn der PC erreichbar ist.",
+"PC उपलब्ध होने पर दोबारा कोशिश पर टैप करें।"
+],
+"Scan the code on the PC to connect.":[
+"Escanea el código del PC para conectarte.",
+"Leia o código no PC para conectar.",
+"Scanne den Code am PC, um dich zu verbinden.",
+"कनेक्ट करने के लिए PC पर दिख रहा कोड स्कैन करें।"
+],
+"Retry":[
+"Reintentar",
+"Tentar de novo",
+"Wiederholen",
+"दोबारा कोशिश"
+],
+"Cancel":[
+"Cancelar",
+"Cancelar",
+"Abbrechen",
+"रद्द करें"
+],
+"Connection mode":[
+"Modo de conexión",
+"Modo de conexão",
+"Verbindungsart",
+"कनेक्शन मोड"
+],
+"Pair once. Switch modes without scanning again.":[
+"Empareja una vez. Cambia de modo sin volver a escanear.",
+"Pareie uma vez. Mude de modo sem ler o código de novo.",
+"Einmal koppeln. Die Verbindungsart lässt sich ohne neuen Scan wechseln.",
+"एक बार पेयर करें। दोबारा स्कैन किए बिना मोड बदलें।"
+],
+"Point your camera at the QR code on your PC":[
+"Apunta la cámara al código QR del PC",
+"Aponte a câmera para o código QR no PC",
+"Richte die Kamera auf den QR-Code am PC",
+"कैमरा PC के QR कोड पर रखें"
+],
+"Cancel scan":[
+"Cancelar escaneo",
+"Cancelar leitura",
+"Scan abbrechen",
+"स्कैन रद्द करें"
+],
+"Scan QR code":[
+"Escanear código QR",
+"Ler código QR",
+"QR-Code scannen",
+"QR कोड स्कैन करें"
+],
+"Connect without entering details":[
+"Conéctate sin escribir datos",
+"Conecte sem digitar dados",
+"Verbinden ohne Eingaben",
+"बिना कुछ लिखे कनेक्ट करें"
+],
+"Looking for PCs…":[
+"Buscando PC…",
+"Procurando PCs…",
+"Suche nach PCs…",
+"PC खोजे जा रहे हैं…"
+],
+"Find my PC":[
+"Buscar mi PC",
+"Encontrar meu PC",
+"Meinen PC finden",
+"मेरा PC खोजें"
+],
+"Pair with the PIN shown in Open Dock, no camera needed":[
+"Empareja con el PIN que muestra Open Dock, sin cámara",
+"Pareie com o PIN mostrado no Open Dock, sem câmera",
+"Mit der PIN aus Open Dock koppeln, ohne Kamera",
+"Open Dock में दिख रहे PIN से पेयर करें, कैमरे की ज़रूरत नहीं"
+],
+"Pair with {0}":[
+"Emparejar con {0}",
+"Parear com {0}",
+"Mit {0} koppeln",
+"{0} से पेयर करें"
+],
+"Pairing PIN":[
+"PIN de emparejamiento",
+"PIN de pareamento",
+"Kopplungs-PIN",
+"पेयरिंग PIN"
+],
+"Pairing…":[
+"Emparejando…",
+"Pareando…",
+"Koppeln…",
+"पेयर हो रहा है…"
+],
+"Pair":[
+"Emparejar",
+"Parear",
+"Koppeln",
+"पेयर करें"
+],
+"Manual setup":[
+"Configuración manual",
+"Configuração manual",
+"Manuell einrichten",
+"मैन्युअल सेटअप"
+],
+"Device name":[
+"Nombre del dispositivo",
+"Nome do dispositivo",
+"Gerätename",
+"डिवाइस का नाम"
+],
+"PC address":[
+"Dirección del PC",
+"Endereço do PC",
+"PC-Adresse",
+"PC का पता"
+],
+"Port":[
+"Puerto",
+"Porta",
+"Port",
+"पोर्ट"
+],
+"Pairing key":[
+"Clave de emparejamiento",
+"Chave de pareamento",
+"Kopplungsschlüssel",
+"पेयरिंग की"
+],
+"Connect manually":[
+"Conectar manualmente",
+"Conectar manualmente",
+"Manuell verbinden",
+"मैन्युअल कनेक्ट करें"
+],
+"Paired devices":[
+"Dispositivos emparejados",
+"Dispositivos pareados",
+"Gekoppelte Geräte",
+"पेयर किए डिवाइस"
+],
+"No paired PCs yet. Scan a QR code or enter details above.":[
+"Aún no hay PC emparejados. Escanea un código QR o introduce los datos arriba.",
+"Nenhum PC pareado ainda. Leia um código QR ou digite os dados acima.",
+"Noch kein PC gekoppelt. Scanne einen QR-Code oder gib oben die Daten ein.",
+"अभी कोई PC पेयर नहीं है। QR कोड स्कैन करें या ऊपर जानकारी डालें।"
+],
+"Remove {0}":[
+"Quitar {0}",
+"Remover {0}",
+"{0} entfernen",
+"{0} हटाएँ"
+],
+"Phone name":[
+"Nombre del teléfono",
+"Nome do celular",
+"Handyname",
+"फ़ोन का नाम"
+],
+"My phone":[
+"Mi teléfono",
+"Meu celular",
+"Mein Handy",
+"मेरा फ़ोन"
+],
+"The PC lists this phone by this name.":[
+"El PC muestra este teléfono con este nombre.",
+"O PC mostra este celular com este nome.",
+"Unter diesem Namen zeigt der PC das Handy an.",
+"PC इस फ़ोन को इसी नाम से दिखाता है।"
+],
+"About":[
+"Acerca de",
+"Sobre",
+"Über",
+"जानकारी"
+],
+"Send feedback or an idea":[
+"Enviar comentarios o una idea",
+"Enviar feedback ou uma ideia",
+"Feedback oder Idee senden",
+"सुझाव या आइडिया भेजें"
+],
+"Encrypted with your pairing key. Sound streaming, the phone camera and file sharing are not encrypted, so use a trusted network for those.":[
+"Cifrado con tu clave de emparejamiento. La transmisión de sonido, la cámara del teléfono y los archivos compartidos no van cifrados: usa una red de confianza para eso.",
+"Criptografado com sua chave de pareamento. A transmissão de som, a câmera do celular e o compartilhamento de arquivos não são criptografados: use uma rede confiável para isso.",
+"Mit deinem Kopplungsschlüssel verschlüsselt. Tonübertragung, Handykamera und Dateifreigabe sind nicht verschlüsselt; nutze dafür ein vertrauenswürdiges Netz.",
+"आपकी पेयरिंग की से एन्क्रिप्टेड। साउंड स्ट्रीमिंग, फ़ोन कैमरा और फ़ाइल शेयरिंग एन्क्रिप्टेड नहीं हैं, इनके लिए भरोसेमंद नेटवर्क इस्तेमाल करें।"
+],
+"Direct Android USB connection through authorized USB debugging.":[
+"Conexión USB directa mediante depuración USB autorizada.",
+"Conexão USB direta pela depuração USB autorizada.",
+"Direkte USB-Verbindung über autorisiertes USB-Debugging.",
+"अधिकृत USB डीबगिंग से सीधा Android USB कनेक्शन।"
+],
+"Direct connection over your local Wi-Fi. Use a trusted network.":[
+"Conexión directa por tu Wi-Fi local. Usa una red de confianza.",
+"Conexão direta pelo Wi-Fi local. Use uma rede confiável.",
+"Direkte Verbindung über dein WLAN. Nutze ein vertrauenswürdiges Netz.",
+"आपके लोकल Wi-Fi पर सीधा कनेक्शन। भरोसेमंद नेटवर्क इस्तेमाल करें।"
+],
+"No media":[
+"Sin contenido",
+"Sem mídia",
+"Keine Medien",
+"कोई मीडिया नहीं"
+],
+"Volume":[
+"Volumen",
+"Volume",
+"Lautstärke",
+"वॉल्यूम"
+],
+"That key did not move":[
+"Esa tecla no se movió",
+"Essa tecla não foi movida",
+"Diese Taste wurde nicht verschoben",
+"वह बटन नहीं हिला"
+],
+"Add a button here":[
+"Añadir un botón aquí",
+"Adicionar um botão aqui",
+"Hier eine Taste hinzufügen",
+"यहाँ बटन जोड़ें"
+],
+"Close folder":[
+"Cerrar carpeta",
+"Fechar pasta",
+"Ordner schließen",
+"फ़ोल्डर बंद करें"
+],
+"Pages and templates":[
+"Páginas y plantillas",
+"Páginas e modelos",
+"Seiten und Vorlagen",
+"पेज और टेम्पलेट"
+],
+"Connected":[
+"Conectado",
+"Conectado",
+"Verbunden",
+"कनेक्टेड"
+],
+"Connect PC":[
+"Conectar PC",
+"Conectar PC",
+"PC verbinden",
+"PC कनेक्ट करें"
+],
+"Done editing":[
+"Terminar edición",
+"Concluir edição",
+"Bearbeiten beenden",
+"एडिटिंग पूरी करें"
+],
+"Edit, appearance and full screen":[
+"Editar, apariencia y pantalla completa",
+"Editar, aparência e tela cheia",
+"Bearbeiten, Aussehen und Vollbild",
+"एडिट, रूप और फ़ुल स्क्रीन"
+],
+"Profile":[
+"Perfil",
+"Perfil",
+"Profil",
+"प्रोफ़ाइल"
+],
+"Connect your PC":[
+"Conecta tu PC",
+"Conecte seu PC",
+"Verbinde deinen PC",
+"अपना PC कनेक्ट करें"
+],
+"Scan the QR code in Open Dock for desktop":[
+"Escanea el código QR en Open Dock para escritorio",
+"Leia o código QR no Open Dock para desktop",
+"Scanne den QR-Code in Open Dock am PC",
+"डेस्कटॉप के Open Dock में QR कोड स्कैन करें"
+],
+"Back to {0}":[
+"Volver a {0}",
+"Voltar para {0}",
+"Zurück zu {0}",
+"{0} पर वापस"
+],
+"Tap a key to change it, drag it to move it (or onto a page’s name), + to add one, long-press to pin it to the rail.":[
+"Toca una tecla para cambiarla, arrástrala para moverla (o al nombre de una página), + para añadir una, mantén pulsado para fijarla en la barra.",
+"Toque em uma tecla para mudar, arraste para mover (ou para o nome de uma página), + para adicionar, segure para fixar na barra.",
+"Taste antippen zum Ändern, ziehen zum Verschieben (auch auf einen Seitennamen), + zum Hinzufügen, lange drücken zum Anheften.",
+"बदलने के लिए बटन पर टैप करें, हिलाने के लिए खींचें (या किसी पेज के नाम पर छोड़ें), जोड़ने के लिए +, रेल पर पिन करने के लिए दबाए रखें।"
+],
+"{0} Tap the pencil to add keys.":[
+"{0} Toca el lápiz para añadir teclas.",
+"{0} Toque no lápis para adicionar teclas.",
+"{0} Tippe auf den Stift, um Tasten hinzuzufügen.",
+"{0} बटन जोड़ने के लिए पेंसिल पर टैप करें।"
+],
+"This folder is empty.":[
+"Esta carpeta está vacía.",
+"Esta pasta está vazia.",
+"Dieser Ordner ist leer.",
+"यह फ़ोल्डर खाली है।"
+],
+"This page is empty.":[
+"Esta página está vacía.",
+"Esta página está vazia.",
+"Diese Seite ist leer.",
+"यह पेज खाली है।"
+],
+"Connect to a PC to load its deck.":[
+"Conéctate a un PC para cargar su panel.",
+"Conecte-se a um PC para carregar o painel.",
+"Verbinde einen PC, um sein Deck zu laden.",
+"डेक लोड करने के लिए PC से कनेक्ट करें।"
+],
+"Close menu":[
+"Cerrar menú",
+"Fechar menu",
+"Menü schließen",
+"मेन्यू बंद करें"
+],
+"Done":[
+"Listo",
+"Concluído",
+"Fertig",
+"हो गया"
+],
+"Touch":[
+"Táctil",
+"Toque",
+"Touch",
+"टच"
+],
+"Sign with your finger, then paste it on the PC":[
+"Firma con el dedo y pégala en el PC",
+"Assine com o dedo e cole no PC",
+"Mit dem Finger unterschreiben und am PC einfügen",
+"उँगली से साइन करें, फिर PC पर पेस्ट करें"
+],
+"One finger moves · tap clicks · two fingers scroll · pinch zooms · two-finger tap right-clicks":[
+"Un dedo mueve · tocar hace clic · dos dedos desplazan · pellizcar amplía · dos dedos: clic derecho",
+"Um dedo move · toque clica · dois dedos rolam · pinça amplia · dois dedos: botão direito",
+"Ein Finger bewegt · Tippen klickt · zwei Finger scrollen · Spreizen zoomt · Zwei-Finger-Tipp: Rechtsklick",
+"एक उँगली से हिलाएँ · टैप से क्लिक · दो उँगली से स्क्रॉल · पिंच से ज़ूम · दो उँगली का टैप राइट-क्लिक"
+],
+"Connect to a PC to use the touchpad":[
+"Conéctate a un PC para usar el panel táctil",
+"Conecte-se a um PC para usar o touchpad",
+"Verbinde einen PC, um das Touchpad zu nutzen",
+"टचपैड के लिए PC से कनेक्ट करें"
+],
+"Touchpad":[
+"Panel táctil",
+"Touchpad",
+"Touchpad",
+"टचपैड"
+],
+"Keyboard":[
+"Teclado",
+"Teclado",
+"Tastatur",
+"कीबोर्ड"
+],
+"Signature":[
+"Firma",
+"Assinatura",
+"Unterschrift",
+"सिग्नेचर"
+],
+"Type on the PC":[
+"Escribir en el PC",
+"Digitar no PC",
+"Am PC tippen",
+"PC पर टाइप करें"
+],
+"Voice":[
+"Voz",
+"Voz",
+"Sprache",
+"आवाज़"
+],
+"Connect to your PC to use voice commands.":[
+"Conéctate a tu PC para usar comandos de voz.",
+"Conecte-se ao PC para usar comandos de voz.",
+"Verbinde deinen PC, um Sprachbefehle zu nutzen.",
+"आवाज़ से कमांड देने के लिए PC से कनेक्ट करें।"
+],
+"Listening. Say the command.":[
+"Escuchando. Di el comando.",
+"Ouvindo. Diga o comando.",
+"Ich höre zu. Sag den Befehl.",
+"सुन रहा हूँ। कमांड बोलें।"
+],
+"Say “{0}” and a command, or tap the mic.":[
+"Di «{0}» y un comando, o toca el micrófono.",
+"Diga “{0}” e um comando, ou toque no microfone.",
+"Sag „{0}“ und einen Befehl oder tippe auf das Mikrofon.",
+"“{0}” और कमांड बोलें, या माइक पर टैप करें।"
+],
+"Tap the mic and say what the PC should do.":[
+"Toca el micrófono y di qué debe hacer el PC.",
+"Toque no microfone e diga o que o PC deve fazer.",
+"Tippe auf das Mikrofon und sag, was der PC tun soll.",
+"माइक पर टैप करें और बोलें कि PC क्या करे।"
+],
+"Speak a command":[
+"Decir un comando",
+"Falar um comando",
+"Befehl sprechen",
+"कमांड बोलें"
+],
+"Or type a command":[
+"O escribe un comando",
+"Ou digite um comando",
+"Oder Befehl eintippen",
+"या कमांड लिखें"
+],
+"Send command":[
+"Enviar comando",
+"Enviar comando",
+"Befehl senden",
+"कमांड भेजें"
+],
+"Wake phrase":[
+"Frase de activación",
+"Frase de ativação",
+"Aktivierungswort",
+"वेक फ़्रेज़"
+],
+"Open Settings":[
+"Abrir ajustes",
+"Abrir configurações",
+"Einstellungen öffnen",
+"सेटिंग्स खोलें"
+],
+"Allow":[
+"Permitir",
+"Permitir",
+"Erlauben",
+"अनुमति दें"
+],
+"Keep running":[
+"Mantener activo",
+"Manter ativo",
+"Weiterlaufen lassen",
+"चलने दें"
+],
+"Try saying":[
+"Prueba a decir",
+"Tente dizer",
+"Sag zum Beispiel",
+"ऐसे बोलकर देखें"
+],
+"Open Dock is locked":[
+"Open Dock está bloqueado",
+"O Open Dock está bloqueado",
+"Open Dock ist gesperrt",
+"Open Dock लॉक है"
+],
+"Unlock":[
+"Desbloquear",
+"Desbloquear",
+"Entsperren",
+"अनलॉक करें"
+],
+"Later":[
+"Más tarde",
+"Depois",
+"Später",
+"बाद में"
+],
+"Download":[
+"Descargar",
+"Baixar",
+"Herunterladen",
+"डाउनलोड"
+],
+"Install update":[
+"Instalar actualización",
+"Instalar atualização",
+"Update installieren",
+"अपडेट इंस्टॉल करें"
+],
+"Use browser":[
+"Usar navegador",
+"Usar navegador",
+"Browser nutzen",
+"ब्राउज़र इस्तेमाल करें"
+],
+"Try again":[
+"Intentar de nuevo",
+"Tentar novamente",
+"Nochmal versuchen",
+"फिर कोशिश करें"
+],
+"Check for updates":[
+"Buscar actualizaciones",
+"Procurar atualizações",
+"Nach Updates suchen",
+"अपडेट देखें"
+],
+"The PC did not answer":[
+"El PC no respondió",
+"O PC não respondeu",
+"Der PC hat nicht geantwortet",
+"PC ने जवाब नहीं दिया"
+],
+"Loading…":[
+"Cargando…",
+"Carregando…",
+"Lädt…",
+"लोड हो रहा है…"
+],
+"No app is playing sound":[
+"Ninguna app reproduce sonido",
+"Nenhum app está tocando som",
+"Keine App gibt Ton aus",
+"कोई ऐप आवाज़ नहीं चला रहा"
+],
+"{0} volume":[
+"Volumen de {0}",
+"Volume de {0}",
+"Lautstärke {0}",
+"{0} का वॉल्यूम"
+],
+"No microphone":[
+"Sin micrófono",
+"Sem microfone",
+"Kein Mikrofon",
+"माइक्रोफ़ोन नहीं"
+],
+"Mute everything":[
+"Silenciar todo",
+"Silenciar tudo",
+"Alles stummschalten",
+"सब म्यूट करें"
+],
+"Hold to talk":[
+"Mantén para hablar",
+"Segure para falar",
+"Zum Sprechen halten",
+"बोलने के लिए दबाए रखें"
+],
+"Stop listening":[
+"Dejar de escuchar",
+"Parar de ouvir",
+"Nicht mehr hören",
+"सुनना बंद करें"
+],
+"Listen":[
+"Escuchar",
+"Ouvir",
+"Anhören",
+"सुनें"
+],
+"Connect to control this PC’s music":[
+"Conéctate para controlar la música de este PC",
+"Conecte para controlar a música deste PC",
+"Verbinden, um die Musik dieses PCs zu steuern",
+"इस PC का संगीत नियंत्रित करने के लिए कनेक्ट करें"
+],
+"Nothing is playing":[
+"No se reproduce nada",
+"Nada tocando",
+"Es läuft nichts",
+"कुछ नहीं चल रहा"
+],
+"Media":[
+"Multimedia",
+"Mídia",
+"Medien",
+"मीडिया"
+],
+"Shortcut":[
+"Atajo",
+"Atalho",
+"Tastenkürzel",
+"शॉर्टकट"
+],
+"Type text":[
+"Escribir texto",
+"Digitar texto",
+"Text tippen",
+"टेक्स्ट टाइप करें"
+],
+"Website":[
+"Sitio web",
+"Site",
+"Website",
+"वेबसाइट"
+],
+"System":[
+"Sistema",
+"Sistema",
+"System",
+"सिस्टम"
+],
+"Play / Pause":[
+"Reproducir / Pausa",
+"Reproduzir / Pausar",
+"Wiedergabe / Pause",
+"चलाएँ / रोकें"
+],
+"Next":[
+"Siguiente",
+"Próxima",
+"Weiter",
+"अगला"
+],
+"Previous":[
+"Anterior",
+"Anterior",
+"Zurück",
+"पिछला"
+],
+"Volume up":[
+"Subir volumen",
+"Aumentar volume",
+"Lauter",
+"वॉल्यूम बढ़ाएँ"
+],
+"Volume down":[
+"Bajar volumen",
+"Diminuir volume",
+"Leiser",
+"वॉल्यूम घटाएँ"
+],
+"Mute":[
+"Silenciar",
+"Silenciar",
+"Stumm",
+"म्यूट"
+],
+"Screenshot":[
+"Captura de pantalla",
+"Captura de tela",
+"Screenshot",
+"स्क्रीनशॉट"
+],
+"Lock":[
+"Bloquear",
+"Bloquear",
+"Sperren",
+"लॉक"
+],
+"Sleep":[
+"Suspender",
+"Suspender",
+"Ruhezustand",
+"स्लीप"
+],
+"Brightness up":[
+"Subir brillo",
+"Aumentar brilho",
+"Heller",
+"ब्राइटनेस बढ़ाएँ"
+],
+"Brightness down":[
+"Bajar brillo",
+"Diminuir brilho",
+"Dunkler",
+"ब्राइटनेस घटाएँ"
+],
+"Switch speakers":[
+"Cambiar altavoces",
+"Trocar alto-falantes",
+"Lautsprecher wechseln",
+"स्पीकर बदलें"
+],
+"Mute mic":[
+"Silenciar micrófono",
+"Silenciar microfone",
+"Mikrofon stumm",
+"माइक म्यूट"
+],
+"Deleted “{0}”":[
+"«{0}» eliminado",
+"“{0}” excluído",
+"„{0}“ gelöscht",
+"“{0}” हटाया गया"
+],
+"Undo":[
+"Deshacer",
+"Desfazer",
+"Rückgängig",
+"वापस लाएँ"
+],
+"Edit button":[
+"Editar botón",
+"Editar botão",
+"Taste bearbeiten",
+"बटन एडिट करें"
+],
+"New button":[
+"Nuevo botón",
+"Novo botão",
+"Neue Taste",
+"नया बटन"
+],
+"Name":[
+"Nombre",
+"Nome",
+"Name",
+"नाम"
+],
+"Does":[
+"Acción",
+"Ação",
+"Aktion",
+"क्या करे"
+],
+"Border":[
+"Borde",
+"Borda",
+"Rahmen",
+"बॉर्डर"
+],
+"Boxed":[
+"Con borde",
+"Com borda",
+"Mit Rahmen",
+"बॉक्स"
+],
+"Borderless":[
+"Sin borde",
+"Sem borda",
+"Ohne Rahmen",
+"बिना बॉर्डर"
+],
+"Move to page":[
+"Mover a la página",
+"Mover para a página",
+"Auf Seite verschieben",
+"पेज पर ले जाएँ"
+],
+"Delete":[
+"Eliminar",
+"Excluir",
+"Löschen",
+"हटाएँ"
+],
+"Saving…":[
+"Guardando…",
+"Salvando…",
+"Speichern…",
+"सेव हो रहा है…"
+],
+"Save":[
+"Guardar",
+"Salvar",
+"Speichern",
+"सेव करें"
+],
+"Reply":[
+"Responder",
+"Responder",
+"Antworten",
+"जवाब दें"
+],
+"Deny":[
+"Denegar",
+"Negar",
+"Ablehnen",
+"मना करें"
+],
+"Close":[
+"Cerrar",
+"Fechar",
+"Schließen",
+"बंद करें"
+],
+"{0}% used":[
+"{0}% usado",
+"{0}% usado",
+"{0} % genutzt",
+"{0}% इस्तेमाल"
+],
+"{0}% left":[
+"Queda {0}%",
+"Resta {0}%",
+"{0} % übrig",
+"{0}% बाकी"
+],
+"Offline":[
+"Sin conexión",
+"Offline",
+"Offline",
+"ऑफ़लाइन"
+],
+"Not connected":[
+"No conectado",
+"Não conectado",
+"Nicht verbunden",
+"कनेक्ट नहीं है"
+],
+"Copied on this phone":[
+"Copiado en este teléfono",
+"Copiado neste celular",
+"Auf diesem Handy kopiert",
+"इस फ़ोन पर कॉपी हुआ"
+],
+"Could not copy":[
+"No se pudo copiar",
+"Não foi possível copiar",
+"Kopieren fehlgeschlagen",
+"कॉपी नहीं हुआ"
+],
+"Your PC is looking for this phone":[
+"Tu PC está buscando este teléfono",
+"Seu PC está procurando este celular",
+"Dein PC sucht dieses Handy",
+"आपका PC यह फ़ोन ढूँढ रहा है"
+],
+"Stop ringing":[
+"Dejar de sonar",
+"Parar de tocar",
+"Klingeln stoppen",
+"घंटी बंद करें"
+],
+"Update the Open Dock desktop app to connect to this phone app.":[
+"Actualiza la app de escritorio de Open Dock para conectar con esta app.",
+"Atualize o app Open Dock no PC para conectar com este app.",
+"Aktualisiere Open Dock am PC, um dich mit dieser App zu verbinden.",
+"इस फ़ोन ऐप से कनेक्ट करने के लिए PC पर Open Dock अपडेट करें।"
+],
+"Connect to your PC first":[
+"Conéctate primero a tu PC",
+"Conecte-se ao PC primeiro",
+"Verbinde dich zuerst mit deinem PC",
+"पहले अपने PC से कनेक्ट करें"
+],
+"Could not reach the PC":[
+"No se pudo contactar con el PC",
+"Não foi possível acessar o PC",
+"Der PC ist nicht erreichbar",
+"PC तक नहीं पहुँच सके"
+],
+"Cube":[
+"Cubo",
+"Cubo",
+"Würfel",
+"क्यूब"
+],
+"Fade":[
+"Fundido",
+"Esmaecer",
+"Überblenden",
+"फ़ेड"
+],
+"Default":[
+"Predeterminado",
+"Padrão",
+"Standard",
+"डिफ़ॉल्ट"
+],
+"Step {0} of {1}":[
+"Paso {0} de {1}",
+"Passo {0} de {1}",
+"Schritt {0} von {1}",
+"चरण {0} / {1}"
+],
+"Skip":[
+"Omitir",
+"Pular",
+"Überspringen",
+"छोड़ें"
+],
+"Pair a PC":[
+"Emparejar un PC",
+"Parear um PC",
+"PC koppeln",
+"PC पेयर करें"
+],
+"Clock and music":[
+"Reloj y música",
+"Relógio e música",
+"Uhr und Musik",
+"घड़ी और संगीत"
+],
+"My photos":[
+"Mis fotos",
+"Minhas fotos",
+"Meine Fotos",
+"मेरी फ़ोटो"
+],
+"Your city":[
+"Tu ciudad",
+"Sua cidade",
+"Deine Stadt",
+"आपका शहर"
+],
+"City":[
+"Ciudad",
+"Cidade",
+"Stadt",
+"शहर"
+],
+"News":[
+"Noticias",
+"Notícias",
+"Nachrichten",
+"समाचार"
+],
+"Date":[
+"Fecha",
+"Data",
+"Datum",
+"तारीख"
+],
+"Timer":[
+"Temporizador",
+"Temporizador",
+"Timer",
+"टाइमर"
+],
+"Start":[
+"Iniciar",
+"Iniciar",
+"Start",
+"शुरू"
+],
+"Reset":[
+"Restablecer",
+"Redefinir",
+"Zurücksetzen",
+"रीसेट"
+],
+"Lap":[
+"Vuelta",
+"Volta",
+"Runde",
+"लैप"
+],
+"Stopwatch":[
+"Cronómetro",
+"Cronômetro",
+"Stoppuhr",
+"स्टॉपवॉच"
+],
+"Reminders":[
+"Recordatorios",
+"Lembretes",
+"Erinnerungen",
+"रिमाइंडर"
+],
+"All done":[
+"Todo hecho",
+"Tudo pronto",
+"Alles erledigt",
+"सब हो गया"
+],
+"Add a reminder":[
+"Añadir recordatorio",
+"Adicionar lembrete",
+"Erinnerung hinzufügen",
+"रिमाइंडर जोड़ें"
+],
+"Nothing to do":[
+"Nada pendiente",
+"Nada a fazer",
+"Nichts zu tun",
+"कुछ करना बाकी नहीं"
+],
+"Quote of the day":[
+"Cita del día",
+"Citação do dia",
+"Zitat des Tages",
+"आज का विचार"
+],
+"Next meeting":[
+"Próxima reunión",
+"Próxima reunião",
+"Nächster Termin",
+"अगली मीटिंग"
+],
+"Move to {0}":[
+"Mover a {0}",
+"Mover para {0}",
+"Nach {0} verschieben",
+"{0} पर ले जाएँ"
+],
+"Edit":[
+"Editar",
+"Editar",
+"Bearbeiten",
+"एडिट करें"
+],
+"Hide":[
+"Ocultar",
+"Ocultar",
+"Ausblenden",
+"छिपाएँ"
+],
+"Show":[
+"Mostrar",
+"Mostrar",
+"Anzeigen",
+"दिखाएँ"
+],
+"Recommended":[
+"Recomendado",
+"Recomendado",
+"Empfohlen",
+"सुझाया गया"
+],
+"In use":[
+"En uso",
+"Em uso",
+"In Verwendung",
+"इस्तेमाल में"
+],
+"Nothing playing":[
+"Nada en reproducción",
+"Nada tocando",
+"Keine Wiedergabe",
+"कुछ नहीं चल रहा"
+],
+"Lyrics unavailable":[
+"Letra no disponible",
+"Letra indisponível",
+"Songtext nicht verfügbar",
+"बोल उपलब्ध नहीं"
+],
+"No lyrics found":[
+"No se encontró la letra",
+"Letra não encontrada",
+"Kein Songtext gefunden",
+"बोल नहीं मिले"
+],
+"Find lyrics":[
+"Buscar letra",
+"Buscar letra",
+"Songtext suchen",
+"बोल खोजें"
+],
+"Lyrics":[
+"Letra",
+"Letra",
+"Songtext",
+"बोल"
+],
+"Details":[
+"Detalles",
+"Detalhes",
+"Details",
+"विवरण"
+],
+"Dismiss":[
+"Descartar",
+"Dispensar",
+"Ausblenden",
+"हटाएँ"
+],
+"Deck":[
+"Panel",
+"Painel",
+"Deck",
+"डेक"
+],
+"Notifications on PC":[
+"Notificaciones en el PC",
+"Notificações no PC",
+"Benachrichtigungen am PC",
+"PC पर नोटिफ़िकेशन"
+],
+"All pages":[
+"Todas las páginas",
+"Todas as páginas",
+"Alle Seiten",
+"सभी पेज"
+],
+"Add a template":[
+"Añadir una plantilla",
+"Adicionar um modelo",
+"Vorlage hinzufügen",
+"टेम्पलेट जोड़ें"
+],
+"Templates":[
+"Plantillas",
+"Modelos",
+"Vorlagen",
+"टेम्पलेट"
+],
+"Previous page":[
+"Página anterior",
+"Página anterior",
+"Vorherige Seite",
+"पिछला पेज"
+],
+"Next page":[
+"Página siguiente",
+"Próxima página",
+"Nächste Seite",
+"अगला पेज"
+],
+"{0}. Tap to close":[
+"{0}. Toca para cerrar",
+"{0}. Toque para fechar",
+"{0}. Zum Schließen tippen",
+"{0}। बंद करने के लिए टैप करें"
+],
+"Off":[
+"Desactivado",
+"Desligado",
+"Aus",
+"बंद"
+],
+"Play or pause":[
+"Reproducir o pausar",
+"Reproduzir ou pausar",
+"Wiedergabe oder Pause",
+"चलाएँ या रोकें"
+],
+"Mute PC":[
+"Silenciar PC",
+"Silenciar PC",
+"PC stummschalten",
+"PC म्यूट करें"
+],
+"Lock PC":[
+"Bloquear PC",
+"Bloquear PC",
+"PC sperren",
+"PC लॉक करें"
+],
+"Full screen":[
+"Pantalla completa",
+"Tela cheia",
+"Vollbild",
+"फ़ुल स्क्रीन"
+],
+"Resting screen":[
+"Pantalla de reposo",
+"Tela de descanso",
+"Ruhebildschirm",
+"रेस्टिंग स्क्रीन"
+],
+"Two-finger tap":[
+"Toque con dos dedos",
+"Toque com dois dedos",
+"Tippen mit zwei Fingern",
+"दो उँगली का टैप"
+],
+"Tap the deck with two fingers.":[
+"Toca el panel con dos dedos.",
+"Toque no painel com dois dedos.",
+"Tippe mit zwei Fingern auf das Deck.",
+"डेक पर दो उँगलियों से टैप करें।"
+],
+"Three-finger tap":[
+"Toque con tres dedos",
+"Toque com três dedos",
+"Tippen mit drei Fingern",
+"तीन उँगली का टैप"
+],
+"Tap the deck with three fingers.":[
+"Toca el panel con tres dedos.",
+"Toque no painel com três dedos.",
+"Tippe mit drei Fingern auf das Deck.",
+"डेक पर तीन उँगलियों से टैप करें।"
+],
+"Double-tap an empty spot":[
+"Doble toque en un hueco",
+"Toque duplo em um espaço vazio",
+"Doppeltipp auf eine freie Stelle",
+"खाली जगह पर डबल टैप"
+],
+"Anywhere on the deck without a key.":[
+"En cualquier parte del panel sin tecla.",
+"Em qualquer parte do painel sem tecla.",
+"Überall auf dem Deck, wo keine Taste ist.",
+"डेक पर जहाँ कोई बटन न हो।"
+],
+"Shake the phone":[
+"Agitar el teléfono",
+"Agitar o celular",
+"Handy schütteln",
+"फ़ोन हिलाएँ"
+],
+"While the deck is open.":[
+"Con el panel abierto.",
+"Com o painel aberto.",
+"Während das Deck offen ist.",
+"जब डेक खुला हो।"
+],
+"Volume buttons control the PC":[
+"Los botones de volumen controlan el PC",
+"Botões de volume controlam o PC",
+"Lautstärketasten steuern den PC",
+"वॉल्यूम बटन PC को नियंत्रित करें"
+],
+"Swipe the deck with two fingers":[
+"Desliza el panel con dos dedos",
+"Deslize o painel com dois dedos",
+"Mit zwei Fingern über das Deck wischen",
+"डेक पर दो उँगलियों से स्वाइप करें"
+],
+"Last crash":[
+"Último fallo",
+"Última falha",
+"Letzter Absturz",
+"पिछला क्रैश"
+],
+"Share":[
+"Compartir",
+"Compartilhar",
+"Teilen",
+"शेयर करें"
+],
+"Now":[
+"Ahora",
+"Agora",
+"Jetzt",
+"अभी"
+],
+"Today":[
+"Hoy",
+"Hoje",
+"Heute",
+"आज"
+],
+"Forecast":[
+"Pronóstico",
+"Previsão",
+"Vorhersage",
+"पूर्वानुमान"
+],
+"Moon":[
+"Luna",
+"Lua",
+"Mond",
+"चंद्रमा"
+],
+"Sun":[
+"Sol",
+"Sol",
+"Sonne",
+"सूर्य"
+],
+"Air quality":[
+"Calidad del aire",
+"Qualidade do ar",
+"Luftqualität",
+"वायु गुणवत्ता"
+],
+"Note":[
+"Nota",
+"Nota",
+"Notiz",
+"नोट"
+],
+"Write something…":[
+"Escribe algo…",
+"Escreva algo…",
+"Schreib etwas…",
+"कुछ लिखें…"
+],
+"Counter":[
+"Contador",
+"Contador",
+"Zähler",
+"काउंटर"
+],
+"Breathe":[
+"Respirar",
+"Respirar",
+"Atmen",
+"साँस लें"
+],
+"Tap to start":[
+"Toca para empezar",
+"Toque para começar",
+"Zum Starten tippen",
+"शुरू करने के लिए टैप करें"
+],
+"Connect to your PC":[
+"Conéctate a tu PC",
+"Conecte-se ao PC",
+"Verbinde deinen PC",
+"अपने PC से कनेक्ट करें"
+],
+"Agenda":[
+"Agenda",
+"Agenda",
+"Agenda",
+"एजेंडा"
+],
+"Resume":[
+"Reanudar",
+"Retomar",
+"Fortsetzen",
+"फिर शुरू करें"
+],
+"This PC":[
+"Este PC",
+"Este PC",
+"Dieser PC",
+"यह PC"
+],
+"Power":[
+"Energía",
+"Energia",
+"Energie",
+"पावर"
+],
+"Restart":[
+"Reiniciar",
+"Reiniciar",
+"Neu starten",
+"रीस्टार्ट"
+],
+"Shut down":[
+"Apagar",
+"Desligar",
+"Herunterfahren",
+"शट डाउन"
+],
+"Hold to confirm":[
+"Mantén para confirmar",
+"Segure para confirmar",
+"Zum Bestätigen halten",
+"पुष्टि के लिए दबाए रखें"
+],
+"Stop":[
+"Detener",
+"Parar",
+"Stopp",
+"रोकें"
+],
+"Run":[
+"Ejecutar",
+"Executar",
+"Ausführen",
+"चलाएँ"
+],
+"just now":[
+"ahora mismo",
+"agora mesmo",
+"gerade eben",
+"अभी-अभी"
+],
+"{0} min ago":[
+"hace {0} min",
+"há {0} min",
+"vor {0} Min.",
+"{0} मिनट पहले"
+],
+"Pages":[
+"Páginas",
+"Páginas",
+"Seiten",
+"पेज"
+],
+"Resting screen. Tap to go back to the deck":[
+"Pantalla de reposo. Toca para volver al panel",
+"Tela de descanso. Toque para voltar ao painel",
+"Ruhebildschirm. Tippen, um zum Deck zurückzukehren",
+"रेस्टिंग स्क्रीन। डेक पर लौटने के लिए टैप करें"
+],
+"Pick photos in Settings › This phone › Screen.":[
+"Elige fotos en Ajustes › Este teléfono › Pantalla.",
+"Escolha fotos em Configurações › Este celular › Tela.",
+"Wähle Fotos unter Einstellungen › Dieses Handy › Bildschirm.",
+"सेटिंग्स › यह फ़ोन › स्क्रीन में फ़ोटो चुनें।"
+],
+"Screen dimmed. Tap to brighten":[
+"Pantalla atenuada. Toca para aclarar",
+"Tela escurecida. Toque para clarear",
+"Bildschirm gedimmt. Zum Aufhellen tippen",
+"स्क्रीन मंद है। चमक के लिए टैप करें"
+],
+"Light":[
+"Claro",
+"Claro",
+"Hell",
+"लाइट"
+],
+"Dark":[
+"Oscuro",
+"Escuro",
+"Dunkel",
+"डार्क"
+],
+"Appearance":[
+"Apariencia",
+"Aparência",
+"Aussehen",
+"रूप"
+],
+"Look":[
+"Estilo",
+"Visual",
+"Look",
+"लुक"
+],
+"Accent colour":[
+"Color de acento",
+"Cor de destaque",
+"Akzentfarbe",
+"एक्सेंट रंग"
+],
+"Corners":[
+"Esquinas",
+"Cantos",
+"Ecken",
+"कोने"
+],
+"Orientation":[
+"Orientación",
+"Orientação",
+"Ausrichtung",
+"ओरिएंटेशन"
+],
+"Light or dark":[
+"Claro u oscuro",
+"Claro ou escuro",
+"Hell oder dunkel",
+"लाइट या डार्क"
+],
+"Wallpaper":[
+"Fondo",
+"Papel de parede",
+"Hintergrundbild",
+"वॉलपेपर"
+],
+"Wallpaper motion":[
+"Movimiento del fondo",
+"Movimento do papel de parede",
+"Bewegung des Hintergrunds",
+"वॉलपेपर मोशन"
+],
+"Background gradient":[
+"Degradado de fondo",
+"Gradiente de fundo",
+"Hintergrundverlauf",
+"बैकग्राउंड ग्रेडिएंट"
+],
+"Start colour":[
+"Color inicial",
+"Cor inicial",
+"Startfarbe",
+"शुरुआती रंग"
+],
+"End colour":[
+"Color final",
+"Cor final",
+"Endfarbe",
+"अंतिम रंग"
+],
+"Key borders":[
+"Bordes de las teclas",
+"Bordas das teclas",
+"Tastenrahmen",
+"बटन के बॉर्डर"
+],
+"Widget borders":[
+"Bordes de los widgets",
+"Bordas dos widgets",
+"Widget-Rahmen",
+"विजेट के बॉर्डर"
+],
+"Icon style":[
+"Estilo de iconos",
+"Estilo dos ícones",
+"Symbolstil",
+"आइकन स्टाइल"
+],
+"Key transparency":[
+"Transparencia de las teclas",
+"Transparência das teclas",
+"Tastentransparenz",
+"बटन की पारदर्शिता"
+],
+"Your own background":[
+"Tu propio fondo",
+"Seu próprio fundo",
+"Eigener Hintergrund",
+"आपका अपना बैकग्राउंड"
+],
+"Change image":[
+"Cambiar imagen",
+"Trocar imagem",
+"Bild ändern",
+"इमेज बदलें"
+],
+"Choose image":[
+"Elegir imagen",
+"Escolher imagem",
+"Bild wählen",
+"इमेज चुनें"
+],
+"Remove":[
+"Quitar",
+"Remover",
+"Entfernen",
+"हटाएँ"
+],
+"Image opacity":[
+"Opacidad de la imagen",
+"Opacidade da imagem",
+"Bilddeckkraft",
+"इमेज की अपारदर्शिता"
+],
+"Match PC wallpaper":[
+"Igualar el fondo del PC",
+"Combinar com o papel de parede do PC",
+"An PC-Hintergrund anpassen",
+"PC वॉलपेपर से मिलाएँ"
+],
+"Colours and background":[
+"Colores y fondo",
+"Cores e fundo",
+"Farben und Hintergrund",
+"रंग और बैकग्राउंड"
+],
+"Connect to your PC to change this.":[
+"Conéctate a tu PC para cambiar esto.",
+"Conecte-se ao PC para mudar isto.",
+"Verbinde deinen PC, um das zu ändern.",
+"इसे बदलने के लिए PC से कनेक्ट करें।"
+],
+"Feel":[
+"Sensación",
+"Sensação",
+"Gefühl",
+"अनुभव"
+],
+"Haptics on key presses":[
+"Vibración al pulsar teclas",
+"Vibração ao tocar nas teclas",
+"Vibration bei Tastendruck",
+"बटन दबाने पर वाइब्रेशन"
+],
+"Motion":[
+"Movimiento",
+"Movimento",
+"Bewegung",
+"मोशन"
+],
+"Page change":[
+"Cambio de página",
+"Troca de página",
+"Seitenwechsel",
+"पेज बदलना"
+],
+"Keys arrive":[
+"Entrada de las teclas",
+"Entrada das teclas",
+"Tasten erscheinen",
+"बटन आने का तरीका"
+],
+"Key press":[
+"Pulsación de tecla",
+"Toque na tecla",
+"Tastendruck",
+"बटन दबाना"
+],
+"Privacy":[
+"Privacidad",
+"Privacidade",
+"Datenschutz",
+"प्राइवेसी"
+],
+"Lock Open Dock":[
+"Bloquear Open Dock",
+"Bloquear o Open Dock",
+"Open Dock sperren",
+"Open Dock लॉक करें"
+],
+"Screen":[
+"Pantalla",
+"Tela",
+"Bildschirm",
+"स्क्रीन"
+],
+"Keep screen on while the deck is open":[
+"Mantener la pantalla encendida con el panel abierto",
+"Manter a tela ligada com o painel aberto",
+"Bildschirm an lassen, solange das Deck offen ist",
+"डेक खुला रहने तक स्क्रीन चालू रखें"
+],
+"Dim when idle":[
+"Atenuar en reposo",
+"Escurecer em repouso",
+"Bei Inaktivität dimmen",
+"खाली रहने पर मंद करें"
+],
+"Resting screen when idle":[
+"Pantalla de reposo al estar inactivo",
+"Tela de descanso em repouso",
+"Ruhebildschirm bei Inaktivität",
+"खाली रहने पर रेस्टिंग स्क्रीन"
+],
+"Resting screen shows":[
+"La pantalla de reposo muestra",
+"A tela de descanso mostra",
+"Ruhebildschirm zeigt",
+"रेस्टिंग स्क्रीन पर दिखे"
+],
+"Change photos ({0})":[
+"Cambiar fotos ({0})",
+"Trocar fotos ({0})",
+"Fotos ändern ({0})",
+"फ़ोटो बदलें ({0})"
+],
+"Choose photos":[
+"Elegir fotos",
+"Escolher fotos",
+"Fotos wählen",
+"फ़ोटो चुनें"
+],
+"Home":[
+"Inicio",
+"Início",
+"Start",
+"होम"
+],
+"No data yet":[
+"Aún no hay datos",
+"Sem dados ainda",
+"Noch keine Daten",
+"अभी डेटा नहीं"
+],
+"Muted":[
+"Silenciado",
+"Silenciado",
+"Stumm",
+"म्यूट है"
+],
+"Record":[
+"Grabar",
+"Gravar",
+"Aufnehmen",
+"रिकॉर्ड करें"
+],
+"Online":[
+"En línea",
+"Online",
+"Online",
+"ऑनलाइन"
+],
+"Library":[
+"Biblioteca",
+"Biblioteca",
+"Bibliothek",
+"लाइब्रेरी"
+],
+"Clear":[
+"Borrar",
+"Limpar",
+"Leeren",
+"साफ़ करें"
+],
+"Unmute":[
+"Activar sonido",
+"Ativar som",
+"Stummschaltung aufheben",
+"अनम्यूट"
+],
+"Leave":[
+"Salir",
+"Sair",
+"Verlassen",
+"छोड़ें"
+],
+"Photos":[
+"Fotos",
+"Fotos",
+"Fotos",
+"फ़ोटो"
+],
+"Notifications":[
+"Notificaciones",
+"Notificações",
+"Benachrichtigungen",
+"नोटिफ़िकेशन"
+],
+"Nothing yet":[
+"Nada todavía",
+"Nada ainda",
+"Noch nichts",
+"अभी कुछ नहीं"
+],
+"How do you use your PC?":[
+"¿Cómo usas tu PC?",
+"Como você usa o PC?",
+"Wie nutzt du deinen PC?",
+"आप अपना PC कैसे इस्तेमाल करते हैं?"
+],
+"Pick one and Open Dock adds ready-made pages. You can change them any time.":[
+"Elige uno y Open Dock añade páginas ya hechas. Puedes cambiarlas cuando quieras.",
+"Escolha um e o Open Dock adiciona páginas prontas. Você pode mudar quando quiser.",
+"Wähle etwas aus, und Open Dock fügt fertige Seiten hinzu. Du kannst sie jederzeit ändern.",
+"एक चुनें और Open Dock तैयार पेज जोड़ देगा। इन्हें कभी भी बदल सकते हैं।"
+],
+"Not now":[
+"Ahora no",
+"Agora não",
+"Nicht jetzt",
+"अभी नहीं"
+],
+"Sign here":[
+"Firma aquí",
+"Assine aqui",
+"Hier unterschreiben",
+"यहाँ साइन करें"
+],
+"Pasting…":[
+"Pegando…",
+"Colando…",
+"Einfügen…",
+"पेस्ट हो रहा है…"
+],
+"Paste on PC":[
+"Pegar en el PC",
+"Colar no PC",
+"Am PC einfügen",
+"PC पर पेस्ट करें"
+],
+"None":[
+"Ninguno",
+"Nenhum",
+"Keine",
+"कोई नहीं"
+],
+"Portrait":[
+"Vertical",
+"Retrato",
+"Hochformat",
+"पोर्ट्रेट"
+],
+"Landscape":[
+"Horizontal",
+"Paisagem",
+"Querformat",
+"लैंडस्केप"
+],
+"Restore":[
+"Restaurar",
+"Restaurar",
+"Wiederherstellen",
+"रिस्टोर करें"
+],
+"Add":[
+"Añadir",
+"Adicionar",
+"Hinzufügen",
+"जोड़ें"
+],
+"Copy {0}":[
+"Copiar {0}",
+"Copiar {0}",
+"{0} kopieren",
+"{0} कॉपी करें"
+],
+"WebDAV server":[
+"Servidor WebDAV",
+"Servidor WebDAV",
+"WebDAV-Server",
+"WebDAV सर्वर"
+],
+"Username":[
+"Usuario",
+"Usuário",
+"Benutzername",
+"यूज़रनेम"
+],
+"Password":[
+"Contraseña",
+"Senha",
+"Passwort",
+"पासवर्ड"
+],
+"No open windows":[
+"No hay ventanas abiertas",
+"Nenhuma janela aberta",
+"Keine offenen Fenster",
+"कोई विंडो खुली नहीं"
+],
+"Mute microphone":[
+"Silenciar micrófono",
+"Silenciar microfone",
+"Mikrofon stummschalten",
+"माइक्रोफ़ोन म्यूट करें"
+],
+"Sign out":[
+"Cerrar sesión",
+"Sair da conta",
+"Abmelden",
+"साइन आउट"
+],
+"Reset the pairing key? All connected phones will be disconnected and must scan the new QR code.":[
+"¿Restablecer la clave de emparejamiento? Todos los teléfonos conectados se desconectarán y deberán escanear el nuevo código QR.",
+"Redefinir a chave de pareamento? Todos os celulares conectados serão desconectados e terão que ler o novo código QR.",
+"Kopplungsschlüssel zurücksetzen? Alle verbundenen Handys werden getrennt und müssen den neuen QR-Code scannen.",
+"पेयरिंग की रीसेट करें? सभी कनेक्टेड फ़ोन डिस्कनेक्ट हो जाएँगे और उन्हें नया QR कोड स्कैन करना होगा।"
+],
+"Could not reset the pairing key.":[
+"No se pudo restablecer la clave de emparejamiento.",
+"Não foi possível redefinir a chave de pareamento.",
+"Der Kopplungsschlüssel konnte nicht zurückgesetzt werden.",
+"पेयरिंग की रीसेट नहीं हुई।"
+],
+"Could not save this setting. Try again.":[
+"No se pudo guardar este ajuste. Inténtalo de nuevo.",
+"Não foi possível salvar esta configuração. Tente de novo.",
+"Die Einstellung konnte nicht gespeichert werden. Versuch es noch einmal.",
+"यह सेटिंग सेव नहीं हुई। फिर कोशिश करें।"
+],
+"Overview":[
+"Resumen",
+"Visão geral",
+"Übersicht",
+"ओवरव्यू"
+],
+"Connections":[
+"Conexiones",
+"Conexões",
+"Verbindungen",
+"कनेक्शन"
+],
+"On this screen":[
+"En esta pantalla",
+"Nesta tela",
+"Auf dieser Seite",
+"इस स्क्रीन पर"
+],
+"Phone connected":[
+"Teléfono conectado",
+"Celular conectado",
+"Handy verbunden",
+"फ़ोन कनेक्टेड"
+],
+"No phone connected":[
+"Ningún teléfono conectado",
+"Nenhum celular conectado",
+"Kein Handy verbunden",
+"कोई फ़ोन कनेक्ट नहीं"
+],
+"Workspace":[
+"Espacio de trabajo",
+"Espaço de trabalho",
+"Arbeitsbereich",
+"वर्कस्पेस"
+],
+"Say a command":[
+"Di un comando",
+"Diga um comando",
+"Befehl sagen",
+"कमांड बोलें"
+],
+"Listening":[
+"Escuchando",
+"Ouvindo",
+"Hört zu",
+"सुन रहा है"
+],
+"Listening…":[
+"Escuchando…",
+"Ouvindo…",
+"Hört zu…",
+"सुन रहा है…"
+],
+"Restart to update":[
+"Reiniciar para actualizar",
+"Reiniciar para atualizar",
+"Zum Aktualisieren neu starten",
+"अपडेट के लिए रीस्टार्ट करें"
+],
+"Phone to configure":[
+"Teléfono a configurar",
+"Celular a configurar",
+"Handy zum Einrichten",
+"कौन सा फ़ोन सेट करें"
+],
+"New phones":[
+"Teléfonos nuevos",
+"Celulares novos",
+"Neue Handys",
+"नए फ़ोन"
+],
+"Rename":[
+"Cambiar nombre",
+"Renomear",
+"Umbenennen",
+"नाम बदलें"
+],
+"Forget":[
+"Olvidar",
+"Esquecer",
+"Vergessen",
+"भूल जाएँ"
+],
+"Android USB":[
+"USB de Android",
+"USB do Android",
+"Android-USB",
+"Android USB"
+],
+"Local network":[
+"Red local",
+"Rede local",
+"Lokales Netzwerk",
+"लोकल नेटवर्क"
+],
+"Sign-ins and services behind your tiles. Keys stay on this PC.":[
+"Los accesos y servicios de tus widgets. Las claves se quedan en este PC.",
+"Os logins e serviços por trás dos seus widgets. As chaves ficam neste PC.",
+"Anmeldungen und Dienste hinter deinen Kacheln. Schlüssel bleiben auf diesem PC.",
+"आपकी टाइलों के पीछे के साइन-इन और सर्विस। कीज़ इसी PC पर रहती हैं।"
+],
+"Services":[
+"Servicios",
+"Serviços",
+"Dienste",
+"सर्विस"
+],
+"Notifications from your phone":[
+"Notificaciones de tu teléfono",
+"Notificações do celular",
+"Benachrichtigungen vom Handy",
+"आपके फ़ोन के नोटिफ़िकेशन"
+],
+"Alerts on your phone":[
+"Alertas en tu teléfono",
+"Alertas no celular",
+"Hinweise auf dem Handy",
+"आपके फ़ोन पर अलर्ट"
+],
+"WebDAV server on your phone":[
+"Servidor WebDAV en tu teléfono",
+"Servidor WebDAV no celular",
+"WebDAV-Server auf dem Handy",
+"आपके फ़ोन पर WebDAV सर्वर"
+],
+"Music":[
+"Música",
+"Música",
+"Musik",
+"संगीत"
+],
+"Appearance, this PC, connected phones, voice and plugins.":[
+"Apariencia, este PC, teléfonos conectados, voz y plugins.",
+"Aparência, este PC, celulares conectados, voz e plugins.",
+"Aussehen, dieser PC, verbundene Handys, Sprache und Plugins.",
+"रूप, यह PC, कनेक्टेड फ़ोन, आवाज़ और प्लगइन।"
+],
+"Phone appearance":[
+"Apariencia del teléfono",
+"Aparência do celular",
+"Aussehen am Handy",
+"फ़ोन का रूप"
+],
+"General":[
+"General",
+"Geral",
+"Allgemein",
+"सामान्य"
+],
+"This PC's name":[
+"Nombre de este PC",
+"Nome deste PC",
+"Name dieses PCs",
+"इस PC का नाम"
+],
+"Phones show this name instead of the IP address.":[
+"Los teléfonos muestran este nombre en vez de la dirección IP.",
+"Os celulares mostram este nome em vez do endereço IP.",
+"Handys zeigen diesen Namen statt der IP-Adresse.",
+"फ़ोन IP पते की जगह यह नाम दिखाते हैं।"
+],
+"PC name":[
+"Nombre del PC",
+"Nome do PC",
+"PC-Name",
+"PC का नाम"
+],
+"Phones":[
+"Teléfonos",
+"Celulares",
+"Handys",
+"फ़ोन"
+],
+"Independent device navigation":[
+"Navegación independiente por dispositivo",
+"Navegação independente por dispositivo",
+"Unabhängige Navigation pro Gerät",
+"हर डिवाइस का अलग नेविगेशन"
+],
+"Let each connected phone use its own profile and page. Turn this off to mirror navigation across all phones.":[
+"Cada teléfono conectado usa su propio perfil y página. Desactívalo para que todos muestren lo mismo.",
+"Cada celular conectado usa seu próprio perfil e página. Desative para espelhar a navegação em todos.",
+"Jedes verbundene Handy nutzt sein eigenes Profil und seine eigene Seite. Ausschalten, um alle gleich zu halten.",
+"हर कनेक्टेड फ़ोन अपनी प्रोफ़ाइल और पेज इस्तेमाल करे। सभी को एक जैसा रखने के लिए बंद करें।"
+],
+"Backup and key usage":[
+"Copia de seguridad y uso de teclas",
+"Backup e uso das teclas",
+"Sicherung und Tastennutzung",
+"बैकअप और बटन का इस्तेमाल"
+],
+"Plugins":[
+"Plugins",
+"Plugins",
+"Plugins",
+"प्लगइन"
+],
+"Your phone is connected":[
+"Tu teléfono está conectado",
+"Seu celular está conectado",
+"Dein Handy ist verbunden",
+"आपका फ़ोन कनेक्टेड है"
+],
+"Pair your phone":[
+"Empareja tu teléfono",
+"Pareie seu celular",
+"Koppel dein Handy",
+"अपना फ़ोन पेयर करें"
+],
+"Use the Deck and Touch tabs on your phone to control this PC.":[
+"Usa las pestañas Panel y Táctil del teléfono para controlar este PC.",
+"Use as abas Painel e Toque no celular para controlar este PC.",
+"Steuere diesen PC über die Tabs Deck und Touch auf deinem Handy.",
+"इस PC को नियंत्रित करने के लिए फ़ोन के डेक और टच टैब इस्तेमाल करें।"
+],
+"Scan the code with the Open Dock app, or enter the PIN in Find my PC.":[
+"Escanea el código con la app Open Dock o introduce el PIN en Buscar mi PC.",
+"Leia o código com o app Open Dock ou digite o PIN em Encontrar meu PC.",
+"Scanne den Code mit der Open-Dock-App oder gib die PIN unter „Meinen PC finden“ ein.",
+"Open Dock ऐप से कोड स्कैन करें, या 'मेरा PC खोजें' में PIN डालें।"
+],
+"Ready to pair":[
+"Listo para emparejar",
+"Pronto para parear",
+"Bereit zum Koppeln",
+"पेयर करने के लिए तैयार"
+],
+"Unavailable":[
+"No disponible",
+"Indisponível",
+"Nicht verfügbar",
+"उपलब्ध नहीं"
+],
+"Starting":[
+"Iniciando",
+"Iniciando",
+"Startet",
+"शुरू हो रहा है"
+],
+"Pair a phone":[
+"Emparejar un teléfono",
+"Parear um celular",
+"Handy koppeln",
+"फ़ोन पेयर करें"
+],
+"Finding network…":[
+"Buscando red…",
+"Procurando rede…",
+"Netzwerk wird gesucht…",
+"नेटवर्क खोजा जा रहा है…"
+],
+"Pairing":[
+"Emparejamiento",
+"Pareamento",
+"Kopplung",
+"पेयरिंग"
+],
+"Key included in QR code":[
+"Clave incluida en el código QR",
+"Chave incluída no código QR",
+"Schlüssel im QR-Code enthalten",
+"की QR कोड में शामिल है"
+],
+"Pairing PIN for Find my PC":[
+"PIN para Buscar mi PC",
+"PIN para Encontrar meu PC",
+"PIN für „Meinen PC finden“",
+"'मेरा PC खोजें' के लिए PIN"
+],
+"Copied":[
+"Copiado",
+"Copiado",
+"Kopiert",
+"कॉपी हुआ"
+],
+"Copy manual setup details":[
+"Copiar datos de configuración manual",
+"Copiar dados da configuração manual",
+"Daten zur manuellen Einrichtung kopieren",
+"मैन्युअल सेटअप की जानकारी कॉपी करें"
+],
+"Setting up…":[
+"Configurando…",
+"Configurando…",
+"Wird eingerichtet…",
+"सेटअप हो रहा है…"
+],
+"Download ({0} MB)":[
+"Descargar ({0} MB)",
+"Baixar ({0} MB)",
+"Herunterladen ({0} MB)",
+"डाउनलोड ({0} MB)"
+],
+"Reconnect USB":[
+"Reconectar USB",
+"Reconectar USB",
+"USB neu verbinden",
+"USB फिर कनेक्ट करें"
+],
+"Set up USB":[
+"Configurar USB",
+"Configurar USB",
+"USB einrichten",
+"USB सेट करें"
+],
+"Plug the Android phone in and Open Dock pairs it by itself. Keep USB debugging enabled while using Open Dock.":[
+"Conecta el teléfono Android y Open Dock lo empareja solo. Mantén la depuración USB activada mientras uses Open Dock.",
+"Conecte o celular Android e o Open Dock o pareia sozinho. Mantenha a depuração USB ligada ao usar o Open Dock.",
+"Schließ das Android-Handy an, und Open Dock koppelt es von selbst. Lass USB-Debugging eingeschaltet, während du Open Dock nutzt.",
+"Android फ़ोन लगाएँ, Open Dock उसे अपने आप पेयर करेगा। Open Dock इस्तेमाल करते समय USB डीबगिंग चालू रखें।"
+],
+"Reset pairing key":[
+"Restablecer clave de emparejamiento",
+"Redefinir chave de pareamento",
+"Kopplungsschlüssel zurücksetzen",
+"पेयरिंग की रीसेट करें"
+],
+"Keep the QR code and PIN private. Anyone who has them can control this PC. Phones that use Find my PC enter the PIN; it changes after each use.":[
+"Mantén en privado el código QR y el PIN. Quien los tenga puede controlar este PC. Los teléfonos que usan Buscar mi PC introducen el PIN, que cambia tras cada uso.",
+"Mantenha o código QR e o PIN em segredo. Quem os tiver pode controlar este PC. Celulares que usam Encontrar meu PC digitam o PIN, que muda a cada uso.",
+"Halte QR-Code und PIN geheim. Wer sie hat, kann diesen PC steuern. Handys mit „Meinen PC finden“ geben die PIN ein; sie ändert sich nach jeder Nutzung.",
+"QR कोड और PIN निजी रखें। जिसके पास ये हों वह इस PC को नियंत्रित कर सकता है। 'मेरा PC खोजें' वाले फ़ोन PIN डालते हैं; हर इस्तेमाल के बाद यह बदलता है।"
+],
+"Connection type":[
+"Tipo de conexión",
+"Tipo de conexão",
+"Verbindungstyp",
+"कनेक्शन का प्रकार"
+],
+"Starting…":[
+"Iniciando…",
+"Iniciando…",
+"Startet…",
+"शुरू हो रहा है…"
+],
+"Pairs by cable, no code to scan":[
+"Empareja por cable, sin código",
+"Pareia por cabo, sem código",
+"Koppelt per Kabel, ohne Code",
+"केबल से पेयर होता है, कोड की ज़रूरत नहीं"
+],
+"Wi-Fi pairing":[
+"Emparejamiento por Wi-Fi",
+"Pareamento por Wi-Fi",
+"WLAN-Kopplung",
+"Wi-Fi पेयरिंग"
+],
+"PC status":[
+"Estado del PC",
+"Status do PC",
+"PC-Status",
+"PC की स्थिति"
+],
+"Connection":[
+"Conexión",
+"Conexão",
+"Verbindung",
+"कनेक्शन"
+],
+"Ready":[
+"Listo",
+"Pronto",
+"Bereit",
+"तैयार"
+],
+"{0} phones connected":[
+"{0} teléfonos conectados",
+"{0} celulares conectados",
+"{0} Handys verbunden",
+"{0} फ़ोन कनेक्टेड"
+],
+"Ring my phone":[
+"Hacer sonar mi teléfono",
+"Tocar meu celular",
+"Handy klingeln lassen",
+"मेरा फ़ोन बजाएँ"
+],
+"Controls":[
+"Controles",
+"Controles",
+"Steuerung",
+"कंट्रोल"
+],
+"Shortcuts and media":[
+"Atajos y multimedia",
+"Atalhos e mídia",
+"Kürzel und Medien",
+"शॉर्टकट और मीडिया"
+],
+"Available from your phone":[
+"Disponible desde tu teléfono",
+"Disponível no celular",
+"Vom Handy aus verfügbar",
+"आपके फ़ोन से उपलब्ध"
+],
+"Network":[
+"Red",
+"Rede",
+"Netzwerk",
+"नेटवर्क"
+],
+"Local only":[
+"Solo local",
+"Somente local",
+"Nur lokal",
+"सिर्फ़ लोकल"
+],
+"No account or cloud relay":[
+"Sin cuenta ni nube",
+"Sem conta nem nuvem",
+"Kein Konto, keine Cloud",
+"न अकाउंट, न क्लाउड"
+],
+"Install plugin":[
+"Instalar plugin",
+"Instalar plugin",
+"Plugin installieren",
+"प्लगइन इंस्टॉल करें"
+],
+"Remove plugin":[
+"Quitar plugin",
+"Remover plugin",
+"Plugin entfernen",
+"प्लगइन हटाएँ"
+],
+"Loading your PC deck…":[
+"Cargando tu panel…",
+"Carregando seu painel…",
+"Dein Deck wird geladen…",
+"आपका डेक लोड हो रहा है…"
+],
+"That cell is taken.":[
+"Esa celda está ocupada.",
+"Essa célula está ocupada.",
+"Dieses Feld ist belegt.",
+"वह जगह भरी हुई है।"
+],
+"There is no free cell here. Move or resize an item, or add a row or column.":[
+"No hay celdas libres. Mueve o cambia el tamaño de un elemento, o añade una fila o columna.",
+"Não há célula livre aqui. Mova ou redimensione um item, ou adicione uma linha ou coluna.",
+"Kein freies Feld. Verschiebe oder verkleinere etwas oder füge eine Zeile oder Spalte hinzu.",
+"यहाँ जगह खाली नहीं है। कुछ हिलाएँ, छोटा करें, या पंक्ति/कॉलम जोड़ें।"
+],
+"Sequence":[
+"Secuencia",
+"Sequência",
+"Ablauf",
+"सीक्वेंस"
+],
+"Macro":[
+"Macro",
+"Macro",
+"Makro",
+"मैक्रो"
+],
+"Add a second page first.":[
+"Añade primero una segunda página.",
+"Adicione uma segunda página primeiro.",
+"Füge zuerst eine zweite Seite hinzu.",
+"पहले दूसरा पेज जोड़ें।"
+],
+"Add a second profile first.":[
+"Añade primero un segundo perfil.",
+"Adicione um segundo perfil primeiro.",
+"Füge zuerst ein zweites Profil hinzu.",
+"पहले दूसरी प्रोफ़ाइल जोड़ें।"
+],
+"Widget deleted":[
+"Widget eliminado",
+"Widget excluído",
+"Widget gelöscht",
+"विजेट हटाया गया"
+],
+"Folder deleted":[
+"Carpeta eliminada",
+"Pasta excluída",
+"Ordner gelöscht",
+"फ़ोल्डर हटाया गया"
+],
+"Button deleted":[
+"Botón eliminado",
+"Botão excluído",
+"Taste gelöscht",
+"बटन हटाया गया"
+],
+"Brightness":[
+"Brillo",
+"Brilho",
+"Helligkeit",
+"ब्राइटनेस"
+],
+"Microphone":[
+"Micrófono",
+"Microfone",
+"Mikrofon",
+"माइक्रोफ़ोन"
+],
+"Standard":[
+"Estándar",
+"Padrão",
+"Standard",
+"स्टैंडर्ड"
+],
+"Rename {0}":[
+"Cambiar nombre de {0}",
+"Renomear {0}",
+"{0} umbenennen",
+"{0} का नाम बदलें"
+],
+"Profiles and pages":[
+"Perfiles y páginas",
+"Perfis e páginas",
+"Profile und Seiten",
+"प्रोफ़ाइल और पेज"
+],
+"Profiles":[
+"Perfiles",
+"Perfis",
+"Profile",
+"प्रोफ़ाइल"
+],
+"Default profile":[
+"Perfil predeterminado",
+"Perfil padrão",
+"Standardprofil",
+"डिफ़ॉल्ट प्रोफ़ाइल"
+],
+"Default page":[
+"Página predeterminada",
+"Página padrão",
+"Standardseite",
+"डिफ़ॉल्ट पेज"
+],
+"Add page":[
+"Añadir página",
+"Adicionar página",
+"Seite hinzufügen",
+"पेज जोड़ें"
+],
+"New profile":[
+"Nuevo perfil",
+"Novo perfil",
+"Neues Profil",
+"नई प्रोफ़ाइल"
+],
+"Import…":[
+"Importar…",
+"Importar…",
+"Importieren…",
+"इंपोर्ट…"
+],
+"From Stream Deck…":[
+"Desde Stream Deck…",
+"Do Stream Deck…",
+"Aus Stream Deck…",
+"Stream Deck से…"
+],
+"Add a page from a template":[
+"Añadir una página desde una plantilla",
+"Adicionar uma página de um modelo",
+"Seite aus Vorlage hinzufügen",
+"टेम्पलेट से पेज जोड़ें"
+],
+"Show on phone":[
+"Mostrar en el teléfono",
+"Mostrar no celular",
+"Auf Handy zeigen",
+"फ़ोन पर दिखाएँ"
+],
+"Got it":[
+"Entendido",
+"Entendi",
+"Verstanden",
+"समझ गया"
+],
+"Rows":[
+"Filas",
+"Linhas",
+"Zeilen",
+"पंक्तियाँ"
+],
+"Columns":[
+"Columnas",
+"Colunas",
+"Spalten",
+"कॉलम"
+],
+"Pick an item →":[
+"Elige un elemento →",
+"Escolha um item →",
+"Element wählen →",
+"कुछ चुनें →"
+],
+"Add or edit":[
+"Añadir o editar",
+"Adicionar ou editar",
+"Hinzufügen oder bearbeiten",
+"जोड़ें या एडिट करें"
+],
+"Open folder":[
+"Abrir carpeta",
+"Abrir pasta",
+"Ordner öffnen",
+"फ़ोल्डर खोलें"
+],
+"Folder":[
+"Carpeta",
+"Pasta",
+"Ordner",
+"फ़ोल्डर"
+],
+"Duplicate":[
+"Duplicar",
+"Duplicar",
+"Duplizieren",
+"डुप्लिकेट"
+],
+"Share as file…":[
+"Compartir como archivo…",
+"Compartilhar como arquivo…",
+"Als Datei teilen…",
+"फ़ाइल के रूप में शेयर करें…"
+],
+"Set as default page":[
+"Usar como página predeterminada",
+"Definir como página padrão",
+"Als Standardseite festlegen",
+"डिफ़ॉल्ट पेज बनाएँ"
+],
+"Move up":[
+"Subir",
+"Mover para cima",
+"Nach oben",
+"ऊपर ले जाएँ"
+],
+"Move down":[
+"Bajar",
+"Mover para baixo",
+"Nach unten",
+"नीचे ले जाएँ"
+],
+"Move to profile":[
+"Mover al perfil",
+"Mover para o perfil",
+"In Profil verschieben",
+"प्रोफ़ाइल में ले जाएँ"
+],
+"Delete page…":[
+"Eliminar página…",
+"Excluir página…",
+"Seite löschen…",
+"पेज हटाएँ…"
+],
+"Export to file…":[
+"Exportar a archivo…",
+"Exportar para arquivo…",
+"In Datei exportieren…",
+"फ़ाइल में एक्सपोर्ट करें…"
+],
+"Set as default profile":[
+"Usar como perfil predeterminado",
+"Definir como perfil padrão",
+"Als Standardprofil festlegen",
+"डिफ़ॉल्ट प्रोफ़ाइल बनाएँ"
+],
+"Profile settings…":[
+"Ajustes del perfil…",
+"Configurações do perfil…",
+"Profileinstellungen…",
+"प्रोफ़ाइल सेटिंग्स…"
+],
+"Delete profile…":[
+"Eliminar perfil…",
+"Excluir perfil…",
+"Profil löschen…",
+"प्रोफ़ाइल हटाएँ…"
+],
+"Switch automatically":[
+"Cambiar automáticamente",
+"Trocar automaticamente",
+"Automatisch wechseln",
+"अपने आप बदलें"
+],
+"Use this profile when one of its apps is in front on this PC.":[
+"Usa este perfil cuando una de sus apps esté en primer plano en este PC.",
+"Use este perfil quando um dos seus apps estiver em primeiro plano neste PC.",
+"Dieses Profil nutzen, wenn eine seiner Apps auf diesem PC im Vordergrund ist.",
+"जब इसका कोई ऐप इस PC पर सामने हो तब यह प्रोफ़ाइल इस्तेमाल करें।"
+],
+"Add app":[
+"Añadir app",
+"Adicionar app",
+"App hinzufügen",
+"ऐप जोड़ें"
+],
+"Delete page":[
+"Eliminar página",
+"Excluir página",
+"Seite löschen",
+"पेज हटाएँ"
+],
+"Delete profile":[
+"Eliminar perfil",
+"Excluir perfil",
+"Profil löschen",
+"प्रोफ़ाइल हटाएँ"
+],
+"Copy":[
+"Copiar",
+"Copiar",
+"Kopieren",
+"कॉपी करें"
+],
+"Move":[
+"Mover",
+"Mover",
+"Verschieben",
+"ले जाएँ"
+],
+"Options":[
+"Opciones",
+"Opções",
+"Optionen",
+"विकल्प"
+],
+"Recording: press the shortcut":[
+"Grabando: pulsa el atajo",
+"Gravando: pressione o atalho",
+"Aufnahme: Tastenkürzel drücken",
+"रिकॉर्डिंग: शॉर्टकट दबाएँ"
+],
+"Press the shortcut now. Esc cancels.":[
+"Pulsa el atajo ahora. Esc cancela.",
+"Pressione o atalho agora. Esc cancela.",
+"Drück jetzt das Tastenkürzel. Esc bricht ab.",
+"अब शॉर्टकट दबाएँ। Esc से रद्द।"
+],
+"Press keys…":[
+"Pulsa teclas…",
+"Pressione teclas…",
+"Tasten drücken…",
+"कीज़ दबाएँ…"
+],
+"Click to record":[
+"Clic para grabar",
+"Clique para gravar",
+"Zum Aufnehmen klicken",
+"रिकॉर्ड के लिए क्लिक करें"
+],
+"Common shortcuts…":[
+"Atajos comunes…",
+"Atalhos comuns…",
+"Häufige Tastenkürzel…",
+"आम शॉर्टकट…"
+],
+"Use an image…":[
+"Usar una imagen…",
+"Usar uma imagem…",
+"Bild verwenden…",
+"इमेज इस्तेमाल करें…"
+],
+"Color icons":[
+"Iconos de color",
+"Ícones coloridos",
+"Farbige Symbole",
+"रंगीन आइकन"
+],
+"Line icons":[
+"Iconos de línea",
+"Ícones de linha",
+"Liniensymbole",
+"लाइन आइकन"
+],
+"Keyboard shortcut":[
+"Atajo de teclado",
+"Atalho de teclado",
+"Tastenkürzel",
+"कीबोर्ड शॉर्टकट"
+],
+"Launch app":[
+"Abrir app",
+"Abrir app",
+"App starten",
+"ऐप खोलें"
+],
+"Launch file":[
+"Abrir archivo",
+"Abrir arquivo",
+"Datei öffnen",
+"फ़ाइल खोलें"
+],
+"Launch folder":[
+"Abrir carpeta",
+"Abrir pasta",
+"Ordner öffnen",
+"फ़ोल्डर खोलें"
+],
+"Open website":[
+"Abrir sitio web",
+"Abrir site",
+"Website öffnen",
+"वेबसाइट खोलें"
+],
+"Run local script":[
+"Ejecutar script local",
+"Executar script local",
+"Lokales Skript ausführen",
+"लोकल स्क्रिप्ट चलाएँ"
+],
+"Recorded macro":[
+"Macro grabada",
+"Macro gravada",
+"Aufgezeichnetes Makro",
+"रिकॉर्ड किया मैक्रो"
+],
+"Select profile":[
+"Elegir perfil",
+"Selecionar perfil",
+"Profil wählen",
+"प्रोफ़ाइल चुनें"
+],
+"Select page":[
+"Elegir página",
+"Selecionar página",
+"Seite wählen",
+"पेज चुनें"
+],
+"System & power":[
+"Sistema y energía",
+"Sistema e energia",
+"System und Energie",
+"सिस्टम और पावर"
+],
+"Action":[
+"Acción",
+"Ação",
+"Aktion",
+"एक्शन"
+],
+"Media command":[
+"Comando multimedia",
+"Comando de mídia",
+"Medienbefehl",
+"मीडिया कमांड"
+],
+"Keys":[
+"Teclas",
+"Teclas",
+"Tasten",
+"कीज़"
+],
+"Text":[
+"Texto",
+"Texto",
+"Text",
+"टेक्स्ट"
+],
+"Types into whatever has focus on the PC. Line breaks press Enter.":[
+"Escribe en lo que tenga el foco en el PC. Los saltos de línea pulsan Intro.",
+"Digita no que estiver em foco no PC. Quebras de linha pressionam Enter.",
+"Tippt dort, wo am PC der Cursor steht. Zeilenumbrüche drücken Enter.",
+"PC पर जहाँ कर्सर हो वहाँ टाइप करता है। नई लाइन पर Enter दबता है।"
+],
+"Web address":[
+"Dirección web",
+"Endereço web",
+"Webadresse",
+"वेब पता"
+],
+"Page":[
+"Página",
+"Página",
+"Seite",
+"पेज"
+],
+"Long press":[
+"Pulsación larga",
+"Toque longo",
+"Langes Drücken",
+"देर तक दबाना"
+],
+"Button label":[
+"Texto del botón",
+"Texto do botão",
+"Tastenbeschriftung",
+"बटन का लेबल"
+],
+"Icon":[
+"Icono",
+"Ícone",
+"Symbol",
+"आइकन"
+],
+"Same as a tap":[
+"Igual que un toque",
+"Igual a um toque",
+"Wie beim Tippen",
+"टैप जैसा ही"
+],
+"On long press":[
+"Al mantener pulsado",
+"Ao segurar",
+"Bei langem Drücken",
+"देर तक दबाने पर"
+],
+"Wait":[
+"Esperar",
+"Esperar",
+"Warten",
+"रुकें"
+],
+"Application":[
+"Aplicación",
+"Aplicativo",
+"Anwendung",
+"ऐप्लिकेशन"
+],
+"File":[
+"Archivo",
+"Arquivo",
+"Datei",
+"फ़ाइल"
+],
+"Add step":[
+"Añadir paso",
+"Adicionar passo",
+"Schritt hinzufügen",
+"चरण जोड़ें"
+],
+"Report a problem":[
+"Informar de un problema",
+"Relatar um problema",
+"Problem melden",
+"समस्या बताएँ"
+],
+"Start with Windows":[
+"Iniciar con Windows",
+"Iniciar com o Windows",
+"Mit Windows starten",
+"Windows के साथ शुरू करें"
+],
+"Choose an app":[
+"Elegir una app",
+"Escolher um app",
+"App wählen",
+"ऐप चुनें"
+],
+"Search installed apps":[
+"Buscar apps instaladas",
+"Buscar apps instalados",
+"Installierte Apps suchen",
+"इंस्टॉल ऐप खोजें"
+],
+"Sound":[
+"Sonido",
+"Som",
+"Ton",
+"साउंड"
+],
+"Do Not Disturb while a game is in front":[
+"No molestar mientras haya un juego en primer plano",
+"Não perturbe enquanto um jogo estiver em primeiro plano",
+"„Nicht stören“, solange ein Spiel im Vordergrund ist",
+"गेम सामने होने पर डू नॉट डिस्टर्ब"
+],
+"Install":[
+"Instalar",
+"Instalar",
+"Installieren",
+"इंस्टॉल करें"
+],
+"Turn off":[
+"Desactivar",
+"Desativar",
+"Ausschalten",
+"बंद करें"
+],
+"Cameras":[
+"Cámaras",
+"Câmeras",
+"Kameras",
+"कैमरे"
+],
+"Disconnect":[
+"Desconectar",
+"Desconectar",
+"Trennen",
+"डिस्कनेक्ट"
+],
+"Connect":[
+"Conectar",
+"Conectar",
+"Verbinden",
+"कनेक्ट"
+],
+"List":[
+"Lista",
+"Lista",
+"Liste",
+"सूची"
+],
+"Cards":[
+"Tarjetas",
+"Cartões",
+"Karten",
+"कार्ड"
+],
+"Change":[
+"Cambiar",
+"Mudar",
+"Ändern",
+"बदलें"
+],
+"Color":[
+"Color",
+"Cor",
+"Farbe",
+"रंग"
+],
+"Custom color":[
+"Color personalizado",
+"Cor personalizada",
+"Eigene Farbe",
+"अपना रंग"
+],
+"Recent":[
+"Reciente",
+"Recentes",
+"Zuletzt",
+"हाल के"
+],
+"Choose a clock face":[
+"Elige un reloj",
+"Escolha um relógio",
+"Zifferblatt wählen",
+"घड़ी का चेहरा चुनें"
+],
+"All":[
+"Todos",
+"Todos",
+"Alle",
+"सभी"
+],
+"Search faces":[
+"Buscar diseños",
+"Buscar visuais",
+"Designs suchen",
+"फ़ेस खोजें"
+],
+"Classic":[
+"Clásico",
+"Clássico",
+"Klassisch",
+"क्लासिक"
+],
+"Search Open Dock":[
+"Buscar en Open Dock",
+"Buscar no Open Dock",
+"Open Dock durchsuchen",
+"Open Dock में खोजें"
+],
+"Search screens and settings":[
+"Buscar pantallas y ajustes",
+"Buscar telas e configurações",
+"Seiten und Einstellungen suchen",
+"स्क्रीन और सेटिंग्स खोजें"
+],
+"Nothing matches.":[
+"No hay resultados.",
+"Nada encontrado.",
+"Nichts gefunden.",
+"कुछ नहीं मिला।"
+],
+"Weather":[
+"Tiempo",
+"Clima",
+"Wetter",
+"मौसम"
+],
+"Now and the next days for your city":[
+"Ahora y los próximos días en tu ciudad",
+"Agora e os próximos dias na sua cidade",
+"Jetzt und die nächsten Tage in deiner Stadt",
+"आपके शहर का अभी और आने वाले दिनों का मौसम"
+],
+"Top headlines, tap to read":[
+"Titulares, toca para leer",
+"Manchetes, toque para ler",
+"Schlagzeilen, zum Lesen tippen",
+"मुख्य खबरें, पढ़ने के लिए टैप करें"
+],
+"Stocks & crypto":[
+"Bolsa y cripto",
+"Ações e cripto",
+"Aktien und Krypto",
+"स्टॉक और क्रिप्टो"
+],
+"Countdown":[
+"Cuenta atrás",
+"Contagem regressiva",
+"Countdown",
+"काउंटडाउन"
+],
+"Press keys on this PC":[
+"Pulsa teclas en este PC",
+"Pressiona teclas neste PC",
+"Drückt Tasten auf diesem PC",
+"इस PC पर कीज़ दबाता है"
+],
+"Media control":[
+"Control multimedia",
+"Controle de mídia",
+"Mediensteuerung",
+"मीडिया कंट्रोल"
+],
+"Play, pause, skip, volume":[
+"Reproducir, pausar, saltar, volumen",
+"Reproduzir, pausar, pular, volume",
+"Wiedergabe, Pause, Titel, Lautstärke",
+"चलाएँ, रोकें, अगला, वॉल्यूम"
+],
+"Open app":[
+"Abrir app",
+"Abrir app",
+"App öffnen",
+"ऐप खोलें"
+],
+"Open file":[
+"Abrir archivo",
+"Abrir arquivo",
+"Datei öffnen",
+"फ़ाइल खोलें"
+],
+"Choose a folder on this PC":[
+"Elige una carpeta de este PC",
+"Escolha uma pasta neste PC",
+"Ordner auf diesem PC wählen",
+"इस PC का फ़ोल्डर चुनें"
+],
+"A snippet, signature or reply":[
+"Un fragmento, firma o respuesta",
+"Um trecho, assinatura ou resposta",
+"Textbaustein, Signatur oder Antwort",
+"कोई टेक्स्ट, सिग्नेचर या जवाब"
+],
+"A page in your browser":[
+"Una página en tu navegador",
+"Uma página no navegador",
+"Eine Seite in deinem Browser",
+"आपके ब्राउज़र में एक पेज"
+],
+"Run script":[
+"Ejecutar script",
+"Executar script",
+"Skript ausführen",
+"स्क्रिप्ट चलाएँ"
+],
+"A local script on this PC":[
+"Un script local en este PC",
+"Um script local neste PC",
+"Ein lokales Skript auf diesem PC",
+"इस PC की लोकल स्क्रिप्ट"
+],
+"Several steps in a row":[
+"Varios pasos seguidos",
+"Vários passos seguidos",
+"Mehrere Schritte nacheinander",
+"एक के बाद एक कई चरण"
+],
+"Record a macro":[
+"Grabar una macro",
+"Gravar uma macro",
+"Makro aufnehmen",
+"मैक्रो रिकॉर्ड करें"
+],
+"Your keys and clicks, played back":[
+"Tus teclas y clics, reproducidos",
+"Suas teclas e cliques, reproduzidos",
+"Deine Tasten und Klicks, abgespielt",
+"आपकी कीज़ और क्लिक, दोबारा चलाए गए"
+],
+"Switch page":[
+"Cambiar de página",
+"Trocar de página",
+"Seite wechseln",
+"पेज बदलें"
+],
+"Jump to another page":[
+"Ir a otra página",
+"Ir para outra página",
+"Zu einer anderen Seite springen",
+"दूसरे पेज पर जाएँ"
+],
+"Switch profile":[
+"Cambiar de perfil",
+"Trocar de perfil",
+"Profil wechseln",
+"प्रोफ़ाइल बदलें"
+],
+"Jump to another profile":[
+"Ir a otro perfil",
+"Ir para outro perfil",
+"Zu einem anderen Profil springen",
+"दूसरी प्रोफ़ाइल पर जाएँ"
+],
+"Opens its own grid":[
+"Abre su propia cuadrícula",
+"Abre sua própria grade",
+"Öffnet ein eigenes Raster",
+"अपना ग्रिड खोलता है"
+],
+"Clock":[
+"Reloj",
+"Relógio",
+"Uhr",
+"घड़ी"
+],
+"Now Playing":[
+"En reproducción",
+"Tocando agora",
+"Aktuelle Wiedergabe",
+"अभी चल रहा है"
+],
+"Artwork, controls and volume for this PC":[
+"Carátula, controles y volumen de este PC",
+"Capa, controles e volume deste PC",
+"Cover, Steuerung und Lautstärke dieses PCs",
+"इस PC का आर्टवर्क, कंट्रोल और वॉल्यूम"
+],
+"PC stats":[
+"Estado del PC",
+"Dados do PC",
+"PC-Werte",
+"PC के आँकड़े"
+],
+"CPU, GPU, RAM and temperatures":[
+"CPU, GPU, RAM y temperaturas",
+"CPU, GPU, RAM e temperaturas",
+"CPU, GPU, RAM und Temperaturen",
+"CPU, GPU, RAM और तापमान"
+],
+"Pet":[
+"Mascota",
+"Mascote",
+"Haustier",
+"पालतू"
+],
+"A little companion that plays and reacts to touch":[
+"Un compañero que juega y reacciona al tacto",
+"Um companheiro que brinca e reage ao toque",
+"Ein kleiner Begleiter, der spielt und auf Berührung reagiert",
+"एक छोटा साथी जो खेलता है और छूने पर प्रतिक्रिया देता है"
+],
+"Clipboard":[
+"Portapapeles",
+"Área de transferência",
+"Zwischenablage",
+"क्लिपबोर्ड"
+],
+"What you copy on this PC, tap to copy again":[
+"Lo que copias en este PC; toca para copiar otra vez",
+"O que você copia neste PC; toque para copiar de novo",
+"Was du an diesem PC kopierst; zum erneuten Kopieren tippen",
+"इस PC पर जो कॉपी किया; दोबारा कॉपी के लिए टैप करें"
+],
+"Wallpapers":[
+"Fondos de pantalla",
+"Papéis de parede",
+"Hintergrundbilder",
+"वॉलपेपर"
+],
+"Volume dial":[
+"Dial de volumen",
+"Dial de volume",
+"Lautstärkeregler",
+"वॉल्यूम डायल"
+],
+"Brightness dial":[
+"Dial de brillo",
+"Dial de brilho",
+"Helligkeitsregler",
+"ब्राइटनेस डायल"
+],
+"Mic dial":[
+"Dial de micrófono",
+"Dial de microfone",
+"Mikrofonregler",
+"माइक डायल"
+],
+"App volume dial":[
+"Dial de volumen de app",
+"Dial de volume do app",
+"App-Lautstärkeregler",
+"ऐप वॉल्यूम डायल"
+],
+"Window switcher":[
+"Cambiador de ventanas",
+"Alternador de janelas",
+"Fensterwechsler",
+"विंडो स्विचर"
+],
+"Add to {0}":[
+"Añadir a {0}",
+"Adicionar a {0}",
+"Zu {0} hinzufügen",
+"{0} में जोड़ें"
+],
+"Drag an item onto a cell, or click it to use the first free cell. Widgets are under the grid.":[
+"Arrastra un elemento a una celda o haz clic para usar la primera libre. Los widgets están bajo la cuadrícula.",
+"Arraste um item para uma célula ou clique para usar a primeira livre. Os widgets ficam abaixo da grade.",
+"Zieh ein Element auf ein Feld oder klick es an, um das erste freie zu nutzen. Widgets sind unter dem Raster.",
+"किसी चीज़ को खाने पर खींचें, या पहले खाली खाने के लिए क्लिक करें। विजेट ग्रिड के नीचे हैं।"
+],
+"Search buttons":[
+"Buscar botones",
+"Buscar botões",
+"Tasten suchen",
+"बटन खोजें"
+],
+"Nothing matches “{0}”.":[
+"Nada coincide con «{0}».",
+"Nada corresponde a “{0}”.",
+"Nichts passt zu „{0}“.",
+"“{0}” से कुछ नहीं मिला।"
+],
+"Widgets":[
+"Widgets",
+"Widgets",
+"Widgets",
+"विजेट"
+],
+"Hide widgets":[
+"Ocultar widgets",
+"Ocultar widgets",
+"Widgets ausblenden",
+"विजेट छिपाएँ"
+],
+"Add widgets":[
+"Añadir widgets",
+"Adicionar widgets",
+"Widgets hinzufügen",
+"विजेट जोड़ें"
+],
+"Search widgets":[
+"Buscar widgets",
+"Buscar widgets",
+"Widgets suchen",
+"विजेट खोजें"
+],
+"Face":[
+"Diseño",
+"Visual",
+"Design",
+"फ़ेस"
+],
+"Browse faces":[
+"Ver diseños",
+"Ver visuais",
+"Designs ansehen",
+"फ़ेस देखें"
+],
+"Finish":[
+"Acabado",
+"Acabamento",
+"Oberfläche",
+"फ़िनिश"
+],
+"Compact":[
+"Compacto",
+"Compacto",
+"Kompakt",
+"कॉम्पैक्ट"
+],
+"Grid":[
+"Cuadrícula",
+"Grade",
+"Raster",
+"ग्रिड"
+],
+"Style":[
+"Estilo",
+"Estilo",
+"Stil",
+"स्टाइल"
+],
+"Label":[
+"Etiqueta",
+"Rótulo",
+"Beschriftung",
+"लेबल"
+],
+"Phone battery":[
+"Batería del teléfono",
+"Bateria do celular",
+"Handyakku",
+"फ़ोन की बैटरी"
+],
+"Nothing was recorded. Press Record, then use another window.":[
+"No se grabó nada. Pulsa Grabar y usa otra ventana.",
+"Nada foi gravado. Clique em Gravar e use outra janela.",
+"Nichts aufgezeichnet. Klick auf Aufnehmen und nutze ein anderes Fenster.",
+"कुछ रिकॉर्ड नहीं हुआ। रिकॉर्ड दबाएँ, फिर दूसरी विंडो इस्तेमाल करें।"
+],
+"Record again":[
+"Grabar de nuevo",
+"Gravar de novo",
+"Erneut aufnehmen",
+"फिर रिकॉर्ड करें"
+],
+"Recording keys and clicks in other windows. Come back here to stop.":[
+"Grabando teclas y clics en otras ventanas. Vuelve aquí para parar.",
+"Gravando teclas e cliques em outras janelas. Volte aqui para parar.",
+"Tasten und Klicks in anderen Fenstern werden aufgezeichnet. Komm zum Stoppen hierher zurück.",
+"दूसरी विंडो में कीज़ और क्लिक रिकॉर्ड हो रहे हैं। रोकने के लिए यहाँ लौटें।"
+],
+"{0}. Press the key again while it plays to stop it.":[
+"{0}. Pulsa la tecla otra vez durante la reproducción para pararla.",
+"{0}. Pressione a tecla de novo durante a reprodução para parar.",
+"{0}. Zum Stoppen die Taste während der Wiedergabe noch einmal drücken.",
+"{0}। चलते समय रोकने के लिए बटन फिर दबाएँ।"
+],
+"Press Record, do the steps in any window, then come back and press Stop.":[
+"Pulsa Grabar, haz los pasos en cualquier ventana y vuelve para pulsar Detener.",
+"Clique em Gravar, faça os passos em qualquer janela e volte para clicar em Parar.",
+"Klick auf Aufnehmen, führ die Schritte in einem Fenster aus, komm zurück und klick auf Stopp.",
+"रिकॉर्ड दबाएँ, किसी भी विंडो में काम करें, फिर लौटकर रोकें दबाएँ।"
+],
+"Don’t type passwords while recording: they would be saved in your deck.":[
+"No escribas contraseñas mientras grabas: se guardarían en tu panel.",
+"Não digite senhas durante a gravação: elas ficariam salvas no painel.",
+"Gib beim Aufnehmen keine Passwörter ein: Sie würden in deinem Deck gespeichert.",
+"रिकॉर्डिंग के दौरान पासवर्ड न लिखें: वे आपके डेक में सेव हो जाएँगे।"
+],
+"On":[
+"Activado",
+"Ligado",
+"An",
+"चालू"
+],
+"Language":[
+"Idioma",
+"Idioma",
+"Sprache",
+"भाषा"
+],
+"Same as this phone":[
+"Igual que el teléfono",
+"Igual ao celular",
+"Wie das Handy",
+"फ़ोन जैसी"
+],
+"Same as this PC":[
+"Igual que este PC",
+"Igual a este PC",
+"Wie dieser PC",
+"इस PC जैसी"
+],
+"Some text may still be in English.":[
+"Parte del texto puede seguir en inglés.",
+"Parte do texto pode continuar em inglês.",
+"Manche Texte können noch auf Englisch sein.",
+"कुछ टेक्स्ट अभी अंग्रेज़ी में हो सकता है।"
+],
+"Stop ({0} recorded)":[
+"Detener ({0} grabados)",
+"Parar ({0} gravados)",
+"Stopp ({0} aufgezeichnet)",
+"रोकें ({0} रिकॉर्ड)"
+],
+"Edit deck":[
+"Editar panel",
+"Editar painel",
+"Deck bearbeiten",
+"डेक एडिट करें"
+],
+"Theme and appearance":[
+"Tema y apariencia",
+"Tema e aparência",
+"Design und Aussehen",
+"थीम और रूप"
+],
+"Camera access is only used to scan the pairing code.":[
+"La cámara solo se usa para escanear el código de emparejamiento.",
+"A câmera só é usada para ler o código de pareamento.",
+"Die Kamera wird nur zum Scannen des Kopplungscodes verwendet.",
+"कैमरा सिर्फ़ पेयरिंग कोड स्कैन करने के लिए इस्तेमाल होता है।"
+],
+"Auto":[
+"Automático",
+"Automático",
+"Automatisch",
+"ऑटो"
+],
+"Auto turns with the phone. You can set this from the PC too.":[
+"Automático gira con el teléfono. También puedes cambiarlo desde el PC.",
+"Automático gira com o celular. Você também pode definir isso no PC.",
+"Automatisch dreht sich mit dem Handy. Das geht auch am PC.",
+"ऑटो फ़ोन के साथ घूमता है। इसे PC से भी सेट कर सकते हैं।"
+],
+"System follows this phone's setting. Your PC has its own.":[
+"Sistema sigue el ajuste de este teléfono. Tu PC tiene el suyo.",
+"Sistema segue a configuração deste celular. O PC tem a dele.",
+"System folgt der Einstellung dieses Handys. Dein PC hat eine eigene.",
+"सिस्टम इस फ़ोन की सेटिंग के अनुसार चलता है। PC की अपनी सेटिंग है।"
+],
+"Shows behind the Deck and Touch screens. Drift also stops when Motion is off below.":[
+"Se ve detrás de las pantallas Panel y Táctil. También se detiene si desactivas Movimiento abajo.",
+"Aparece atrás das telas Painel e Toque. Também para se Movimento estiver desligado abaixo.",
+"Erscheint hinter Deck und Touch. Stoppt auch, wenn Bewegung unten aus ist.",
+"डेक और टच स्क्रीन के पीछे दिखता है। नीचे मोशन बंद होने पर यह भी रुक जाता है।"
+],
+"Sharp":[
+"Rectas",
+"Retos",
+"Eckig",
+"नुकीले"
+],
+"Round":[
+"Redondas",
+"Redondos",
+"Rund",
+"गोल"
+],
+"Bordered":[
+"Con borde",
+"Com borda",
+"Mit Rahmen",
+"बॉर्डर के साथ"
+],
+"Plain":[
+"Simple",
+"Simples",
+"Schlicht",
+"सादा"
+],
+"Badge":[
+"Insignia",
+"Emblema",
+"Plakette",
+"बैज"
+],
+"Ring":[
+"Anillo",
+"Anel",
+"Ring",
+"रिंग"
+],
+"Glow":[
+"Brillo suave",
+"Brilho suave",
+"Leuchten",
+"चमक"
+],
+"Solid":[
+"Sólidas",
+"Sólidas",
+"Deckend",
+"ठोस"
+],
+"Hidden":[
+"Ocultas",
+"Ocultas",
+"Verborgen",
+"छिपे हुए"
+],
+"Violet":[
+"Violeta",
+"Violeta",
+"Violett",
+"बैंगनी"
+],
+"Sky":[
+"Celeste",
+"Azul-claro",
+"Himmelblau",
+"आसमानी"
+],
+"Mint":[
+"Menta",
+"Menta",
+"Minze",
+"मिंट"
+],
+"Orange":[
+"Naranja",
+"Laranja",
+"Orange",
+"नारंगी"
+],
+"Pink":[
+"Rosa",
+"Rosa",
+"Rosa",
+"गुलाबी"
+],
+"Left":[
+"Izquierdo",
+"Esquerdo",
+"Links",
+"बायाँ"
+],
+"Right":[
+"Derecho",
+"Direito",
+"Rechts",
+"दायाँ"
+],
+"Look’s own":[
+"Del estilo",
+"Do visual",
+"Wie der Look",
+"लुक के अनुसार"
+],
+"Off keeps screens, pages and keys still. This switch is Open Dock's own; it does not follow the phone's animation setting.":[
+"Desactivado deja quietas las pantallas, páginas y teclas. Es un ajuste propio de Open Dock; no sigue el de animaciones del teléfono.",
+"Desligado deixa telas, páginas e teclas paradas. É uma opção do Open Dock; não segue a de animações do celular.",
+"Aus hält Seiten und Tasten ruhig. Dieser Schalter gehört zu Open Dock und folgt nicht der Animationseinstellung des Handys.",
+"बंद करने पर स्क्रीन, पेज और बटन स्थिर रहते हैं। यह Open Dock की अपनी सेटिंग है; फ़ोन की एनिमेशन सेटिंग से अलग है।"
+],
+"Asks for your fingerprint, face or phone PIN when you open the app, or come back after 15 seconds away. Pairing and your deck stay as they are.":[
+"Pide tu huella, cara o PIN del teléfono al abrir la app o al volver tras 15 segundos. El emparejamiento y tu panel no cambian.",
+"Pede sua digital, rosto ou PIN do celular ao abrir o app ou voltar após 15 segundos. O pareamento e o painel não mudam.",
+"Fragt beim Öffnen oder nach 15 Sekunden Abwesenheit nach Fingerabdruck, Gesicht oder Handy-PIN. Kopplung und Deck bleiben unverändert.",
+"ऐप खोलने पर या 15 सेकंड बाद लौटने पर फ़िंगरप्रिंट, चेहरा या फ़ोन PIN माँगता है। पेयरिंग और डेक वैसे ही रहते हैं।"
+]
+}

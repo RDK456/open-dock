@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
 import type { DeckButton } from './connection';
 import { haptic } from './prefs';
@@ -30,7 +30,7 @@ export function useKeyDrag(options: Options) {
   latest.current = options;
   // PanResponder calls these after render, when the refs hold the live props.
   // eslint-disable-next-line react-hooks/refs
-  const [responder] = useState(() => {
+  const [{ responder, measure }] = useState(() => {
     let origin: Rect | null = null, tabs: [string, Rect][] = [], button: DeckButton | null = null, over = '';
     const cell = (x: number, y: number): [number, number] | null => {
       const { grid } = latest.current;
@@ -38,18 +38,21 @@ export function useKeyDrag(options: Options) {
       const column = Math.floor((x - origin.x) / (grid.cellWidth + grid.gap)), row = Math.floor((y - origin.y) / (grid.cellHeight + grid.gap));
       return row < grid.rows && column < grid.columns ? [row, column] : null;
     };
+    const measure = () => {
+      latest.current.area.current?.measureInWindow((x, y, width, height) => { origin = { x, y, width, height }; });
+      const found: typeof tabs = [];
+      pageTabs.forEach((tab, id) => tab.measureInWindow((x, y, width, height) => { found.push([id, { x, y, width, height }]); tabs = found; }));
+    };
     const end = () => { button = null; over = ''; setHeld(null); };
-    return PanResponder.create({
+    const responder = PanResponder.create({
       onStartShouldSetPanResponderCapture: () => {
-        if (!latest.current.enabled) return false;
-        latest.current.area.current?.measureInWindow((x, y, width, height) => { origin = { x, y, width, height }; });
-        tabs = [];
-        pageTabs.forEach((tab, id) => tab.measureInWindow((x, y, width, height) => { tabs.push([id, { x, y, width, height }]); }));
+        if (latest.current.enabled) measure();
         return false;
       },
       onMoveShouldSetPanResponderCapture: (_, g) => {
         if (!latest.current.enabled || g.numberActiveTouches !== 1 || Math.hypot(g.dx, g.dy) < 10) return false;
-        const from = cell(g.x0, g.y0);
+        // x0 and y0 are only set once the drag is granted.
+        const from = cell(g.moveX - g.dx, g.moveY - g.dy);
         button = from && latest.current.buttonAt(...from);
         return !!button;
       },
@@ -68,7 +71,15 @@ export function useKeyDrag(options: Options) {
       },
       onPanResponderTerminate: end,
     });
+    return { responder, measure };
   });
+  // Measuring answers a moment later; a quick drag must not find nothing and turn the page instead.
+  const { enabled, pageId, grid: { cellWidth, cellHeight } } = options;
+  useEffect(() => {
+    if (!enabled) return;
+    const settled = setTimeout(measure, 50);
+    return () => clearTimeout(settled);
+  }, [enabled, pageId, cellWidth, cellHeight, measure]);
   return {
     handlers: responder.panHandlers,
     ghost: held ? <Animated.View pointerEvents="none" style={[styles.ghost, held.over !== '' && styles.ghostOver, { transform: at.getTranslateTransform() }]}>

@@ -6,6 +6,7 @@ import { Pressable } from './motion';
 import { applyPcWallpaper, loadWallpaperThumb, loadWallpapers, useDesktopWallpapers, type PcWallpaper } from './desktop-wallpaper-feed';
 import { haptic } from './prefs';
 import { useStyles, useTheme, type Colors } from './theme';
+import { own } from './translate';
 
 function Tile({ item, preview, busy, chosen, fill, width, onPick }: { item: PcWallpaper; preview: string | null | undefined; busy: boolean; chosen?: boolean; fill?: boolean; width?: number; onPick: () => void }) {
   const styles = useStyles(makeStyles);
@@ -16,7 +17,7 @@ function Tile({ item, preview, busy, chosen, fill, width, onPick }: { item: PcWa
     <View style={[styles.thumb, fill && styles.thumbFill, chosen && { borderColor: colors.accent, borderWidth: 2 }]}>
       {preview ? <Image source={{ uri: preview }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors /> : <Text style={styles.kind}>{item.kind || 'wallpaper'}</Text>}
     </View>
-    <Text style={styles.name} numberOfLines={1}>{item.title}</Text>
+    <Text style={styles.name} numberOfLines={1}>{own(item.title)}</Text>
   </Pressable>;
 }
 

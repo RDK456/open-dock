@@ -1,3 +1,4 @@
+import { t } from './i18n/translate';
 import { useState } from 'react';
 import { PRODUCTIVITY_ENTRIES } from './info/productivity';
 import { ChevronDown, Clapperboard, Plus, AppWindow, Bot, Clock, Disc3, Volume2, ClipboardList, File, FolderClosed, FolderOpen, Gauge, Globe, Image as ImageIcon, Info, Keyboard, Layers, Layers2, ListOrdered, MicVocal, Music, Package, Play, Search, Settings2, SlidersHorizontal, Terminal, TextCursorInput } from 'lucide-react';
@@ -98,7 +99,7 @@ export function DeckLibrary({ shelf = false, pluginActions, pluginWidgets, targe
     ...pluginWidgets.map((item) => ({ key: `${item.pluginId}::${item.widgetId}`, icon: <Package size={16} />, title: item.label, detail: 'Plugin widget', choice: { kind: 'plugin', pluginId: item.pluginId, widgetId: item.widgetId } as LibraryChoice })),
   ];
   const needle = query.trim().toLowerCase();
-  const match = (entry: Entry) => !needle || `${entry.title} ${entry.detail}`.toLowerCase().includes(needle);
+  const match = (entry: Entry) => !needle || `${entry.title} ${entry.detail} ${t(entry.title)} ${t(entry.detail)}`.toLowerCase().includes(needle);
   const group = (title: string, entries: Entry[]) => {
     const shown = entries.filter(match);
     if (!shown.length) return null;
@@ -132,7 +133,7 @@ function WidgetShelf({ widgets, busy, drag, onKeyPick }: { widgets: Entry[]; bus
   const [category, setCategory] = useState<WidgetCategory | 'all'>('all');
   const items = widgets.map((entry) => ({ entry, meta: widgetMeta(entry.key) }));
   const needle = query.trim().toLowerCase();
-  const found = items.filter(({ entry, meta }) => !needle || `${entry.title} ${entry.detail} ${meta.category}`.toLowerCase().includes(needle));
+  const found = items.filter(({ entry, meta }) => !needle || `${entry.title} ${entry.detail} ${t(entry.title)} ${t(entry.detail)} ${meta.category}`.toLowerCase().includes(needle));
   const counts = new Map<string, number>();
   for (const { meta } of found) counts.set(meta.category, (counts.get(meta.category) ?? 0) + 1);
   const shown = category === 'all' ? found : found.filter(({ meta }) => meta.category === category);

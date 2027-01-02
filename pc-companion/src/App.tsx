@@ -101,6 +101,8 @@ import type { PetOptions } from "./pet";
 import { DeckLibrary, type LibraryChoice } from "./DeckLibrary";
 import { AppPicker } from "./AppPicker";
 import { DeckSelect } from "./DeckSelect";
+import { saveLanguage, savedLanguage } from "./i18n/start";
+import { LANGUAGES } from "./i18n/translate";
 import { MacroEditor, type MacroAction } from "./MacroEditor";
 import { PanelHeader, PanelSection } from "./SettingsPanel";
 import { CameraPanel } from "./CameraPanel";
@@ -614,6 +616,7 @@ function App() {
             {pcNameError ? <p className="setting-error" role="alert">{pcNameError}</p> : null}
           </section>
           <StartWithWindowsSetting />
+          <LanguageSetting />
           <AiControlSetting />
           <ProductivitySetting />
                 <ReportBugSetting />
@@ -3077,6 +3080,15 @@ function AgentsPhoneSetting() {
 }
 
 /** Starts Open Dock when you sign in to Windows, waiting hidden in the tray so the phone connects without opening anything. */
+function LanguageSetting() {
+  return (
+    <section className="device-navigation-setting">
+      <div className="device-navigation-copy"><h2>Language</h2><p>Some text may still be in English.</p></div>
+      <DeckSelect value={savedLanguage()} onChange={saveLanguage} disabled={false} options={[{ value: '', label: 'Same as this PC' }, ...LANGUAGES.map(([value, label]) => ({ value, label }))]} />
+    </section>
+  );
+}
+
 function StartWithWindowsSetting() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [error, setError] = useState('');

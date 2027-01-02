@@ -9,6 +9,7 @@ import { fade } from './wallpaper';
 import { getJson, makeStyles as makeInfoStyles, openLink, Options, Shell, Status, usePage, useRemote, useScale } from './info-widgets';
 import { clearNotes, sendServiceAction, useNotes, useService, type ServiceData } from './services-feed';
 import { ago, clock, coins, currencies, markets, rates, story, type Rate } from './web-feeds';
+import { own } from './translate';
 
 // Info tiles for group C: the internet (Hacker News, exchange rates, crypto, read here) and the PC's services (the PC
 // reads them with keys that stay there and sends what the tile shows). Buttons act only with the tile's "Allow
@@ -276,7 +277,7 @@ function Mqtt() {
     <Text style={[styles.faint, data.state !== 'connected' && { color: colors.warn }]}>{data.state === 'connected' ? 'Connected' : data.state === 'connecting' ? 'Connecting…' : data.state === 'auth' ? 'The broker refused the login' : 'Can’t reach the broker'}</Text>
     <List>
       <View style={tiles ? styles.tiles : undefined}>{values.map((item) => tiles
-        ? <View key={item.key} style={[styles.tile, { backgroundColor: colors.bg }]}><Text style={styles.faint} numberOfLines={1}>{item.title}</Text><Text style={styles.value} numberOfLines={1}>{show(item.value)} {item.unit}</Text></View>
+        ? <View key={item.key} style={[styles.tile, { backgroundColor: colors.bg }]}><Text style={styles.faint} numberOfLines={1}>{own(item.title)}</Text><Text style={styles.value} numberOfLines={1}>{show(item.value)} {item.unit}</Text></View>
         : <Row key={item.key} title={item.title} detail={item.at ? ago(item.at, now) : 'No data yet'} right={<Text style={styles.value}>{show(item.value)} {item.unit}</Text>} />)}</View>
       <View style={styles.buttons}>{actions.map((action) => action.kind === 'slider'
         ? [0, 0.25, 0.5, 0.75, 1].map((share) => { const value = Math.round(action.min + (action.max - action.min) * share); return <Button key={`${action.id}-${share}`} label={`${action.name} ${value}`} onPress={() => sendServiceAction('mqtt', 'publish', action.id, value)} />; })
@@ -445,7 +446,7 @@ function Discord() {
   </View>)}</List>;
   if (style === 'members') return <Shell title={data.channel?.name ?? 'Voice'}>{data.channel ? people : <Message text="Not in a voice channel" />}</Shell>;
   if (style === 'chat') return <Shell title={data.channel ? `# ${data.channel.name}` : 'Chat'}>{!data.chat ? <Message text="Turn on Chat in Connections › Discord" /> : !data.channel ? <Message text="Join a voice channel to see its chat" /> : <List>
-    {(data.messages ?? []).map((message: ServiceData) => <View key={message.id} style={styles.message}><Text style={styles.rowTitle}>{message.author}{message.bot ? ' · bot' : ''}</Text><Text style={styles.small}>{message.text}</Text></View>)}
+    {(data.messages ?? []).map((message: ServiceData) => <View key={message.id} style={styles.message}><Text style={styles.rowTitle}>{message.author}{message.bot ? ' · bot' : ''}</Text><Text style={styles.small}>{own(message.text)}</Text></View>)}
   </List>}</Shell>;
   if (style === 'pings') return <Shell title="Pings">
     {control && (data.notifications ?? []).length ? <View style={styles.buttons}><Button label="Clear" onPress={() => act('clear')} /></View> : null}
@@ -500,7 +501,7 @@ function Feeds() {
   if (headline) {
     const item = items[page];
     return <Shell title={item.source}><Pressable style={styles.center} onPress={next} onLongPress={open(item)} accessibilityRole="button" accessibilityHint="Tap for the next story, hold to open it on the PC">
-      <Text style={[styles.headline, { fontSize: Math.round(18 * scale) }]} numberOfLines={5}>{item.title}</Text>
+      <Text style={[styles.headline, { fontSize: Math.round(18 * scale) }]} numberOfLines={5}>{own(item.title)}</Text>
       <Text style={styles.faint}>{item.published ? ago(item.published, now) : ''} · {page + 1}/{items.length}</Text>
     </Pressable></Shell>;
   }
@@ -540,8 +541,8 @@ function Notifications() {
   if (useStyle('list') === 'latest') {
     const note = notes[0];
     return <Shell title="Notifications">{!note ? <Message text="Nothing yet" /> : <View style={styles.center}>
-      <Text style={[styles.headline, { color: tone(note.level) }]} numberOfLines={2}>{note.title || note.text}</Text>
-      {note.title && note.text ? <Text style={styles.small} numberOfLines={4}>{note.text}</Text> : null}
+      <Text style={[styles.headline, { color: tone(note.level) }]} numberOfLines={2}>{own(note.title || note.text)}</Text>
+      {note.title && note.text ? <Text style={styles.small} numberOfLines={4}>{own(note.text)}</Text> : null}
       <Text style={styles.faint}>{ago(note.at, now)}</Text>
     </View>}</Shell>;
   }
