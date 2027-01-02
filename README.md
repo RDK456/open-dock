@@ -84,7 +84,7 @@ Motion, gestures and the resting screen are in **Settings → This phone** on th
 ## New in 0.0.25
 
 - **Send files to your PC.** Share anything from Android to **Send to PC**; it lands in `Downloads/Open Dock`.
-- **Phone notifications on the PC**, with replies. Off until you turn it on in **Settings → This phone**. They travel over your local network unencrypted.
+- **Phone notifications on the PC**, with replies. Off until you turn it on in **Settings → This phone**. They travel encrypted when the PC and the phone both have 0.0.28 or newer.
 - **Outside the app.** Quick Settings tiles (lock, mute, mic), a home-screen widget with deck keys, and NFC or link shortcuts to a profile (`opendock://profile?name=Gaming`).
 - **Phone as hardware.** Volume buttons control the PC, and turning the phone face down mutes the PC's mic.
 - **A smarter deck.** Dots on keys whose app is open, a spinner on slow keys, taps held while reconnecting, undo for deleted keys, move a key to another page, and a tint from the app in front.

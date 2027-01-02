@@ -90,6 +90,7 @@ export function ClipboardWidget({ connected, focused, face, scroll, color, immer
   // Scrolling.
   const scroller = useRef<ScrollView>(null);
   const offset = useRef(0);
+  const kept = useRef(0);
   const size = useRef({ width: 1, height: 1, contentWidth: 0, contentHeight: 0 });
   const touching = useRef(false);
   const pausedUntil = useRef(0);
@@ -98,7 +99,13 @@ export function ClipboardWidget({ connected, focused, face, scroll, color, immer
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => { offset.current = look === 'focus' ? event.nativeEvent.contentOffset.x : event.nativeEvent.contentOffset.y; };
   const newest = items[0]?.id;
   // A new clip brings the view back to it.
-  useEffect(() => { scroller.current?.scrollTo({ x: 0, y: 0, animated: true }); }, [newest]);
+  useEffect(() => { kept.current = 0; scroller.current?.scrollTo({ x: 0, y: 0, animated: true }); }, [newest]);
+  // Android shifts a sideways row while its tab is hidden and can leave it between two clips, so go back to the one that was showing.
+  useEffect(() => {
+    if (look !== 'focus' || !focused) return undefined;
+    const back = setTimeout(() => scroller.current?.scrollTo({ x: kept.current * size.current.width, animated: false }), 60);
+    return () => { clearTimeout(back); kept.current = Math.round(offset.current / size.current.width); };
+  }, [look, focused]);
   const auto = mode === 'auto' && motion && live && items.length > 1;
   useEffect(() => {
     if (!auto) return undefined;

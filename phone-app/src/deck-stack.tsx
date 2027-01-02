@@ -111,7 +111,7 @@ export function usePageTurn({ id, index, count, onChange, onUpright, enabled = t
 }
 
 /** The deck's pages: named chips on top, the page under them. Long-press a chip for the next page-change style. */
-export function DeckStack({ pages, index, onChange, hideChips, chipInk, children }: { pages: Page[]; index: number; onChange: (next: number) => void; hideChips?: boolean; chipInk?: Scheme | null; children: ReactNode }) {
+export function DeckStack({ pages, index, onChange, onPlace, hideChips, chipInk, children }: { pages: Page[]; index: number; onChange: (next: number) => void; onPlace?: (at: { x: number; y: number }) => void; hideChips?: boolean; chipInk?: Scheme | null; children: ReactNode }) {
   const styles = useStyles(makeStyles);
   const { turn } = usePrefs();
   const page = usePageTurn({ id: pages[index]?.id, index, count: pages.length, onChange });
@@ -119,7 +119,7 @@ export function DeckStack({ pages, index, onChange, hideChips, chipInk, children
   return (
     <View style={styles.wrap} onLayout={(event) => page.onWidth(event.nativeEvent.layout.width)}>
       {hideChips ? null : <WidgetInk.Provider value={chipInk ?? null}><PageChips pages={pages} index={index} onChange={onChange} onLongPress={cycle} style={styles.chipRow} /></WidgetInk.Provider>}
-      <Animated.View style={[styles.body, page.style]} {...page.handlers}>
+      <Animated.View style={[styles.body, page.style]} onLayout={(event) => onPlace?.(event.nativeEvent.layout)} {...page.handlers}>
         {children}
       </Animated.View>
     </View>

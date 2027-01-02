@@ -490,9 +490,14 @@ export default function DeckScreen() {
   const [regularGridWidth, setRegularGridWidth] = useState(0);
   const [regularGridHeight, setRegularGridHeight] = useState(0);
   // Where the grid sits on screen, for judging what is behind each tile.
-  const gridArea = useRef<View>(null);
+  const deckRow = useRef<View>(null);
+  const inRow = useRef({ area: { x: 0, y: 0 }, page: { x: 0, y: 0 } });
   const [gridAt, setGridAt] = useState({ x: 14, y: 120 });
-  const placeGrid = () => gridArea.current?.measureInWindow((x, y) => { if (Number.isFinite(y)) setGridAt((current) => Math.abs(current.x - x) + Math.abs(current.y - y) < 1 ? current : { x, y }); });
+  // Android measures an animated view where its last animation started, so measure the still row and add the layout inside it.
+  const placeGrid = () => deckRow.current?.measureInWindow((rowX, rowY) => {
+    const { area, page } = inRow.current, x = rowX + area.x + page.x, y = rowY + area.y + page.y;
+    if (Number.isFinite(y)) setGridAt((current) => Math.abs(current.x - x) + Math.abs(current.y - y) < 1 ? current : { x, y });
+  });
   // The deck fills the screen down to the dock (or the edge, beside a rail): no breathing room under it.
   const bottomClearance = useTabBarClearance(0);
   const window = useWindowDimensions();
@@ -695,7 +700,8 @@ export default function DeckScreen() {
   const shift = !immersive && fitCellHeight < 54 ? { ...centred, rows: 0 } : centred;
   const keyDrag = useKeyDrag({
     enabled: editing && !immersive && !folder && connected && fitCellHeight >= 54,
-    area: gridArea,
+    at: gridAt,
+    place: placeGrid,
     grid: { rows, columns, cellWidth: regularCellWidth, cellHeight: regularCellHeight, gap: regularGap },
     buttonAt: (row, column) => { const item = occupied.get(row * columns + column); return item?.type === 'button' ? item.button : null; },
     pageId: activePage?.id,
@@ -931,15 +937,15 @@ export default function DeckScreen() {
           <Pressable style={styles.backButton} onPress={closeFolder} accessibilityRole="button" accessibilityLabel={`Back to ${activePage?.name}`}><ChevronLeft size={16} color={colors.muted} /><Text style={styles.backText} numberOfLines={1}>{activePage?.name}</Text></Pressable>
         </View> : null}
         {editing ? <Text style={styles.editHint}>Tap a key to change it, drag it to move it (or onto a page’s name), + to add one, long-press to pin it to the rail.</Text> : null}
-        <View style={[styles.deckRow, wide && styles.deckRowWide, power.shift]}>
-        <Animated.View style={[styles.stackArea, pinch.deckStyle]} {...pinch.handlers}>
-          {surface ? <DeckStack hideChips={short} chipInk={headInk} pages={(folder ? [{ id: folder.id, name: folder.name }] : activeProfile?.pages ?? [])} index={folder ? 0 : Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile?.pages[at]; if (page && !folder) void selectPage(page.id); }}>
+        <View ref={deckRow} collapsable={false} onLayout={placeGrid} style={[styles.deckRow, wide && styles.deckRowWide, power.shift]}>
+        <Animated.View style={[styles.stackArea, pinch.deckStyle]} onLayout={(event) => { inRow.current.area = event.nativeEvent.layout; placeGrid(); }} {...pinch.handlers}>
+          {surface ? <DeckStack hideChips={short} chipInk={headInk} pages={(folder ? [{ id: folder.id, name: folder.name }] : activeProfile?.pages ?? [])} index={folder ? 0 : Math.max(0, activePageIndex)} onChange={(at) => { const page = activeProfile?.pages[at]; if (page && !folder) void selectPage(page.id); }} onPlace={(at) => { inRow.current.page = at; placeGrid(); }}>
             <ScrollView scrollEnabled={fitCellHeight < 54} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }} onLayout={(event) => {
               const height = event.nativeEvent.layout.height;
               setRegularGridHeight((current) => Math.abs(current - height) < 0.5 ? current : height);
               placeGrid();
             }}>
-              {hasItems || editing ? <View ref={gridArea} collapsable={false} {...keyDrag.handlers} style={[styles.grid, { height: rows * regularCellHeight + Math.max(0, rows - 1) * regularGap }]} onLayout={(event) => {
+              {hasItems || editing ? <View collapsable={false} {...keyDrag.handlers} style={[styles.grid, { height: rows * regularCellHeight + Math.max(0, rows - 1) * regularGap }]} onLayout={(event) => {
                 const width = event.nativeEvent.layout.width;
                 setRegularGridWidth((current) => Math.abs(current - width) < 0.5 ? current : width);
                 placeGrid();

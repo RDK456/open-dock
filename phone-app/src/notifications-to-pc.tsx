@@ -22,7 +22,7 @@ export function NotificationsToPc() {
         <Text style={[styles.segmentText, on === value && styles.segmentTextActive]}>{name}</Text>
       </Pressable>)}
     </View>
-    <Text style={styles.hint}>{state.enabled && !state.allowed ? 'Allow Open Dock under notification access to finish turning this on.' : 'They appear under Connections in Open Dock on your PC, where you can reply. They travel over your Wi-Fi unencrypted, one-time codes included, so turn it on only on a network you trust.'}</Text>
+    <Text style={styles.hint}>{state.enabled && !state.allowed ? 'Allow Open Dock under notification access to finish turning this on.' : 'They appear under Connections in Open Dock on your PC, where you can reply. One-time codes are included. They travel encrypted when your PC has Open Dock 0.0.28 or newer.'}</Text>
   </View>;
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
 import type { DeckButton } from './connection';
 import { haptic } from './prefs';
@@ -12,7 +12,9 @@ export const pageTabs = new Map<string, View>();
 
 type Options = {
   enabled: boolean;
-  area: RefObject<View | null>;
+  /** Where the grid starts on screen, and a call to look again. */
+  at: { x: number; y: number };
+  place: () => void;
   grid: { rows: number; columns: number; cellWidth: number; cellHeight: number; gap: number };
   buttonAt: (row: number, column: number) => DeckButton | null;
   pageId?: string;
@@ -26,20 +28,22 @@ export function useKeyDrag(options: Options) {
   const [held, setHeld] = useState<{ button: DeckButton; over: string } | null>(null);
   const [at] = useState(() => new Animated.ValueXY());
   const latest = useRef(options);
+  // The label is drawn in the deck's own area, which starts beside the rail in landscape.
+  const sheet = useRef<View>(null);
   // eslint-disable-next-line react-hooks/refs
   latest.current = options;
   // PanResponder calls these after render, when the refs hold the live props.
   // eslint-disable-next-line react-hooks/refs
   const [{ responder, measure }] = useState(() => {
-    let origin: Rect | null = null, tabs: [string, Rect][] = [], button: DeckButton | null = null, over = '';
+    let sheetAt = { x: 0, y: 0 }, tabs: [string, Rect][] = [], button: DeckButton | null = null, over = '';
     const cell = (x: number, y: number): [number, number] | null => {
-      const { grid } = latest.current;
-      if (!origin || !inside(origin, x, y)) return null;
+      const { grid, at: origin } = latest.current;
       const column = Math.floor((x - origin.x) / (grid.cellWidth + grid.gap)), row = Math.floor((y - origin.y) / (grid.cellHeight + grid.gap));
-      return row < grid.rows && column < grid.columns ? [row, column] : null;
+      return row >= 0 && column >= 0 && row < grid.rows && column < grid.columns ? [row, column] : null;
     };
     const measure = () => {
-      latest.current.area.current?.measureInWindow((x, y, width, height) => { origin = { x, y, width, height }; });
+      latest.current.place();
+      sheet.current?.measureInWindow((x, y) => { sheetAt = { x, y }; });
       const found: typeof tabs = [];
       pageTabs.forEach((tab, id) => tab.measureInWindow((x, y, width, height) => { found.push([id, { x, y, width, height }]); tabs = found; }));
     };
@@ -57,9 +61,9 @@ export function useKeyDrag(options: Options) {
         return !!button;
       },
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (_, g) => { haptic.select(); at.setValue({ x: g.moveX, y: g.moveY }); if (button) setHeld({ button, over: '' }); },
+      onPanResponderGrant: (_, g) => { haptic.select(); at.setValue({ x: g.moveX - sheetAt.x, y: g.moveY - sheetAt.y }); if (button) setHeld({ button, over: '' }); },
       onPanResponderMove: (_, g) => {
-        at.setValue({ x: g.moveX, y: g.moveY });
+        at.setValue({ x: g.moveX - sheetAt.x, y: g.moveY - sheetAt.y });
         const tab = tabs.find(([id, rect]) => id !== latest.current.pageId && inside(rect, g.moveX, g.moveY))?.[0] ?? '';
         if (button && tab !== over) { over = tab; if (tab) haptic.select(); setHeld({ button, over }); }
       },
@@ -82,9 +86,9 @@ export function useKeyDrag(options: Options) {
   }, [enabled, pageId, cellWidth, cellHeight, measure]);
   return {
     handlers: responder.panHandlers,
-    ghost: held ? <Animated.View pointerEvents="none" style={[styles.ghost, held.over !== '' && styles.ghostOver, { transform: at.getTranslateTransform() }]}>
+    ghost: enabled ? <View ref={sheet} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill}>{held ? <Animated.View style={[styles.ghost, held.over !== '' && styles.ghostOver, { transform: at.getTranslateTransform() }]}>
       <Text style={styles.name} numberOfLines={1}>{held.over ? `Move to ${options.pageName(held.over)}` : held.button.label}</Text>
-    </Animated.View> : null,
+    </Animated.View> : null}</View> : null,
   };
 }
 
