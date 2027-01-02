@@ -55,8 +55,39 @@ Prices and platforms are from public pages and may be out of date. Open Dock is 
 - **Your services.** GitHub, Docker, Home Assistant, MQTT, 3D printers, Steam, Discord, Slack, RSS, Hacker News, crypto, exchange rates, Immich photos and cameras.
 - **OBS and AI control.** Record, stream, switch scenes and mix in OBS, and let Claude press your keys.
 - **Portrait or landscape.** Lock the deck either way, from the phone or the PC.
-- **Private by design.** Runs on your local network. No cloud, no sign-up, no tracking.
+- **Private by design.** Runs on your local network, with an encrypted phone–PC link. No cloud, no sign-up, no tracking.
 - **Updates itself** on Windows and Android.
+
+## New in 0.0.29
+
+- **Smart dock.** Your phone turns to the page that fits: game stats in a game, the player with lyrics for music or YouTube, the pet when you step away, and the resting clock when the PC is off. It goes back to your page afterwards, and learns the pages you keep choosing in an app. Turn it on in **Deck → Smart dock** on the PC, or in the **Templates** card on the phone, which also adds the pages for you.
+- **FPS in more games.** Some games, such as EA SPORTS FC 27, give no FPS because Windows refuses the trace while they run. Open Dock now reads the screen's own frame count when such a game fills the screen.
+- **Record a macro.** Record your keys and clicks on the PC and play them back with one tap. Press the key again to stop it. Windows only; don't type passwords while recording, as they would be saved in your deck.
+- **Coming from a Stream Deck?** **Deck → From Stream Deck…** turns an exported profile into an Open Dock one and lists any keys it has no match for.
+- **Share a page** as a file from its menu: **Share as file…**. Others add it with **Import…**.
+- **Encrypted phone–PC link.** It uses your existing pairing, so there is nothing to set up. Update both apps to get it.
+- **Español, Português, Deutsch and हिन्दी** in both apps. They follow your device, or choose one in Settings. Some text is still in English.
+- **Drag keys** to another spot on the phone, or onto a page's name to move them there.
+- **Do Not Disturb while a game is in front**, in the Listening options of the PC's Audio widget. Off until you turn it on.
+- **FPS** stops being measured as soon as Open Dock quits.
+- **Fixed:** updates installing an older version that was already downloaded, and Open Dock losing its admin rights (and with them FPS) after an update. The FPS widget now says "No admin" when that is the reason.
+- **Fixed:** Clipboard's Focus style showing blank, two-finger slides also turning the page, and shake and back tap not working on newer Android versions.
+
+**Good to know**
+
+- Smart dock is new and has mostly been tested with sample data. For the clock while the PC is off, turn on **Keep screen on while the deck is open** on the phone.
+- FPS read from the screen cannot go above its refresh rate, and video or overlays on top of the game can change it.
+- Sound streaming, the phone camera and file sharing are not encrypted yet.
+- Once a phone has connected encrypted, it refuses an older Open Dock on that PC until you pair again.
+- Shake, back tap and tilt have not been confirmed on a real phone yet, and the Stream Deck import has only been tried with sample files. [Tell us](https://github.com/RDK456/open-dock/issues) how they do.
+- No native speaker has checked the translations. Corrections are welcome.
+
+<p align="center">
+  <img src="docs/media/smart-game.jpg" width="49%" alt="Smart dock's game page with FPS and PC stats (sample data)">
+  <img src="docs/media/smart-pet.jpg" width="49%" alt="Smart dock's pet page with a clock (sample data)">
+  <img src="docs/media/pc-deck.png" width="49%" alt="PC app: the deck editor with From Stream Deck and Record a macro (sample data)">
+  <img src="docs/media/phone-hindi.jpg" width="49%" alt="Editing a deck on the phone in Hindi (sample data)">
+</p>
 
 ## New in 0.0.27
 
